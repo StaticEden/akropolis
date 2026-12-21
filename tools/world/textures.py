@@ -105,6 +105,9 @@ col=mixc(np.dstack([.44+.04*b,.50+.04*b,.55+.03*b]),C(.72,.74,.76),e*.8); save(1
 u=np.sin(x/N*2*np.pi*64); v=np.sin(y/N*2*np.pi*64); we=np.where(((x//8+y//8)%2)<1,np.abs(u),np.abs(v)); b=noise(2.2,1,40)
 save(11,'cloth',tint(.45+.07*we+.03*b,.01),.4+.3*we,np.full((N,N),.93),2.0)
 
+# 12 water ripples
+w_=noise(2.6,3,60)+.5*noise(2.2,8,120); cr_=1-np.abs(noise(2.8,2,24)); save(12,'water',tint(.5+.02*w_),n01(w_*.7+cr_*.9,3),np.full((N,N),.1),9.0)
+sk=n01(noise(2.7,1,200)*.8+.25*(1-np.abs(noise(2.4,3,90))*2),2.0); Image.fromarray((sk*255).astype(np.uint8),'L').save(f'{OUT}/skynoise.png')
 # ---- leaf cards (RGBA, supersampled) ----
 SS=3
 def card(fn,name,size=512):

@@ -86,7 +86,7 @@ func _physics_process(dt: float) -> void:
 			if _flat(_goal - global_position).length() > 0.8: want = _flat(_goal - global_position).normalized() * data["speed"] * 0.32
 			if data["aggro"] > 0.0 and not p.dead and d < data["aggro"] and level >= p.level - 3: engage()
 		"chase":
-			if p.dead or _flat(global_position - home).length() > (34.0 if is_boss else roam + 34.0): _reset(); return
+			if p.dead or _flat(global_position - home).length() > (60.0 if is_boss else roam + 34.0): _reset(); return
 			_sp -= dt
 			var to := _flat(p.global_position - global_position)
 			var reach: float = data["reach"] + 0.4
@@ -195,9 +195,9 @@ func _finish_special() -> void:
 				var f := v.dot(_aim)
 				hit = hit or (f > -0.5 and f < s["size"] and absf(v.dot(_aim.cross(Vector3.UP))) < s["width"] * 0.5)
 	if s["shape"] == "line":
-		var goal := global_position + _aim * (s["size"] - 1.0)
+		var goal: Vector3 = global_position + _aim * (s["size"] - 1.0)
 		var col := KinematicCollision3D.new()
-		var mot := goal - global_position
+		var mot: Vector3 = goal - global_position
 		if test_move(global_transform.translated(Vector3.UP * 0.5), mot, col): mot = col.get_travel()
 		create_tween().tween_property(self, "global_position", global_position + mot + Vector3.UP * 0.2, 0.22)
 	if p.global_position.distance_to(global_position) < 30.0: p.shake(0.9 if is_boss else 0.3)

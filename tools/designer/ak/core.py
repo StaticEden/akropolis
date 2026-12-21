@@ -62,7 +62,7 @@ class M:
         """keep faces with f(center) > 0; boundary verts are slid onto f = 0 (clean hems)"""
         s.keep(f(s.centers()) > 0)
         if smooth:
-            e = edges_of(s.F); e = np.sort(e, 1); k, c = np.unique(e, axis=0, return_counts=True); b = np.unique(k[c == 1]); P = s.V[b]
+            e = edges_of(s.F); e = np.sort(e, 1); k, c = np.unique(e, axis=0, return_counts=True); b = np.unique(k[c == 1]); L = np.linalg.norm(s.V[e[:, 0]] - s.V[e[:, 1]], axis=1).mean(); b = b[np.abs(f(s.V[b])) < L * 1.6]; P = s.V[b]
             if len(b):
                 for _ in range(3):
                     g = np.stack([(f(P + np.eye(3)[i] * 1e-4) - f(P - np.eye(3)[i] * 1e-4)) / 2e-4 for i in range(3)], 1); st = g * (f(P) / (g * g).sum(1).clip(1e-3))[:, None]
@@ -85,6 +85,9 @@ class M:
         if s.uv is not None:
             z = np.zeros((len(r.F), 4, 2)); out.uv = np.concatenate([s.uv, o.uv, z]) if inner else np.concatenate([s.uv, z])
         return out
+    def largest(s, minfrac=.12):
+        from scipy.sparse import coo_matrix; from scipy.sparse.csgraph import connected_components
+        e = edges_of(s.F); n = len(s.V); _, l = connected_components(coo_matrix((np.ones(len(e)), (e[:, 0], e[:, 1])), (n, n)), False); c = np.bincount(l[s.F[:, 0]], minlength=l.max() + 1); return s.keep(c[l[s.F[:, 0]]] > c.max() * minfrac)
     def tris(s): return int((s.F[:, 3] >= 0).sum() * 2 + (s.F[:, 3] < 0).sum())
     def subdiv(s, n=1, crease=None):
         """Catmull-Clark through Blender (keeps colour, weights and material)"""
@@ -130,13 +133,21 @@ def _tex(name):
     elif name == 'skin':
         h = .5 * _fn(n, 40, 110, 13) + .4 * _fn(n, 14, 40, 14); amp = .22; a = .965 + .012 * _fn(n, 3, 14, 15) + .010 * _fn(n, 30, 90, 16)
     elif name == 'hair':
-        h = _fn(n, 14, 60, 17, (1, .04)); amp = 1.3; a = .82 + .10 * h
+        h = _fn(n, 10, 40, 17, (1, .03)); amp = .7; a = .82 + .10 * h
     elif name == 'fur':
         h = _fn(n, 10, 50, 18, (1, .22)); amp = 1.6; a = .82 + .11 * h
     elif name == 'rock':
         h = _fn(n, 2, 9, 19) * .8 + .6 * _fn(n, 9, 40, 20) + .3 * _fn(n, 40, 110, 21); amp = 1.0; a = .85 + .07 * h
     elif name == 'wood':
         h = _fn(n, 6, 40, 22, (1, .07)); amp = .9; a = .84 + .09 * h
+    elif name == 'lamellar':
+        nr, nc = 4, 6; u, v = X / (2 * np.pi) * nc, Y / (2 * np.pi) * nr; fu, fv = u % 1, v % 1; pl = np.clip(np.minimum(fu, 1 - fu) * 9, 0, 1) * np.clip((1 - fv) * 7, 0, 1); lace = np.exp(-((np.abs(fu - .5) - .22) / .085) ** 2) * (np.abs(((fv * 3) % 1) - .5) < .40); h = pl * (.75 + .5 * fv) + lace * .55; h = np.real(np.fft.ifft2(np.fft.fft2(h) * np.exp(-(np.hypot(*np.meshgrid(np.fft.fftfreq(n), np.fft.fftfreq(n))) * 5) ** 2))) * 2.2; amp = .9; a = .30 + .42 * pl + .32 * lace + .02 * _fn(n, 8, 60, 40)
+    elif name == 'quilt':
+        u, v = (X + Y) / (2 * np.pi) * 4, (X - Y) / (2 * np.pi) * 4; h = np.abs(np.sin(np.pi * u)) ** .5 * np.abs(np.sin(np.pi * v)) ** .5 * 4 + .15 * _fn(n, 20, 80, 41); amp = 1.0; a = .84 + .04 * h
+    elif name == 'brocade':
+        r_ = np.hypot(((X / (2 * np.pi) * 3) % 1) - .5, ((Y / (2 * np.pi) * 3) % 1) - .5); r2 = np.hypot(((X / (2 * np.pi) * 3) % 1) - .40, ((Y / (2 * np.pi) * 3) % 1) - .5); mo = ((r_ < .24) & (r2 > .20)).astype(float); st = np.exp(-((np.abs(((X / (2 * np.pi) * 3 + .5) % 1) - .5) * np.abs(((Y / (2 * np.pi) * 3 + .5) % 1) - .5)) / .0016)) * (np.hypot(((X / (2 * np.pi) * 3 + .5) % 1) - .5, ((Y / (2 * np.pi) * 3 + .5) % 1) - .5) < .17); h = 1.6 * (mo + st) + .5 * np.sin(X * 40) * np.sin(Y * 40); amp = .7; a = .62 + .36 * np.clip(mo + st, 0, 1) + .02 * _fn(n, 20, 80, 42)
+    elif name == 'denim':
+        h = np.sin((X + Y) * 34) + .5 * _fn(n, 30, 100, 43); amp = .5; a = .86 + .05 * np.sin((X + Y) * 34) + .06 * _fn(n, 2, 10, 44)
     elif name == 'scratch':
         h = _fn(n, 20, 110, 23, (1, .03)) * .25 + .3 * _fn(n, 3, 10, 24); amp = .35; a = .93 + .035 * h
     a = np.clip(a, .3, 1); hn = h * amp * 1.6 / n * 40; dx = (np.roll(hn, -1, 1) - np.roll(hn, 1, 1)); dy = (np.roll(hn, -1, 0) - np.roll(hn, 1, 0)); N = np.stack([-dx, -dy, np.ones_like(dx)], -1); N /= np.linalg.norm(N, axis=-1, keepdims=True)
@@ -156,7 +167,7 @@ MATS = {}
 def mat(name, color, rough=.7, metal=0., detail=None, scale=.25, nstr=1., emit=None, estr=0., alpha=1., two=False):
     MATS[name] = dict(color=srgb(color), rough=rough, metal=metal, detail=detail, scale=scale, nstr=nstr, emit=None if emit is None else srgb(emit), estr=estr, alpha=alpha, two=two)
 def base_mats():
-    MATS.clear(); mat('Skin', '#d9a07c', .55, detail='skin', scale=.12); mat('Hair', '#4a2c1a', .45, detail='hair', scale=.10); mat('Eyes', '#4f7f8c', .12); mat('Accent', '#c9973f', .35, .9); mat('Cloth', '#cdbfa6', .85, detail='weave', scale=.14)
+    MATS.clear(); mat('Skin', '#d9a07c', .55, detail='skin', scale=.12); mat('Hair', '#5a3620', .52, detail='hair', scale=.10); mat('Eyes', '#4f7f8c', .12); mat('Accent', '#c9973f', .35, .9); mat('Cloth', '#cdbfa6', .85, detail='weave', scale=.14)
     mat('EyeWhite', '#efe9e0', .15); mat('Pupil', '#0b0a0c', .06); mat('Lash', '#1c1210', .8)
 def get_mat(name):
     m = bpy.data.materials.get(name)
@@ -181,11 +192,11 @@ def bake_ao(ms, others=(), dist=.12, rays=20, strength=.75, floor=.35, tintc=(1.
     allm = list(ms) + list(others); V = []; F = []; o = 0
     for m in allm:
         V.append(m.V); q = m.F + o
-        for f, g in zip(q, m.F): F.append(tuple(f) if g[3] >= 0 else tuple(f[:3]))
+        F += [f if g >= 0 else f[:3] for f, g in zip(q.tolist(), m.F[:, 3].tolist())]
         o += len(m.V)
     bv = BVHTree.FromPolygons(np.concatenate(V).tolist(), F); i = np.arange(rays) + .5; ph = np.pi * (1 + 5 ** .5) * i; cz = np.sqrt(1 - i / rays * .95); sz = np.sqrt(1 - cz ** 2); D = np.stack([np.cos(ph) * sz, np.sin(ph) * sz, cz], 1)
     for m in ms:
-        n, _ = m.normals(); t = unit(np.cross(n, np.where(np.abs(n[:, [2]]) < .9, [[0, 0, 1.]], [[1., 0, 0]]))); b = np.cross(n, t); occ = np.zeros(len(m.V)); P = m.V + n * .0015
+        n, _ = m.normals(); t = unit(np.cross(n, np.where(np.abs(n[:, [2]]) < .9, [[0, 0, 1.]], [[1., 0, 0]]))); b = np.cross(n, t); occ = np.zeros(len(m.V)); P = m.V + n * .0035
         for k in range(len(P)):
             p = Vector(P[k]); s = 0
             for d in D @ np.stack([t[k], b[k], n[k]]):

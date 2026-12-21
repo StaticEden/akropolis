@@ -263,7 +263,7 @@ static func button(text: String, cb := Callable(), min_w := 0.0) -> Button:
 	b.focus_mode = Control.FOCUS_NONE
 	if cb.is_valid():
 		b.pressed.connect(cb)
-	b.mouse_entered.connect(func() -> void: if not b.disabled: sfx("ui_hover"))
+	b.mouse_entered.connect(func() -> void: sfx("" if b.disabled else "ui_hover"))
 	b.pressed.connect(func() -> void: sfx("ui_click"))
 	return b
 
@@ -336,6 +336,8 @@ static func num(v: float) -> String:
 
 
 static func sfx(id: String) -> void:
+	if id == "":
+		return
 	var tree := Engine.get_main_loop() as SceneTree
 	if tree == null:
 		return

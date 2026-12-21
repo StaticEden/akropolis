@@ -36,10 +36,10 @@ func _draw(ci: RID, rect: Rect2) -> void:
 	if r.size.x < 2.0 or r.size.y < 2.0:
 		return
 	if shadow > 0.0:
-		for i in 5:
-			var k := shadow * (i + 1) / 5.0
+		for i in 10:
+			var k := shadow * (i + 1) / 10.0
 			RenderingServer.canvas_item_add_polygon(ci, outline(Rect2(r.position + Vector2(0, shadow * 0.25), r.size).grow(k), cut + k),
-				PackedColorArray([Color(0, 0, 0, 0.09)]))
+				PackedColorArray([Color(0, 0, 0, 0.042)]))
 	var pts := outline(r, cut)
 	if top.a > 0.0 or bottom.a > 0.0:
 		var cols := PackedColorArray()

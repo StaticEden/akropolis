@@ -66,7 +66,7 @@ def weights(P, mode='body'):
 def norm4(W):
     W = np.where(W < .008, 0, W); k = np.argsort(-W, 1)[:, :4]; o = np.zeros_like(W); r = np.arange(len(W))[:, None]; o[r, k] = W[r, k]
     return o / o.sum(1, keepdims=True).clip(1e-9)
-_B = dict(hips=(1.15, 1.14), spine=(1.24, 1.20), chest=(1.17, 1.15), neck=(1.20, 1.18), head=(1, 1))
+_B = dict(hips=(1.15, 1.14), spine=(1.24, 1.20), chest=(1.17, 1.15), neck=(1.12, 1.12), head=(1, 1))
 _L = dict(upper_arm=1.27, lower_arm=1.20, hand=1.05, fingers=1.04, upper_leg=1.17, lower_leg=1.15, foot=1.05, toe=1.05, shoulder=1.0)
 def build_deform(P, W=None):
     """position of points on the broad build"""

@@ -1,11 +1,11 @@
-"""preview.py out.png WxH cam[,cam..] file.glb [file.glb..] [--anim name --frame n] [--build b] [--hide A,B] [--focus x,y,z,size] [--eevee|--cycles n]
+"""preview.py out.png WxH cam[,cam..] file.glb [file.glb..] [--anim name --frame n] [--build b] [--hide A,B] [--focus x,y,z,size] [--eevee|--spp n]
 cam: front back side q34 (three-quarter) or azimuth:elev"""
 import bpy, sys, os, math, numpy as np
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from mathutils import Vector
 OUT = os.path.join(os.path.dirname(os.path.realpath(__file__)), "..", "..", "assets", "models")
 def main(a):
-    o = {'build': 0., 'cycles': 12, 'frame': [], 'hide': '', 'anim': '', 'focus': None, 'bg': '0.36,0.33,0.37', 'offset': 0}; pos = []; i = 0
+    o = {'build': 0., 'spp': 10, 'frame': [], 'hide': '', 'anim': '', 'focus': None, 'bg': '0.36,0.33,0.37', 'offset': 0}; pos = []; i = 0
     while i < len(a):
         if a[i].startswith('--'): o[a[i][2:]] = a[i + 1]; i += 2
         else: pos.append(a[i]); i += 1
@@ -14,13 +14,13 @@ def main(a):
     acts = {}
     if o['anim']:
         af = 'characters/anims.glb' if not o.get('animfile') else o['animfile']
-        bpy.ops.import_scene.gltf(filepath=os.path.join(OUT, af)); 
+        bpy.ops.import_scene.gltf(filepath=os.path.join(OUT, af), bone_heuristic='BLENDER'); 
         for ob in list(bpy.data.objects): bpy.data.objects.remove(ob)
         acts = {x.name.split('_Rig')[0]: x for x in bpy.data.actions}
         for x in acts.values(): x.use_fake_user = True
     hide = o['hide'].split(',')
     for f in files:
-        before = set(bpy.data.objects); bpy.ops.import_scene.gltf(filepath=os.path.join(OUT, f)); new = set(bpy.data.objects) - before
+        before = set(bpy.data.objects); bpy.ops.import_scene.gltf(filepath=os.path.join(OUT, f), bone_heuristic='BLENDER'); new = set(bpy.data.objects) - before
         for ob in new:
             if ob.type == 'ARMATURE': rigs.append(ob)
             if ob.type == 'MESH':
@@ -42,7 +42,7 @@ def main(a):
     w = bpy.data.worlds.new('w'); sc.world = w; w.use_nodes = True; w.node_tree.nodes['Background'].inputs[0].default_value = (*[float(x) for x in o['bg'].split(',')], 1); w.node_tree.nodes['Background'].inputs[1].default_value = .9
     def sun(d, e, c, ang=.1): l = bpy.data.lights.new('s', 'SUN'); l.energy = e; l.color = c; l.angle = ang; ob = bpy.data.objects.new('s', l); ob.rotation_euler = Vector(d).to_track_quat('-Z', 'Y').to_euler(); sc.collection.objects.link(ob)
     sun((.55, .75, -.65), 3.2, (1, .90, .76)); sun((-.8, .5, -.2), .8, (.62, .72, 1)); sun((.1, -1, -.35), 1.6, (.85, .80, 1))
-    sc.render.engine = 'CYCLES'; sc.cycles.samples = int(o['cycles']); sc.cycles.use_denoising = False; sc.cycles.max_bounces = 3; sc.render.threads_mode = 'FIXED'; sc.render.threads = 2; sc.view_settings.view_transform = 'Standard'
+    sc.render.engine = 'CYCLES'; sc.cycles.samples = int(o['spp']); sc.cycles.use_denoising = False; sc.cycles.max_bounces = 3; sc.render.threads_mode = 'FIXED'; sc.render.threads = 2; sc.view_settings.view_transform = 'Standard'
     n = len(cams) * len(fr); cw = wh[0] // n; sc.render.resolution_x = cw; sc.render.resolution_y = wh[1]; tiles = []
     cam = bpy.data.cameras.new('c'); cam.type = 'ORTHO' if 'persp' not in o else 'PERSP'; co = bpy.data.objects.new('c', cam); sc.collection.objects.link(co); sc.camera = co
     for f in fr:

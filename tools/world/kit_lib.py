@@ -130,6 +130,12 @@ class B:
         V=[fn(i/nu,j/nv) for j in range(nv+1) for i in range(nu+1)]; F=[(j*(nu+1)+i,j*(nu+1)+i+1,(j+1)*(nu+1)+i+1,(j+1)*(nu+1)+i) for j in range(nv) for i in range(nu)]
         par=0.0 if sway is None else np.array([sway(i/nu,j/nv) for j in range(nv+1) for i in range(nu+1)])
         cc=None if cols is None else [cols(i/nu,j/nv) for j in range(nv+1) for i in range(nu+1)]
+        if cols is not None and nv<15:   # crisp stripes: one colour per quad, shared smooth normals
+            A=np.array([tuple(v) for v in V]).reshape(nv+1,nu+1,3); du=np.gradient(A,axis=1); dv=np.gradient(A,axis=0); Nn=np.cross(du,dv).reshape(-1,3); A=A.reshape(-1,3); OV=[];ON=[];OC=[];OP=[];OF=[]
+            for f in F:
+                j,i=divmod(f[0],nu+1); c=cols((i+.5)/nu,(j+.5)/nv); k=len(OV); OF.append((k,k+1,k+2,k+3))
+                for v in f: OV.append(A[v]); ON.append(Nn[v]); OC.append(c); OP.append(par[v] if not np.isscalar(par) else par)
+            s.raw(OV,ON,OF,np.array(OC),kind,np.array(OP),slot); return
         s.add(V,F,col,kind,70,par,slot,cc)
     def card(s,c,right,up,uv=(0,0,1,1),slot='Leaf_olive',col=(1,1,1),nrm=None,sway=1.0,bend=None):
         """leaf quad; colour alpha comes from AO, sway in second uv set is not needed: stored in colour later"""

@@ -16,6 +16,8 @@ var _flash := 0.0
 var _t := 0.0
 var _sweep := 0.0
 var _left := 0.0
+var _own := 0.0
+var _stock := -1
 var _hover := false
 var _was_cd := false
 var _sig := ""
@@ -26,7 +28,10 @@ func _init(i := 0) -> void:
 	custom_minimum_size = Vector2(PX, PX)
 	# PASS: only left clicks are consumed, right-drag and wheel still reach the camera.
 	mouse_filter = MOUSE_FILTER_PASS
-	mouse_entered.connect(func() -> void: _hover = true; if not ability.is_empty(): UITip.show_ability(self, ability))
+	mouse_entered.connect(func() -> void:
+		_hover = true
+		if not ability.is_empty():
+			UITip.show_ability(self, ability))
 	mouse_exited.connect(func() -> void: _hover = false; UITip.hide_for(self))
 
 
@@ -43,15 +48,14 @@ func press() -> void:
 	_press = 1.0
 
 
-func update_state(s: Dictionary, gcd_left: float, gcd_total: float) -> void:
+## `own_cd` is the ability's own recast (0 when only the global cooldown is running).
+func update_state(s: Dictionary, own_cd: float, stock := -1) -> void:
 	state = s
-	var left := float(s.get("cd_left", 0.0))
+	_left = float(s.get("cd_left", 0.0))
 	var total := float(s.get("cd_total", 0.0))
-	if bool(ability.get("gcd", true)) and gcd_left > left:
-		left = gcd_left
-		total = gcd_total
-	_left = left
-	_sweep = clampf(left / total, 0.0, 1.0) if total > 0.0 and left > 0.0 else 0.0
+	_own = own_cd
+	_stock = stock
+	_sweep = clampf(_left / total, 0.0, 1.0) if total > 0.0 and _left > 0.0 else 0.0
 	if _was_cd and _sweep <= 0.0:
 		_flash = 1.0
 	_was_cd = _sweep > 0.0
@@ -63,7 +67,7 @@ func _process(dt: float) -> void:
 	var glow := bool(state.get("glow", false))
 	if glow:
 		_t += dt
-	var sig := "%s|%.3f|%.2f|%.2f|%.2f|%s|%s|%s|%d" % [ability_id, _sweep, _press, _flash, _t if glow else 0.0, _hover, state.get("usable", true), state.get("locked", false), ceili(_left)]
+	var sig := "%s|%.3f|%.2f|%.2f|%.2f|%s|%s|%s|%d" % [ability_id, _sweep, _press, _flash, _t if glow else 0.0, _hover, state.get("usable", true), state.get("locked", false), ceili(_own) * 100 + _stock]
 	if sig != _sig:
 		_sig = sig
 		queue_redraw()
@@ -115,14 +119,23 @@ func _draw() -> void:
 	if locked:
 		var s := "Lv %d" % int(ability.get("level", 1))
 		_ctext(f, Vector2(size.x * 0.5, size.y * 0.5 + 7), s, 19, UIStyle.MUTED)
-	elif _left > 0.95 and _sweep > 0.0 and float(state.get("cd_left", 0.0)) >= _left - 0.01:
-		_ctext(f, Vector2(size.x * 0.5, size.y * 0.5 + 10), str(ceili(_left)), 28, UIStyle.IVORY)
-	else:
-		var cost := int(ability.get("mp", 0))
-		if cost > 0:
-			var w := f.get_string_size(str(cost), HORIZONTAL_ALIGNMENT_LEFT, -1, 16).x
-			draw_string_outline(f, Vector2(size.x - w - 5, size.y - 6), str(cost), HORIZONTAL_ALIGNMENT_LEFT, -1, 16, 5, Color(UIStyle.INK, 0.95))
-			draw_string(f, Vector2(size.x - w - 5, size.y - 6), str(cost), HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Color("a9c4ff"))
+		return
+	if _own > 0.05:
+		_ctext(f, Vector2(size.x * 0.5, size.y * 0.5 + 10), str(ceili(_own)), 28, UIStyle.IVORY)
+	var corner := ""
+	var cc := Color("b7ccff")
+	if _stock >= 0:
+		corner = "x%d" % _stock
+		cc = UIStyle.IVORY if _stock > 0 else UIStyle.BAD
+	elif int(ability.get("mp", 0)) > 0:
+		corner = str(int(ability.mp))
+	elif int(ability.get("res", 0)) < 0:
+		corner = str(-int(ability.res))
+		cc = UIStyle.BRONZE_HI
+	if corner != "":
+		var w := f.get_string_size(corner, HORIZONTAL_ALIGNMENT_LEFT, -1, 17).x
+		draw_string_outline(f, Vector2(size.x - w - 5, size.y - 6), corner, HORIZONTAL_ALIGNMENT_LEFT, -1, 17, 6, Color(UIStyle.INK, 0.95))
+		draw_string(f, Vector2(size.x - w - 5, size.y - 6), corner, HORIZONTAL_ALIGNMENT_LEFT, -1, 17, cc)
 
 
 func _ctext(f: Font, p: Vector2, s: String, fs: int, c: Color) -> void:

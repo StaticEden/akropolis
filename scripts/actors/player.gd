@@ -277,7 +277,7 @@ func ability_state(aid: String) -> Dictionary:
 	var cdl: float = cooldowns.get(aid, 0.0)
 	var cdt: float = a["cd"]
 	if a["gcd"]: cdl = maxf(cdl, gcd_left); cdt = gcd_total if gcd_left >= cooldowns.get(aid, 0.0) else cdt
-	var ok := not locked and not dead and mp >= a["mp"] and (a["res"] >= 0 or resource >= -a["res"]) and not flag("stun")
+	var ok: bool = not locked and not dead and mp >= a["mp"] and (a["res"] >= 0 or resource >= -a["res"]) and not flag("stun")
 	if a.get("finisher", false): ok = ok and steps.size() >= 3
 	if a.has("item"): ok = ok and Game.count_item(a["item"]) > 0
 	var glow: bool = not locked and ((a["combo"] != "" and combo == a["combo"]) or (a.get("finisher", false) and steps.size() >= 3) or (a["res"] <= -50 and resource >= -a["res"]))
@@ -410,7 +410,7 @@ func _land(a: Dictionary, pot: float, hits: Array) -> void:
 	for m in hits:
 		if not is_instance_valid(m) or m.dead: continue
 		for h in a["hits"]:
-			var crit := randf() < 0.05 + stats["crit"] * 0.007
+			var crit: bool = randf() < 0.05 + stats["crit"] * 0.007
 			var d: float = pot / a["hits"] / 100.0 * power_base() * randf_range(0.94, 1.06) * mod("dmg") * (1.55 if crit else 1.0)
 			if a.has("target_status"): m.add_status(a["target_status"][0], a["target_status"][1], a.get("dot", 0) / 100.0 * power_base())
 			var dealt: float = m.take_damage(d, self, "crit" if crit else "hit")
@@ -426,7 +426,7 @@ func _blink(d: float) -> void:
 	var from := global_position + Vector3.UP * 0.9
 	Fx.poof(from, DB.CLASSES[Game.char["cls"]]["color"])
 	var col := KinematicCollision3D.new()
-	var mot := f * absf(d)
+	var mot: Vector3 = f * absf(d)
 	global_position += Vector3.UP * 0.4
 	if test_move(global_transform, mot, col): mot = col.get_travel()
 	global_position += mot
@@ -439,7 +439,7 @@ func _dash(t) -> void:
 	var l := maxf(0.0, v.length() - t.radius - 1.4)
 	var col := KinematicCollision3D.new()
 	global_position += Vector3.UP * 0.4
-	var mot := v.normalized() * l
+	var mot: Vector3 = v.normalized() * l
 	if test_move(global_transform, mot, col): mot = col.get_travel()
 	Fx.poof(global_position + Vector3.UP * 0.6, Color.WHITE)
 	var tw := create_tween()
