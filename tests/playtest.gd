@@ -33,6 +33,18 @@ func _ready() -> void:
 	if ResourceLoader.exists(Game.MAPS["skylands"]): route += ["mq8", "mq9", "mq10", "mq11", "sq7", "mq12", "mq13", "mq14", "mq15", "mq16"]
 	if ResourceLoader.exists(Game.MAPS["eclipse_palace"]): route += ["mq17", "mq18", "sq8", "mq19", "mq20", "mq21", "mq22"]
 	for a in OS.get_cmdline_user_args(): if a.begins_with("until="): route = route.slice(0, route.find(a.trim_prefix("until=")) + 1)
+	for a in OS.get_cmdline_user_args(): if a.begins_with("from="):   # skip ahead with fitting level and gear
+		var f := a.trim_prefix("from=")
+		for q in route.slice(0, route.find(f)):
+			var c := []
+			for o in DB.QUESTS[q]["objectives"]: c.append(o["count"])
+			Game.char["quests"][q] = {"step": 0, "count": c, "done": true}
+		route = route.slice(route.find(f))
+		if cls == "vagabond": while Game.char["cls"] == "vagabond": Game.add_xp(300)
+		Game.char["level"] = maxi(10, DB.QUESTS[f]["level"])
+		for sl in ["head", "body", "hands", "legs", "feet"]: Game.give("skylander_%s_r" % sl)
+		Game.give(DB.WEAPON_TIERS[Game.char["cls"]][3])
+		_best_gear(); Game.player.refresh_stats(true)
 	for q in route:
 		if DB.NPCS.has(DB.QUESTS[q]["giver"]) and not _has_npc_anywhere(DB.QUESTS[q]["giver"]): print("SKIP ", q, " (giver not placed)"); continue
 		await _quest(q)
@@ -102,9 +114,9 @@ func _quest(q: String) -> void:
 	var d: Dictionary = DB.QUESTS[q]
 	while Game.char["level"] < d["level"] and Game.quest_state(q) == "locked":
 		await _kill("eclipse_knight" if d["level"] > 16 else "storm_fox" if d["level"] > 12 else "marble_sentinel" if d["level"] > 8 else "frost_ram" if d["level"] > 4 else "grove_boar", 1)
-	if Game.quest_state(q) == "available": await _talk(d["giver"], "accept")
+	for i in 3: if Game.quest_state(q) == "available": await _talk(d["giver"], "accept")   # somebody may offer another quest first
 	check(Game.quest_state(q) in ["active", "ready"], q + " accepted, is " + Game.quest_state(q))
-	if Game.quest_state(q) == "locked": return
+	if not Game.char["quests"].has(q): return
 	for i in d["objectives"].size():
 		var o: Dictionary = d["objectives"][i]
 		var guard := 0
@@ -139,7 +151,7 @@ func _kill(mid: String, _n: int) -> void:
 	p.warp(m.global_position + off)
 	p.set_target(m)
 	var start := _time()
-	while is_instance_valid(m) and not m.dead and _time() - start < 200.0:
+	while is_instance_valid(m) and not m.dead and _time() - start < 420.0:
 		if p.dead:
 			await _wait(1.0); Game.respawn(); await _wait(6.0)
 			p.warp(m.global_position + off)

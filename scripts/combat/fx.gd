@@ -71,6 +71,7 @@ static func particles(at: Vector3, c: Color, n := 24, speed := 5.0, size := 0.22
 		mesh = spark_mesh(c, size)
 	else: pm.angular_velocity_min = -400; pm.angular_velocity_max = 400; pm.angle_max = 360.0
 	p.draw_pass_1 = mesh
+	p.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	p.amount = n; p.lifetime = life; p.one_shot = true; p.explosiveness = 0.95
 	_add(p, at, life + 0.4 + hold)
 	p.emitting = true
@@ -169,9 +170,14 @@ static func _star_solid(c: Color) -> Mesh:
 	return m
 
 static func petal_mesh() -> Mesh:
-	var q := QuadMesh.new(); q.size = Vector2(0.14, 0.09)
-	var m := StandardMaterial3D.new(); m.albedo_color = Color("ffb7c5"); m.cull_mode = BaseMaterial3D.CULL_DISABLED
-	m.emission_enabled = true; m.emission = Color("b04a66"); q.material = m
+	var st := SurfaceTool.new(); st.begin(Mesh.PRIMITIVE_TRIANGLES)   # a real petal with a notch, slightly cupped
+	var pts := [Vector2(0, -0.085), Vector2(0.045, -0.03), Vector2(0.055, 0.025), Vector2(0.03, 0.07), Vector2(0, 0.045), Vector2(-0.03, 0.07), Vector2(-0.055, 0.025), Vector2(-0.045, -0.03)]
+	for i in 8:
+		for v in [Vector2.ZERO, pts[i], pts[(i + 1) % 8]]:
+			st.set_color(Color("ffd9e4") if v == Vector2.ZERO else Color("ff9dbb")); st.add_vertex(Vector3(v.x, v.y, absf(v.x) * 0.5))
+	var q := st.commit()
+	var m := StandardMaterial3D.new(); m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED; m.vertex_color_use_as_albedo = true; m.cull_mode = BaseMaterial3D.CULL_DISABLED
+	q.surface_set_material(0, m)
 	return q
 
 static func ability(who, t, a: Dictionary, rad: float) -> void:
@@ -317,7 +323,7 @@ static func sparkle(at: Vector3, c: Color, big := false) -> void:
 
 ## After-image: the current pose frozen as a flat coloured silhouette.
 static func ghost(model: Node3D, c: Color, life := 0.32) -> void:
-	if model == null or not is_instance_valid(model): return
+	if model == null or not is_instance_valid(model) or DisplayServer.get_name() == "headless": return
 	var skel := CharacterModel.find_type(model, "Skeleton3D") as Skeleton3D
 	if skel == null: return
 	var root := Node3D.new()
@@ -359,8 +365,8 @@ static func limit(who, at: Vector3, c: Color, r: float, _kind: String) -> void:
 	for i in 7:
 		var a := TAU * i / 7.0
 		_later(0.05 * i, func(): slash_flat(at + Vector3.UP * randf_range(0.6, 2.6), a, c.lerp(Color.WHITE, randf() * 0.5), r * 0.9, 150.0))
-	star_burst(at + Vector3.UP * 1.5, c, 40, 16.0, 0.35)
-	particles(at + Vector3.UP, c, 140, 18.0, 0.42, 1.2, -4.0)
+	star_burst(at + Vector3.UP * 1.5, c, 20, 17.0, 0.26)
+	particles(at + Vector3.UP, c, 64, 19.0, 0.30, 0.9, -4.0)
 	light(at + Vector3.UP * 3, c, 16.0, 26.0, 1.0)
 
 static func boss_death(b: Node3D) -> void:
@@ -376,7 +382,7 @@ static func class_burst(who: Node3D, c: Color) -> void:
 static func aura(id: String, c: Color) -> Node3D:
 	var r := Node3D.new()
 	var p := GPUParticles3D.new(); var pm := ParticleProcessMaterial.new()
-	p.local_coords = false; p.process_material = pm; p.position.y = 0.9
+	p.local_coords = false; p.process_material = pm; p.position.y = 0.9; p.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	pm.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_RING; pm.emission_ring_axis = Vector3.UP; pm.emission_ring_radius = 0.75; pm.emission_ring_inner_radius = 0.35; pm.emission_ring_height = 1.7
 	pm.direction = Vector3.UP; pm.spread = 35; pm.initial_velocity_min = 0.2; pm.initial_velocity_max = 0.7; pm.gravity = Vector3(0, 0.4, 0); pm.scale_min = 0.5
 	pm.angle_max = 360; pm.angular_velocity_min = -120; pm.angular_velocity_max = 120

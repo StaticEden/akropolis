@@ -4,7 +4,7 @@ extends SceneTree
 const NEED := {
 	"world": {"npc": ["captain_ione", "merchant_pallas", "old_kostas", "sage_theano", "guard_south", "guard_north", "dj_orpheus", "scout_lykos", "madame_chroma", "chef_thermos", "intern_mira", "bounty_board", "rival_kassandros"], "stone": ["city", "south", "north"], "mon": ["grove_boar", "amphora_crab", "bronze_cicada", "frost_ram", "snow_harpy", "marble_sentinel", "kolossus"], "obj": {"star_shard": 8, "wine_jar": 4, "lost_poster": 5}, "land": ["temple_top", "lighthouse", "ruin_arch", "sculptor_yard"], "chests": 10, "portals": ["skylands"], "entries": ["temple"]},
 	"skylands": {"npc": ["elder_nimbus", "trader_zephyra", "bellringer_io", "rival_kassandros_sky", "lykos_sky"], "stone": ["nephele", "aello"], "mon": ["cloud_ray", "sakura_treant", "paper_wasp", "storm_fox", "aello"], "obj": {"wind_bell": 5, "star_shard": 6, "cherry_bento": 4}, "land": ["aello_stage"], "chests": 8, "portals": ["akropolis", "eclipse_palace"], "entries": ["arrival"]},
-	"eclipse_palace": {"npc": ["rival_kassandros_end", "theano_end"], "stone": ["palace"], "mon": ["eclipse_knight", "clock_jester", "ink_wraith", "mnemon"], "obj": {"star_shard": 4, "ink_seal": 3}, "land": ["throne"], "chests": 6, "portals": ["skylands"], "entries": ["arrival"]}}
+	"eclipse_palace": {"npc": ["rival_kassandros_end", "theano_end"], "stone": ["palace"], "mon": ["eclipse_knight", "clock_jester", "ink_wraith", "mnemon"], "obj": {"star_shard": 4, "ink_seal": 3}, "land": ["throne", "throne_door"], "chests": 6, "portals": ["skylands"], "entries": ["arrival"]}}
 var fails := 0
 var w: Node3D
 var body: CharacterBody3D

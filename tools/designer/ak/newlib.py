@@ -67,9 +67,9 @@ def coat(off=.017, mat='Primary', gap=.034, vee=.10, slv=1.85, trim='Trim', z=1.
 def cuffs(t, h, off, mat, sr=1, prof='flat'):
     g = lambda P: arm(sym(P)); c, d = (S_ + ADIR * t * LUA, ADIR) if t < 1 else (E_ + FD * (t - 1) * LLA, FD); return both(ringm(g, c, d, h, off, mat, 30, r=.14, prof=prof))
 def tails(z0, z1, a0, a1, off=.02, flare=.13, mat='Primary', trim='Trim', pleats=6, amp=.018, hem=None, lining=None, seed=2, r=.006, p=1.0, nu=64, nv=11):
-    sk = skirt(z0, z1, off, flare, pleats, amp, a0, a1, nu=nu, nv=nv, hem=hem, mat=mat, solid=False, seed=seed, p=p); ms = (hems(sk, r, trim) if trim else []) + [sk.solidify(.005)]
-    if lining: li = skirt(z0 - .01, z1 + .025, off - .012, flare - .022, pleats, amp, a0 + 1.5, a1 - 1.5, nu=nu // 2 + 4, nv=7, hem=hem, mat=lining, seed=seed, p=p); ms.append(li)
-    return ms
+    sk = skirt(z0, z1, off, flare, pleats, amp, a0, a1, nu=nu, nv=nv, hem=hem, mat=mat, solid=False, seed=seed, p=p); o = sk.solidify(.005); n = len(sk.F)
+    if lining: o.mat[n:2 * n] = lining          # the inner shell is the lining, so it can never poke through
+    return (hems(sk, r, trim) if trim else []) + [o]
 def stick(L, **b): return [rigid(m, **b) for m in L]
 def feather(L, w, mat, bend=.12, tipm=None):
     m = leaf(L, w, mat, bend=bend, fold_=.18, nx=9)

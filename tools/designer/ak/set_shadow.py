@@ -43,6 +43,7 @@ def _():
 def _():
     f = lambda P: smin(shoe(sym(P)), chain(sym(P), [(.112, -.17, .030), (.113, -.225, .032), (.113, -.268, .058), (.113, -.262, .092), (.113, -.238, .098)], [.034, .023, .0145, .009, .006], .01), .025); b = sheet(f, lambda P: .003 + .002 * fold(P, (0, .2, 1), 13, 1, .5, 2), [lambda P: .245 - .10 * np.abs(np.sin(np.arctan2(P[:, 0] - .107, P[:, 1] - .02) * 2)) * .45 - P[:, 2], lambda P: P[:, 0] - .001], (axis(.02, .20, .0095), axis(-.30, .12, .0100), axis(-.0, .29, .0110)), 'Primary', .5)
     L = hems(b, .0045, 'Trim') + [b.solidify(.004), sole(.016, .003, 'Secondary'), M(*sph_m(v3(.113, -.232, .100), .0135), 'Metal'), ringm(lambda P: shoe(sym(P)), (.107, -.02, .115), (0, .55, 1), .010, .010, 'Secondary', 28, r=.14)]; p, n = at(lambda P: shoe(sym(P)), (.107, -.4, .115), (0, 1, 0)); L += [placed(moon(.020, .005, 'Trim'), p + n * .010, unit(n + v3(0, 0, .5)))]; return both(*L)
+UP_ = v3(0, 0, 1)
 @piece('shadow', 'head')
 def _():
     ms = []; nu = 56; a = np.arange(nu) / nu * 2 * np.pi; c = CH + v3(0, .012, .165); T_ = -.10      # brim tilts up at the front
@@ -55,6 +56,7 @@ def _():
     rb = []
     for z, o in ((.004, .002), (.006, .008), (.040, .009), (.043, .001)): i = z / .30; q = c + v3(0, .004, z); rb.append(q + np.stack([np.sin(a) * (.099 + o), -np.cos(a) * (.119 + o), .010 * np.cos(a)], 1))
     ms.append(grid(np.array(rb), closed_v=True, mat='Secondary').fixout()); q = c + v3(0, -.128, .036); ms += [x.xf(basis(v3(0, -1, .12))).move(q) for x in (buckle(.034, .028, .0050, 'Metal'), moon(.018, .006, 'Glow'))]
+    for sg in (1, -1): d = unit(v3(sg * .50, -.87, .16)); e = c + v3(sg * .066, -.108, .078); ms.append(plate(np.array([(-.034 * sg, .004), (-.012 * sg, -.013), (.016 * sg, -.010), (.034 * sg, .016), (.010 * sg, .009)])[::sg], .012, .002, 'Glow', n_in=1).xf(basis(d, np.cross(UP_, d))).move(e))      # the hat has opinions
     for i, (an, z, r) in enumerate(((35, .10, .016), (-40, .125, .012), (100, .09, .013), (-110, .11, .016), (160, .14, .013), (5, .165, .011), (-75, .19, .010), (70, .19, .010))): d = v3(math.sin(math.radians(an)), -math.cos(math.radians(an)), 0); j = np.argmin(np.linalg.norm(k.V - (c + d * .08 + v3(0, .01, z)), axis=1)); n = k.normals()[0][j]; ms.append(placed(star(r, .003, 'Trim' if i % 3 else 'Glow'), k.V[j] + n * .0005, n))
     e = ax_[-1]; ms += [tube([e, e + v3(-.004, .006, -.03), e + v3(-.004, .004, -.055)], .0020, 5, 'Metal', n=6), moon(.024, .006, 'Metal').xf(basis(v3(1, 0, 0))).move(e + v3(-.007, .004, -.078)), M(*sph_m(e + v3(-.004, .004, -.078), .008), 'Glow')]
     return onhead(ms)

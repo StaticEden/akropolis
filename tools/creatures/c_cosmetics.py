@@ -56,7 +56,7 @@ def _():
 @cosm('flower_crown', HEAD)
 def _():
     mats(Leaf='#58b04e', Leaf__dark='#2f8a5a', Vine='#6b8f3a', Rose='#ff6f91', Lilac='#b58cf0', Cream='#f3e3c0', Heart='#ffc23a')
-    Q, D = ringpts(.186, .006, .22, 40); g = [tube(Q, .0056, 'Vine', 5, closed=True)]; rs = np.random.RandomState(4)
+    Q, D = ringpts(.186, .019, .22, 40); g = [tube(Q, .0056, 'Vine', 5, closed=True)]; rs = np.random.RandomState(4)
     for i in range(0, 40, 2): t = unit(Q[(i + 1) % 40] - Q[i - 1]); s = 1 if i % 4 else -1; g.append(lens(.048, .012, .0036, 'Leaf' if i % 4 else 'Leaf.dark', 5, .15, rootw=.3).xf(frame(t * .6 + D[i] * .5 + v3(0, 0, .75 * s), D[i]), Q[i]))
     for i, (r, col) in {0: (.030, 'Rose'), 4: (.022, 'Lilac'), 36: (.024, 'Cream'), 8: (.026, 'Cream'), 32: (.022, 'Lilac'), 12: (.021, 'Rose'), 28: (.024, 'Rose'), 18: (.022, 'Lilac'), 23: (.022, 'Cream')}.items():
         n = unit(D[i] + v3(0, 0, .35)); B = basis(n); c = Q[i] + n * .008

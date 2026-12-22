@@ -39,7 +39,24 @@ func _ready() -> void:
 		Game.world._dirty = true
 		Game.world._blend(1.0)
 		await _snap(n)
+	if args.has("fight"): await _fight()
 	get_tree().quit()
+## fight=<monster id>: a real fight with HUD: hit, combo, limit cut-in, blast
+func _fight() -> void:
+	Game.bot = false
+	var p = Game.player
+	Game.char["level"] = int(args.get("lv", "10")); p.refresh_stats(true)
+	for m in get_tree().get_nodes_in_group("monster"):
+		if m.id == args["fight"]:
+			p.warp(m.global_position + Vector3(0.5, 0, 3.2)); m.max_hp *= 20.0; m.hp = m.max_hp
+			for i in 10: await get_tree().process_frame
+			p.set_target(m); p.cam_yaw = 0.55; p.cam_pitch = -0.2; p.cam_dist = 5.0
+			for i in 30: await get_tree().process_frame
+			p.resource = 100.0
+			for k in 3: p.gcd_left = 0.0; p.use_slot(k); await _wait_f(9 if k == 2 else 24)
+			args["frames"] = "1"; await _snap("fight_hit")
+			p.limit = 100.0; p.use_limit(); await _wait_f(22); await _snap("fight_cutin"); await _wait_f(34); await _snap("fight_limit"); return
+func _wait_f(n: int) -> void: for i in n: await get_tree().process_frame
 func _snap(n: String) -> void:
 	for i in int(args.get("frames", "8")): await get_tree().process_frame
 	await RenderingServer.frame_post_draw

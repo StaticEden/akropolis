@@ -94,6 +94,7 @@ func _enter_world() -> void:
 		_hud = (load("res://scenes/ui/hud.tscn") as PackedScene).instantiate()
 		add_child(_hud)
 	var pet := Pet.new(); w.add_child(pet)
+	Citizen.spawn_crowd(Game.map_id, w)
 	var lm := Timer.new(); lm.wait_time = 0.4; lm.autostart = true; lm.timeout.connect(_landmarks); w.add_child(lm)
 	Game.save_settings()
 	if w.has_signal("player_fell"): w.connect("player_fell", func(_s): Game.stat("falls"); Fx.poof(Game.player.global_position + Vector3.UP, Color.WHITE); Game.log_line.emit("The clouds put you back. Politely.", "info"))

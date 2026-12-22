@@ -55,7 +55,7 @@ def _():
 def _():
     f = lambda P: smin(hand(sym(P)), arm(sym(P)), .01); q = tube(W_ - FD * .010 + (lambda a, B: np.cos(a)[:, None] * B[:, 0] * .034 + np.sin(a)[:, None] * B[:, 1] * .030)(np.arange(24) / 24 * 2 * np.pi, basis(FD)), .0055, 7, 'Secondary', closed=True); return [skin_hands(), q]
 @piece('yukata', 'legs')
-def _(): t = trousers(.008, .56, 1.0, 'Metal', dec=.5); return [t, skin_legs(-.1, .62)]
+def _(): t = trousers(.006, .76, 1.0, 'Primary', dec=.5); return [skin_legs(-.1, .36)]
 @piece('yukata', 'feet')
 def _():
     f = lambda P: foot(sym(P)); s = sole(.020, .010, 'Trim', z=-.022 + .022); L = [ribbon(f, [(.090, -.150, .045), (.106, -.118, .062), (.140, -.060, .060), (.148, -.02, .040)], .0075, .006, 'Secondary', 16), ribbon(f, [(.100, -.155, .045), (.106, -.118, .062), (.078, -.060, .066), (.070, -.02, .040)], .0075, .006, 'Secondary', 16), s]

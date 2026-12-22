@@ -78,8 +78,10 @@ func _extra() -> void:
 			p = q; w = w2
 		var mi := MeshInstance3D.new(); mi.mesh = st.commit(); var sm := StandardMaterial3D.new(); sm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED; sm.albedo_color = Color(1.6, 1.5, 2.0); sm.cull_mode = BaseMaterial3D.CULL_DISABLED; sm.disable_fog = true; mi.material_override = sm; mi.visible = false; mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; add_child(mi); _bolts.append(mi)
 
+func _base_process(dt: float) -> void: super._process(dt)
+
 func _process(dt: float) -> void:
-	super(dt)
+	_base_process(dt)
 	var a := -2.25 + _t * 0.0085; _whale.position = Vector3(sin(a) * 235.0, 72.0 + sin(_t * 0.22) * 6.0, -5.0 + cos(a) * 310.0); _whale.rotation = Vector3(sin(_t * 0.22 + 0.8) * 0.05, a + PI * 0.5, 0.06 * sin(_t * 0.17))
 	_storm.rotation.y -= dt * 0.012
 	for i in _spots.size(): var c: Node3D = _spots[i]; c.basis = Basis.from_euler(Vector3(-PI * 0.5 + 0.35 * sin(_t * 0.35 + i * 1.3), 0.5 * sin(_t * 0.27 + i * 2.1), 0))

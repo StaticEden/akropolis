@@ -28,7 +28,8 @@ func _ready() -> void:
 			if w[0] == "npc": look = DB.NPCS[w[1]]["look"]
 			m.setup(look)
 			var eq := {}
-			if w.size() > 1 and w[0] != "npc" and w[1] != "none":
+			if w[0] == "npc": eq = Npc.outfit(DB.NPCS[w[1]])
+			elif w.size() > 1 and w[1] != "none":
 				for s in ["head", "body", "hands", "legs", "feet"]:
 					if s == "head" and a.has("nohat"): continue
 					if DB.ITEMS.has("%s_%s" % [w[1], s]): eq[s] = DB.ITEMS["%s_%s" % [w[1], s]]

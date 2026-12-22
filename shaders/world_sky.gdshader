@@ -41,7 +41,7 @@ void sky() {
 		// far ranges: flat blue paper cut-outs, mountains west and north, low islands out at sea
 		if (ranges > 0.01 && y < 0.25) { float land = clamp(smoothstep(-0.15, -0.8, d.x) + smoothstep(0.55, 0.95, -d.z) + smoothstep(0.6, 0.95, d.z) * 0.6, 0.0, 1.0); float a = az * TAU; for (int i = 0; i < 2; i++) { float k = float(i); float hg = (n1(a * (5.0 + k * 3.0) + k * 9.0) * 0.62 + abs(n1(a * 17.0 + k * 5.0) - 0.5) * 0.42 + n1(a * 53.0) * 0.07) * (0.17 - 0.06 * k) * land + max(0.0, n1(a * 7.0 + 3.0) - 0.62) * 0.10 * (1.0 - land) * k; c = mix(c, mix(range_col, horizon, 0.45 - 0.30 * k + smoothstep(hg, 0.0, y) * 0.35), smoothstep(hg + 0.0015, hg - 0.0015, y) * step(0.004, hg) * ranges * (1.0 - overcast * 0.8)); } }
 		if (eclipse > 0.01) {
-			vec2 p = vec2(dot(sun_dir, r), dot(sun_dir, u)) / 0.155; float ml = length(p) + step(0.0, -dot(d, sun_dir)) * 99.0; float an = atan(p.y, p.x); float ray = n1(an * 5.0 + 40.0 + TIME * 0.05) * 0.6 + n1(an * 13.0 + 90.0 - TIME * 0.09) * 0.4;
+			vec2 p = vec2(dot(sun_dir, r), dot(sun_dir, u)) / 0.12; float ml = length(p) + step(0.0, -dot(d, sun_dir)) * 99.0; float an = atan(p.y, p.x); float ray = n1(an * 5.0 + 40.0 + TIME * 0.05) * 0.6 + n1(an * 13.0 + 90.0 - TIME * 0.09) * 0.4;
 			vec3 co = vec3(1.0, 0.80, 0.45) * (exp(-(ml - 1.0) * mix(6.5, 1.5, ray * ray)) * 0.95) + vec3(1.0, 0.25, 0.42) * exp(-(ml - 1.0) * 0.75) * 0.42; c += co * step(1.0, ml) * eclipse; c = mix(c, vec3(1.0, 0.95, 0.85) * 1.6, smoothstep(1.045, 1.02, ml) * eclipse); c = mix(c, vec3(0.020, 0.008, 0.045), smoothstep(1.0, 0.985, ml) * eclipse);
 			c = mix(c, vec3(1.0, 0.97, 0.9) * 1.7, smoothstep(0.13, 0.05, length(p - vec2(0.72, 0.70))) * eclipse);   // the diamond on the ring
 		}

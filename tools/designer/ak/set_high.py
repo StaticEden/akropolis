@@ -47,8 +47,8 @@ def _():
 # ------------------------------------------------------------------ ECLIPSE
 PAL['eclipse'] = dict(Primary=m_('#24212e'), Secondary=m_('#e8b84a'), Metal=m_('#f3eeff', .3, 1.), Trim=m_('#ffc84a', .3, 1.), Glow=m_('#ff9a1c', .3, emit='#8a3a00', estr=1.))
 def blade(L, w, edge=True):
-    o = [(-w * .55, 0), (w * .55, 0), (w, L * .22), (w * .72, L * .62), (0, L), (-w * .60, L * .60), (-w * .9, L * .22)]; m = [plate(outline(o, 40), .009, .003, 'Primary', n_in=2)]
-    if edge: m.insert(0, plate(outline([(x * 1.16, (y - L * .5) * 1.035 + L * .5) for x, y in o], 40), .0055, .002, 'Trim', n_in=1)); m[1].move((0, 0, .001))
+    o = [(-w * .55, 0), (w * .55, 0), (w, L * .22), (w * .72, L * .62), (0, L), (-w * .60, L * .60), (-w * .9, L * .22)]; m = [plate(outline(o, 24), .009, .003, 'Primary', n_in=1)]
+    if edge: m.insert(0, plate(outline([(x * 1.16, (y - L * .5) * 1.035 + L * .5) for x, y in o], 24), .0055, .002, 'Trim', n_in=1)); m[1].move((0, 0, .001))
     for x in m: x.solid = True
     return m
 def ymodel(ms, p, d, n): d = unit(d); n = A(n, float); n = unit(n - (n @ d) * d); B = np.stack([np.cross(d, n), d, n], 1); return [m.xf(B).move(p) for m in ms]
@@ -68,7 +68,7 @@ def _():
     ms += [tw(x) for x in belt(1.020, .022, .026, 'Secondary', buck=False)]; ms += on([disc(.034, .012, 'Trim', 24), disc(.022, .017, 'Primary', 20)], lambda P: body(P) - .036, (0, -.4, 1.020))
     # the black sun
     c0 = v3(0, .235, 1.43); D_ = [disc(.170, .016, 'Primary', 44, rim=.06).xf(basis(BACK)).move(c0), disc(.170, .010, 'Primary', 44, rim=.06).xf(basis(FRONT)).move(c0)]; a = np.arange(60) / 60 * 2 * np.pi; D_ += [tube(c0 + np.stack([np.cos(a) * r, 0 * a + .006, np.sin(a) * r], 1), w, 7, mm, closed=True) for r, w, mm in ((.182, .0130, 'Glow'), (.212, .0050, 'Trim'))]
-    for i in range(18): t = i / 18 * 2 * np.pi; d = v3(math.cos(t), 0, math.sin(t)); L = (.150, .070, .100)[i % 3]; D_.append(orient(plate(outline([(-.019, 0), (.019, 0), (.007, L * .5), (0, L), (-.007, L * .5)], 22), .008, .0025, 'Trim' if i % 3 else 'Glow', n_in=1), c0 + d * .222, d, BACK))
+    for i in range(18): t = i / 18 * 2 * np.pi; d = v3(math.cos(t), 0, math.sin(t)); L = (.150, .070, .100)[i % 3]; D_.append(orient(plate(outline([(-.019, 0), (.019, 0), (.007, L * .5), (0, L), (-.007, L * .5)], 12), .008, .0025, 'Trim' if i % 3 else 'Glow', n_in=1), c0 + d * .222, d, BACK))
     for k in range(5): t = np.radians(70 - 35 * k); D_.append(placed(star(.020 if k % 2 == 0 else .013, .004, 'Metal'), c0 + v3(math.cos(t) * .105, .017, math.sin(t) * .105 - .02), BACK))
     for x in D_: x.solid = True
     ms += stick(D_, chest=1)

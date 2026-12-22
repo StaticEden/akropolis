@@ -91,6 +91,7 @@ func _zone_weights(_p: Vector3) -> Vector3: return Vector3.ZERO
 func _tune(_m: Dictionary) -> void: pass                       ## bend the mood dictionary by _w
 func _fx_state(_m: Dictionary, _lamp: float) -> void: pass
 func _meadow() -> Dictionary: return {}
+func _leaf_tones() -> Dictionary: return {}                     ## other colours for some of LEAVES
 func _place_special(_parent: Node3D, _kit: String, _list: Array) -> bool: return false
 func zone_at(_p: Vector3) -> String: return ""
 func map_name() -> String: return ""
@@ -268,7 +269,7 @@ func _make_materials() -> void:
 		var ar: Array = data["arena"]; (_mats["Terrain"] as ShaderMaterial).set_shader_parameter("arena", Vector4(ar[0], ar[1], ar[2], ar[3]))
 	_cloudy.append(_mats["Cloud"])
 	for l: String in LEAVES:
-		var def: Array = LEAVES[l]
+		var def: Array = _leaf_tones().get(l, LEAVES[l])
 		var m := _shader("foliage"); m.set_shader_parameter("leaf", load(DIR + "tex/leaf_%s.res" % l)); m.set_shader_parameter("sway", def[0]); m.set_shader_parameter("snowy", 1.0 if l == "pine" else 0.6)
 		_mats["Leaf_" + l] = m
 		if def[1] == "": m.set_shader_parameter("own_colour", 1.0); continue

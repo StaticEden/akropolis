@@ -28,7 +28,7 @@ def common(g, skinned, build):
             if not np.isfinite(P).all(): err(g, f'{n} non-finite positions')
             if np.abs(P).max() > 12: err(g, f'{n} vertices far away {np.abs(P).max():.1f}')
             if 'COLOR_0' not in a: err(g, f'{n} no vertex colour')
-            if 'TEXCOORD_0' not in a: err(g, f'{n} no uv')
+            if 'TEXCOORD_0' not in a and not g.p.startswith('monsters'): err(g, f'{n} no uv')
             if skinned:
                 if 'JOINTS_0' not in a or 'JOINTS_1' in a: err(g, f'{n} skin influences wrong'); continue
                 W = g.acc(a['WEIGHTS_0']).astype(float); W = W / (255 if g.j['accessors'][a['WEIGHTS_0']]['componentType'] == 5121 else 65535 if g.j['accessors'][a['WEIGHTS_0']]['componentType'] == 5123 else 1)

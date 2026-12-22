@@ -9,6 +9,7 @@ uniform vec2 origin = vec2(-224.0, -480.0);
 uniform vec2 msize = vec2(449.0, 961.0);
 uniform float lamp = 0.5;
 uniform float use_mesh = 0.0;   // 1 = floating islands: keep the mesh as it is
+uniform vec3 ring_a : source_color = vec3(0.54, 0.98, 1.0); uniform vec3 ring_b : source_color = vec3(1.0, 0.70, 0.93); uniform vec3 ring_floor : source_color = vec3(0.68, 0.66, 0.81);
 uniform vec4 arena = vec4(0.0);  // x, z, radius, 1 = on: glowing stage rings
 varying vec3 wp; varying float br; varying vec3 mn;
 void vertex() {
@@ -40,7 +41,7 @@ void fragment() {
 			else if (ar < 31.5) { polar = true; float fa = atan(ac.y, ac.x); uv = vec2(fa * floor(max(4.0, ar * ps * 6.2832)) / 6.2832, ar * ps); tint = vec3(0.68, 0.78, 0.98); }
 			else if (abs(wp.x) < 27.6 && wp.y > 31.0 && wp.z < -24.0 && wp.z > -68.0) { vec2 q = floor(wp.xz / 1.5); tint = mix(vec3(1.0, 0.96, 0.86), vec3(0.98, 0.80, 0.62), mod(q.x + q.y, 2.0) * 0.7); uv = wp.xz / 1.5 * 0.125; gdx = dx / 12.0; gdy = dy / 12.0; }
 			else if (wp.z < -92.0) { tint = vec3(0.74, 0.80, 0.94); }
-		} else if (map_kind > 1.5) { ivec2 q = ivec2(floor(wp.xz / 3.0)); tint = mix(vec3(0.95, 0.93, 1.0), vec3(0.13, 0.10, 0.22), float((q.x + q.y) & 1)); uv = wp.xz / 3.0 * 0.125; gdx = dx / 24.0; gdy = dy / 24.0; }
+		} else if (map_kind > 1.5) { ivec2 q = ivec2(floor(wp.xz / 3.0)); tint = mix(vec3(0.96, 0.93, 0.98), vec3(0.33, 0.26, 0.48), float((q.x + q.y) & 1)); uv = wp.xz / 3.0 * 0.125; gdx = dx / 24.0; gdy = dy / 24.0; }
 		vec4 a = polar ? textureLod(tex_alb, vec3(uv, 6.0), clamp(log2(max(length(dx), length(dy)) * ps * 512.0), 0.0, 6.0)) : textureGrad(tex_alb, vec3(uv, 6.0), gdx, gdy);
 		float k = smoothstep(0.42, 0.52, pav + (a.a - 0.4) * 0.45); vec3 c2 = tint * mix(vec3(1.0), a.rgb * 2.0, 0.85) * mix(vec3(0.95, 0.96, 1.03), vec3(1.04, 1.01, 0.97), smoothstep(0.44, 0.56, mid));
 		float moss = smoothstep(0.50, 0.62, vnoise(wp.xz * 0.30)) * smoothstep(0.40, 0.20, a.a) * step(map_kind, 1.5); c2 = mix(c2, vec3(0.52, 0.74, 0.40), moss * 0.85 * step(-92.0, wp.z));
@@ -50,7 +51,7 @@ void fragment() {
 	if (arena.w > 0.5) {
 		vec2 q = wp.xz - arena.xy; float r = length(q) / arena.z, a = atan(q.y, q.x); float w = 0.10 / arena.z; float ring = 0.0; for (int i = 0; i < 4; i++) { ring += smoothstep(w * 1.6, w, abs(r - (0.18 + 0.273 * float(i)))); }
 		float star = abs(fract(a * 5.0 / 6.2832 + 0.25) - 0.5) * 2.0; float sr = mix(0.18, 0.72, star * star); ring += smoothstep(w * 2.2, w * 1.4, abs(r - sr)) * step(0.18, r); float beat = 0.6 + 0.4 * sin(TIME * 2.0 - r * 9.0);
-		vec3 rc = mix(vec3(0.25, 0.95, 1.0), vec3(1.0, 0.45, 0.85), smoothstep(0.3, 0.8, r)); ring = clamp(ring, 0.0, 1.0) * step(r, 1.03) * smoothstep(0.6, 0.9, n.y); col = mix(col, rc, ring); em += rc * ring * 0.55 * beat; col = mix(col, vec3(0.42, 0.40, 0.62) * mix(0.92, 1.08, step(0.5, fract(r * 11.0))), step(r, 1.02) * (1.0 - ring) * 0.72 * smoothstep(0.6, 0.9, n.y));
+		vec3 rc = pow(mix(ring_a, ring_b, smoothstep(0.3, 0.8, r)), vec3(0.4545)); ring = clamp(ring, 0.0, 1.0) * step(r, 1.03) * smoothstep(0.6, 0.9, n.y); col = mix(col, rc, ring); em += rc * ring * 0.55 * beat; col = mix(col, pow(ring_floor, vec3(0.4545)) * mix(0.92, 1.08, step(0.5, fract(r * 11.0))), step(r, 1.02) * (1.0 - ring) * 0.72 * smoothstep(0.6, 0.9, n.y));
 	}
 	// cliffs: painted planes with warm and cool strata
 	float slope = 1.0 - n.y; float rk = smoothstep(0.24, 0.29, slope + (mid - 0.5) * 0.10 + br * 0.06);

@@ -11,6 +11,7 @@ var _cast: CastBar
 var _status: StatusRow
 var _dist: Label
 var _v: VBoxContainer
+var _cast_seen := 0.0
 
 
 func _init(is_boss := false) -> void:
@@ -94,3 +95,11 @@ func _process(_dt: float) -> void:
 		set_unit(null)
 		return
 	_update()
+	if _hp.visible and not boss:   # only as tall as what there is to show
+		if not (unit.casting as Dictionary).is_empty(): _cast_seen = 0.7
+		_cast_seen -= _dt
+		var st: bool = unit.statuses.any(func(x): return not DB.STATUSES[x["id"]].get("hidden", false))
+		if _status.visible != st or _cast.visible != (_cast_seen > 0.0):
+			_status.visible = st
+			_cast.visible = _cast_seen > 0.0
+			reset_size.call_deferred()
