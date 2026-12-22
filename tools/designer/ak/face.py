@@ -1,9 +1,11 @@
 """Anime head shared by all races: a clean lofted skull and jaw, drawn features on patches that follow the surface (see toon_face.gdshader)."""
 from .body import *
 def march(f, P, D, it=60):
-    P = P.copy()
-    for _ in range(it): P = P + D * (f(P) * .8)[:, None]
-    return P
+    """walk points along D onto the surface; rays that miss stay at their closest approach instead of flying away"""
+    P = A(P, float).copy(); best = P.copy(); bd = np.full(len(P), 1e9)
+    for _ in range(it):
+        d = f(P); k = np.abs(d) < bd; best[k] = P[k]; bd[k] = np.abs(d)[k]; P = P + D * (d * .8)[:, None]
+    d = np.abs(f(P)); k = d <= bd; best[k] = P[k]; return best
 HP0 = dict(jaw=1., chin=1., cheek=1., nose=1., eyex=.0385, eyez=.1010, eyes=1., browz=.1430, mouthz=.0345, crown=1.)
 _HR = [  # z, half width, front (-y), back (+y), y where the slice is widest
  (.000, .0060, .0640, -.0480, -.056), (.005, .0160, .0690, -.0400, -.054), (.012, .0245, .0715, -.0290, -.050), (.022, .0360, .0722, -.0130, -.044), (.034, .0468, .0728, .0060, -.034), (.048, .0565, .0738, .0300, -.022), (.062, .0638, .0748, .0520, -.010),

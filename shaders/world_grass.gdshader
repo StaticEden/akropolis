@@ -12,8 +12,9 @@ void vertex() {
 	vec3 o = (MODEL_MATRIX * vec4(0, 0, 0, 1)).xyz; float r = hash21(floor(o.xz * 7.0)); vec4 sp = textureLod(splat_map, (o.xz - origin + 0.5) / msize, 0.0);
 	float d = distance(o.xz, CAMERA_POSITION_WORLD.xz); float tuft = vnoise(o.xz * 0.16) * 0.7 + vnoise(o.xz * 0.6 + 7.0) * 0.5;
 	float keep = step(r, (sp.a * 1.5 - 0.35) * dens); float s = keep * (0.50 + 0.85 * smoothstep(0.25, 0.95, tuft)) * mix(0.8, 1.15, fract(r * 7.3)) * smoothstep(r_out, r_out - 16.0, d) * smoothstep(r_in - 6.0, r_in, d);
-	float y = gh(o.xz); vec3 v = (MODEL_MATRIX * vec4(VERTEX, 0.0)).xyz * s; hh = UV.y; vec3 w = vec3(o.x + v.x, y + v.y, o.z + v.z); w.y += (gh(w.xz) - y) * step(0.01, s);
+	float y = gh(o.xz); vec3 v = (MODEL_MATRIX * vec4(VERTEX, 0.0)).xyz * s; hh = 1.0 - UV.y; vec3 w = vec3(o.x + v.x, y + v.y, o.z + v.z); w.y += (gh(w.xz) - y) * step(0.01, s);
 	gs = gust(o.xz, TIME); vec2 wd = wind_at(w, TIME); float fl = sin(TIME * 3.1 + o.x * 1.3 + o.z * 0.9) * 0.05; w.xz += (wd * (0.16 + 0.20 * gs) + fl) * hh * hh * s; w.y -= gs * hh * hh * 0.07 * s;
+	if (abs(gh(w.xz) - y) > 1.1) { s = 0.0; }   // never hang over a rim
 	if (s < 0.02) { w = vec3(o.x, -500.0, o.z); }
 	VERTEX = (VIEW_MATRIX * vec4(w, 1.0)).xyz; NORMAL = normalize((VIEW_MATRIX * vec4(0.0, 1.0, 0.0, 0.0)).xyz);
 	vec3 g = meadow(o.xz, 0.0); vec3 tip = g * vec3(1.18, 1.14, 0.98) + vec3(0.05, 0.05, 0.01);

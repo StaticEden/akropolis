@@ -434,9 +434,9 @@ def getmat(n):
     return m
 def fresh(): bpy.ops.wm.read_factory_settings(use_empty=True); bpy.context.scene.render.fps = 30
 def toobj(name, m, rig=None, arm=None):
-    m.norm(); a = np.linalg.norm(m.fn(), axis=1) > 1e-12; m.F = m.F[a]; m.mat = m.mat[a]
+    m.norm(); a = np.linalg.norm(m.fn(), axis=1) > 1e-12; m.F = m.F[a]; m.mat = m.mat[a]; _, u = np.unique(np.sort(m.F, 1), axis=0, return_index=True); u.sort(); m.F = m.F[u]; m.mat = m.mat[u]
     me = bpy.data.meshes.new(name); n = len(m.F); me.vertices.add(len(m.V)); me.vertices.foreach_set('co', m.V.ravel()); me.loops.add(n * 3); me.loops.foreach_set('vertex_index', m.F.ravel()); me.polygons.add(n); me.polygons.foreach_set('loop_start', np.arange(n) * 3); me.polygons.foreach_set('loop_total', np.full(n, 3))
-    ns = list(dict.fromkeys(m.mat)); [me.materials.append(getmat(x)) for x in ns]; ix = {x: i for i, x in enumerate(ns)}; me.polygons.foreach_set('material_index', [ix[x] for x in m.mat]); me.polygons.foreach_set('use_smooth', np.ones(n, bool)); me.update(calc_edges=True)
+    ns = list(dict.fromkeys(m.mat)); [me.materials.append(getmat(x)) for x in ns]; ix = {x: i for i, x in enumerate(ns)}; me.polygons.foreach_set('material_index', [ix[x] for x in m.mat]); me.polygons.foreach_set('use_smooth', np.ones(n, bool)); me.update(calc_edges=True); me.validate(clean_customdata=False)
     ca = me.color_attributes.new('Col', 'FLOAT_COLOR', 'POINT'); ca.data.foreach_set('color', np.c_[m.C.clip(0, 1), np.ones(len(m.V))].ravel()); me.color_attributes.active_color = ca; me.color_attributes.render_color_index = 0
     me.use_auto_smooth = True; me.normals_split_custom_set_from_vertices(m.N.tolist()); ob = bpy.data.objects.new(name, me); bpy.context.collection.objects.link(ob)
     if rig:

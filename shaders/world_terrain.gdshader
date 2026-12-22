@@ -26,7 +26,7 @@ void fragment() {
 	// earth
 	float e1 = smoothstep(0.47, 0.53, mid + jb * 1.2); vec3 col = mix(mix(vec3(0.76, 0.60, 0.46), vec3(0.86, 0.71, 0.54), e1), vec3(0.74, 0.79, 0.93) + 0.05 * e1, cold) * mix(vec3(1.0), so.rgb * 2.0, detail);
 	// path: pale sand with a darker trodden border
-	float pk = sp.g + jb * 0.9; vec3 path = mix(mix(vec3(0.95, 0.88, 0.77), vec3(1.0, 0.95, 0.86), smoothstep(0.45, 0.55, macro + jb)), mix(vec3(0.86, 0.90, 0.99), vec3(0.93, 0.95, 1.0), smoothstep(0.45, 0.55, macro + jb)), cold) * mix(vec3(1.0), so.rgb * 2.0, detail); col = mix(col, mix(mix(vec3(0.87, 0.75, 0.60), vec3(0.70, 0.78, 0.95), cold), path, smoothstep(0.52, 0.58, pk)), smoothstep(0.38, 0.42, pk));
+	float pk = sp.g + jb * 0.9; vec3 path = mix(mix(vec3(0.91, 0.83, 0.71), vec3(0.96, 0.89, 0.78), smoothstep(0.45, 0.55, macro + jb)), mix(vec3(0.86, 0.90, 0.99), vec3(0.93, 0.95, 1.0), smoothstep(0.45, 0.55, macro + jb)), cold) * mix(vec3(1.0), so.rgb * 2.0, detail); col = mix(col, mix(mix(vec3(0.87, 0.75, 0.60), vec3(0.70, 0.78, 0.95), cold), path, smoothstep(0.52, 0.58, pk)), smoothstep(0.38, 0.42, pk));
 	// meadow, with a darker rim where it meets earth
 	float gk = sp.a + br * 0.45; vec3 g = pow(meadow(wp.xz, br), vec3(0.4545)); float gs = gust(wp.xz, TIME) * smoothstep(30.0, 90.0, dist); g = mix(g, vec3(0.86, 0.97, 0.50), gs * 0.42); g *= mix(vec3(1.0), gr.rgb * 2.0, detail * 0.75); col = mix(col, mix(g * vec3(0.62, 0.82, 0.70), g, smoothstep(0.44, 0.54, gk)), smoothstep(0.34, 0.38, gk));
 	float pav = sp.r;

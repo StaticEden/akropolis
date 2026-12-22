@@ -205,9 +205,13 @@ def piece(st, slot):
     def d(fn): SETS.setdefault(st, {})[slot] = fn; return fn
     return d
 PAL = {}
+def vivid(h):
+    import colorsys
+    r, g, b = (int(h.lstrip('#')[i:i + 2], 16) / 255 for i in (0, 2, 4)); a, s_, v = colorsys.rgb_to_hsv(r, g, b); r, g, b = colorsys.hsv_to_rgb(a, min(1, s_ * 1.12), min(1, v * 1.28)); return '#%02x%02x%02x' % tuple(int(x * 255) for x in (r, g, b))
+OLD = ('ronin', 'tweaker', 'hype', 'shadow', 'hoplite', 'grove', 'frost', 'kolossus')
 def gear_mats(st):
     base_mats(); 
-    for k, a in PAL[st].items(): mat(k, *a[0], **{q: v for q, v in a[1].items() if not (q == 'detail' and v in ('weave', 'leather', 'hammer', 'scratch', 'fur', 'rock', 'marble', 'denim'))})      # anime: flat colour instead of surface noise
+    for k, a in PAL[st].items(): mat(k, *((vivid(a[0][0]),) + tuple(a[0][1:]) if st in OLD and k in ('Metal', 'Trim') else a[0]), **{q: v for q, v in a[1].items() if not (q == 'detail' and v in ('weave', 'leather', 'hammer', 'scratch', 'fur', 'rock', 'marble', 'denim'))})      # anime: flat colour instead of surface noise
 def m_(c, rough=.8, metal=0., **k): return ((c, rough, metal), k)
 BUDGET = dict(body=16000, head=7000, hands=4200, legs=5200, feet=4400)
 def build_piece(st, slot, ao=True):

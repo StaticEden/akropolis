@@ -4,7 +4,7 @@ from kit_lib import *
 from kit_arch import grad,KITS as _K,window,tiles,column
 from kit_props import crate,amphora
 _K.clear(); pi=math.pi; NA=dict(ao=False)
-P.update(sak=hx('ffc2dc'),pinkw=hx('f9c6d2'),mint=hx('a9e4d2'),coral=hx('ff7f6a'),sky=hx('6cc4f0'),cream2=hx('fff2dc'),plum=hx('7a3f7e'),goldb=hx('ffce55'),lilac=hx('c9b2f0'),lant=hx('ff9a4a'),lantp=hx('ff7ab0'),lantt=hx('5fe0d8'),trunk=hx('a07a62'),trunkd=hx('7c5854'),char=hx('6a4e6c'))
+P.update(sak=hx('ffc2dc'),pinkw=hx('f9c6d2'),mint=hx('a9e4d2'),coral=hx('ff7f6a'),sky=hx('6cc4f0'),cream2=hx('fff2dc'),plum=hx('7a3f7e'),goldb=hx('ffce55'),lilac=hx('c9b2f0'),lant=hx('ff9a4a'),lantp=hx('ff7ab0'),lantt=hx('5fe0d8'),trunk=hx('a07a62'),trunkd=hx('7c5854'),char=hx('8f6f8e'))
 def K(name,fn,**kw): KITS[name]=lambda:[(name,fn(),kw)]
 def ball(b,c,r,col,kind=PLAIN,seg=12,slot='Solid',par=0.0,sq=1.0):
     n=max(5,seg//2); b.lathe([(math.sin(pi*i/n)*r if 0<i<n else 0,-math.cos(pi*i/n)*r*sq) for i in range(n+1)],seg,col,kind,c=c,ang=80,slot=slot,par=par)

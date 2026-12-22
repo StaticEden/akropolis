@@ -53,10 +53,6 @@ def arm_hole(P, x=.150, r=.086):
     q = sym(P); d2 = (q - R.AP) @ R.SEPN; cy = np.hypot(P[:, 1] * .95, P[:, 2] - 1.428) - r; return np.minimum(np.maximum(np.minimum(cy, .176 - q[:, 0]), x - q[:, 0]), .024 - d2 + 10 * np.maximum(0, P[:, 2] - 1.36))
 def ring_pts(f, z, n=48, c=(0, 0), r=.4, tilt=0.):
     a = np.arange(n) / n * 2 * np.pi; d = np.stack([np.sin(a), -np.cos(a), 0 * a], 1); P = d * r + v3(c[0], c[1], 0); P[:, 2] = z + tilt * -np.cos(a); return hit(f, P, -d if False else d * -1) if False else march(f, P, -d)
-def march(f, P, D, it=60):
-    P = P.copy()
-    for _ in range(it): P = P + D * (f(P) * .8)[:, None]
-    return P
 def band(f, z, h, off, mat='Trim', n=44, t=None, tilt=0., c=(0, 0), wob=0.):
     """belt / strap wrapped round the surface at height z, rounded section"""
     prof = [(-1, 0), (-.96, .75), (-.7, 1), (0, 1.06), (.7, 1), (.96, .75), (1, 0)]; rows = []; g = lambda P: f(P)

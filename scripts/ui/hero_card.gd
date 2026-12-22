@@ -11,6 +11,7 @@ var _back: Control
 var _front: Control
 var _sig := ""
 var _hp := -1.0
+var _frames := 0
 var _mood := ""
 var _mood_t := 0.0
 var _hurt := 0.0
@@ -72,7 +73,9 @@ func _process(dt: float) -> void:
 		return
 	var c: Dictionary = Game.char
 	var sig := str(c.cls, c.get("cos", {}).get("worn", {}), c.get("cos", {}).get("outfit_parts", {}), c.get("cos", {}).get("hide_head", false), c.equipment, c.name, c.get("hair_color"), c.get("eye_style", 0))
-	if sig != _sig:
+	_frames += 1
+	# A model built in the very frame the world appears keeps its hair undrawn for good; a few frames later it is fine.
+	if sig != _sig and _frames > 12:
 		_sig = sig
 		var a := ModelView.player_look()
 		var eq: Dictionary = a.equipment.duplicate()

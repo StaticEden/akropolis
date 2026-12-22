@@ -22,6 +22,6 @@ void fragment() {
 	float wave = smoothstep(0.06, 0.0, abs(r - progress));
 	float stripes = 0.5 + 0.5 * sin((r * 26.0) - TIME * 5.0);
 	float a = 0.24 + fill * 0.26 + step(0.5, stripes) * 0.07 + rim * 0.9 + wave * 0.7;
-	ALBEDO = mix(color.rgb, vec3(1.0, 0.95, 0.85), clamp(rim * 0.55 + wave * 0.6 + flash, 0.0, 1.0)) * (1.0 + flash);
+	ALBEDO = mix(color.rgb, vec3(1.0, 0.95, 0.85), clamp(rim * 0.55 + wave * 0.6 + flash * 0.45, 0.0, 1.0)) * (1.0 + flash);
 	ALPHA = clamp(a, 0.0, 1.0) * inside * color.a;
 }

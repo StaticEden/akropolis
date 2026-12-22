@@ -24,6 +24,10 @@ func _ready() -> void:
 		elif a.begins_with("photo="):
 			photo = a.trim_prefix("photo=")
 	seed(7)
+	if OS.get_cmdline_user_args().has("real"):
+		await _real()
+		get_tree().quit()
+		return
 	if OS.get_cmdline_user_args().has("grab"): # clean picture of the real game without interface, for photo=
 		var b := Node.new()
 		b.set_script(load("res://scripts/core/boot.gd"))
@@ -58,6 +62,69 @@ func _ready() -> void:
 		get_tree().quit()
 	else:
 		_game("vagabond", "Test Hero", 6)
+
+
+func _bake(h: Node) -> void:
+	for c in h.get_children():
+		if c is MapBaker:
+			var g := 0
+			while not MapBaker.done and g < 4000:
+				g += 1
+				c._physics_process(0.02)
+				if g % 200 == 0:
+					await get_tree().process_frame
+			print("REAL map baked ", MapBaker.done, " after ", g, " rect ", MapBaker.rect)
+
+
+## The real game from start to a second map, with real key presses.
+func _real() -> void:
+	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(out))
+	var b := Node.new()
+	b.set_script(load("res://scripts/core/boot.gd"))
+	add_child(b)
+	await get_tree().process_frame
+	Game.settings["quality"] = 0
+	Game.start_new({"name": "Bot", "race": "fennari", "cls": "dancer", "hair": 4, "hair_color": Color("ff8fc0")})
+	while Game.player == null or b._hud == null:
+		await get_tree().process_frame
+	await _wait(10)
+	await _bake(b._hud)
+	await _snap("real_hud", 10)
+	var hm: CharacterModel = b._hud.card._mv.model
+	print("REAL hair ", hm.hair_nodes.map(func(m: MeshInstance3D) -> String: return "%s vis=%s aabb=%s skel=%s" % [m.name, m.is_visible_in_tree(), m.get_aabb().size, m.skeleton]), " look ", hm.look.get("hair"), " gear ", hm.gear_nodes.keys(), " hidden ", hm._hidden)
+	var hb := hm.skel.find_bone("head")
+	print("REAL head scale ", hm.skel.get_bone_pose_scale(hb), " global ", hm.skel.get_bone_global_pose(hb).basis.get_scale(), " anim ", hm.current, " playing ", hm.player_anim.is_playing(), " models in view ", b._hud.card._mv._pivot.get_child_count(), " bodies ", hm.get_child_count())
+	b._hud.card._mv.fps = 0.0
+	b._hud.card._mv._vp.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+	await _snap("real_hud_always", 6)
+	b._hud.card.dirty()
+	await _snap("real_hud_again", 6)
+	if OS.get_cmdline_user_args().has("short"):
+		return
+	for k: Array in [[KEY_M, "real_map"], [KEY_X, "real_emotes"], [KEY_P, "real_photo"]]:
+		for n in 2:
+			var e := InputEventKey.new()
+			e.physical_keycode = k[0]
+			e.keycode = k[0]
+			e.pressed = true
+			get_viewport().push_input(e)
+			await _wait(8)
+			if n == 0:
+				await _snap(k[1], 2)
+		print("REAL ", k[1], " open left: ", Game._ui_open)
+	Game.char["quests"]["mq9"] = {"step": 0, "count": [5, 1], "done": true}
+	if Game.travel("skylands", "arrival"):
+		var g := 0
+		while Game.map_id != "skylands" and g < 600:
+			g += 1
+			await get_tree().process_frame
+		while not is_instance_valid(Game.player) or not is_instance_valid(b._hud):
+			await get_tree().process_frame
+		await _wait(10)
+		await _bake(b._hud)
+		await _snap("sky_hud", 8)
+		b._hud.toggle("map")
+		await _snap("sky_map", 6)
 
 
 func _want(n: String) -> bool:

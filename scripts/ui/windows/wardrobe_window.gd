@@ -3,7 +3,7 @@ extends GameWindow
 ## Wardrobe (O) and Madame Chroma's boutique in one: pick a tab, click a card to try it on, wear or buy it.
 ## Try-ons stack up until they are cleared, so a whole look can be put together before paying for it.
 
-const KINDS := [["outfit", "Outfits"], ["pieces", "Pieces"], ["hair", "Hair"], ["haircolor", "Hair colour"], ["eyes", "Eyes"], ["head", "Head"], ["back", "Back"], ["aura", "Aura"], ["weapon", "Weapon"], ["dye", "Dyes"], ["pet", "Pets"], ["mount", "Mounts"], ["title", "Titles"]]
+const KINDS := [["outfit", "Outfits"], ["pieces", "Pieces"], ["hair", "Hair"], ["haircolor", "Colour"], ["eyes", "Eyes"], ["head", "Head"], ["back", "Back"], ["aura", "Aura"], ["weapon", "Weapon"], ["dye", "Dyes"], ["pet", "Pets"], ["mount", "Mounts"], ["title", "Titles"]]
 const FACE_KINDS := ["hair", "haircolor", "eyes", "head"]
 
 var shop := false

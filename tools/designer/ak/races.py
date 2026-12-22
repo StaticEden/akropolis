@@ -46,11 +46,11 @@ def ear_pose(V, kind):
     c, s_ = np.cos(a), np.sin(a); x, z = q[:, 0] * c + q[:, 2] * s_, -q[:, 0] * s_ + q[:, 2] * c; y = q[:, 1] + (.030 * t if kind == 'droop' else -.020 * t); w = sstep(-.01, .03, q[:, 2]); r = np.stack([q[:, 0] + (x * k - q[:, 0]) * w, q[:, 1] + (y - q[:, 1]) * w, q[:, 2] + (z * k - q[:, 2]) * w], 1) + EARB; o[:] = r * np.c_[sg, sg * 0 + 1, sg * 0 + 1]; return o
 def fox_tail():
     """one big brush: smooth core and a dozen large tufts, white from the last third"""
-    C = resample([v3(0, .085, .965), v3(0, .15, .945), v3(0, .23, .900), v3(0, .36, .82), v3(0, .50, .785), v3(0, .68, .84)], 60); r = np.interp(np.linspace(0, 1, 60), [0, .10, .32, .60, .82, 1], [.020, .044, .088, .116, .086, .004]); r = np.convolve(np.r_[r[:3][::-1], r, r[-3:]], np.ones(7) / 7, 'valid'); r[-1] = .004; T, a, b = frames(C); m = tube(C, r, 22, 'Hair'); m.sharp[:] = 180; ms = [m]; tt = np.linspace(0, 1, 60)
-    for ring, k in enumerate((22, 36, 48)):
-        n_ = (5, 6, 5)[ring]
+    C = resample([v3(0, .085, .965), v3(0, .15, .945), v3(0, .23, .900), v3(0, .37, .83), v3(0, .53, .80), v3(0, .74, .89)], 60); r = np.interp(np.linspace(0, 1, 60), [0, .10, .32, .60, .82, 1], [.020, .040, .070, .092, .078, .003]); r = np.convolve(np.r_[r[:3][::-1], r, r[-3:]], np.ones(7) / 7, 'valid'); r[-1] = .004; T, a, b = frames(C); m = tube(C, r, 22, 'Hair'); m.sharp[:] = 180; ms = [m]; tt = np.linspace(0, 1, 60)
+    for ring, k in enumerate((42,)):
+        n_ = 6
         for i in range(n_):
-            an = (i + .5 * (ring % 2)) / n_ * 2 * np.pi; d = np.cos(an) * a[k] + np.sin(an) * b[k]; L = (.10, .14, .20)[ring]; k2 = min(59, k + 9); p = C[k] + d * r[k] * .93; q = C[k2] + d * (r[k2] * .98 + .010); ms.append(strand(np.array([C[k] + d * r[k] * .55, p, q, q * .35 + (C[k2] + T[k2] * L * .9 + d * r[k2] * .30) * .65, C[k2] + T[k2] * L * 1.35 + d * r[k2] * .25]), r[k] * .62, 10, 7, .26, up=np.cross(T[k], d), tip=.02, col=1., root=.8))
+            an = (i + .5 * (ring % 2)) / n_ * 2 * np.pi; d = np.cos(an) * a[k] + np.sin(an) * b[k]; L = .16; k2 = min(59, k + 9); p = C[k] + d * r[k] * .90; q = C[k2] + d * (r[k2] * .98 + .010); ms.append(strand(np.array([C[k] + d * r[k] * .55, p, q, q * .35 + (C[k2] + T[k2] * L * .9 + d * r[k2] * .30) * .65, C[k2] + T[k2] * L * 1.35 + d * r[k2] * .25]), r[k] * .60, 10, 7, .22, up=np.cross(T[k], d), tip=.02, col=1., root=.8))
     from scipy.spatial import cKDTree
     kd = cKDTree(C); m = join(ms); t = kd.query(m.V)[1] / 59; tc = kd.query(m.centers())[1] / 59; cc = m.centers(); m.mat[tc + .035 * np.sin(np.arctan2(cc[:, 0], cc[:, 2] - .8) * 5) > .66] = 'Accent'; m.C[:] = (.80 + .20 * sstep(.1, .5, t))[:, None]; W = np.zeros((len(m.V), len(R.NAMES))); y = t
     a1, a2 = sstep(.18, .36, y), sstep(.50, .70, y); h = 1 - sstep(-.02, .06, y); W[:, R.ID['hips']] = h; W[:, R.ID['tail_1']] = (1 - a1) * (1 - h); W[:, R.ID['tail_2']] = a1 * (1 - a2); W[:, R.ID['tail_3']] = a1 * a2; m.W = W; m.B = m.V.copy(); m.sharp[:] = 180; return m

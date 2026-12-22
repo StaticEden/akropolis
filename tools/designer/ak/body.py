@@ -163,9 +163,9 @@ def lash_mesh(h=HP0):
     return m.bind(head=1)
 def hit(f, P, d, it=40):
     """sphere-trace points along d onto the surface"""
-    P = A(P, float).copy(); d = unit(d)
-    for _ in range(it): P = P + d * (f(P) * .75)[:, None]
-    return P
+    P = A(P, float).copy(); d = unit(d); best = P.copy(); bd = np.full(len(P), 1e9)
+    for _ in range(it + 1): e = f(P); k = np.abs(e) < bd; best[k] = P[k]; bd[k] = np.abs(e)[k]; P = P + d * (e * .75)[:, None]
+    return best
 def snap(f, P, off=0.): return project(f, P, 5) + unit(grad(f, P)) * off
 def strand(C, r, n=7, seg=5, flat=.45, up=None, mat='Hair', tip=.12, col=1., root=.6, uvl=None):
     """hair clump: tapered lens-section lock along C"""

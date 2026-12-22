@@ -98,7 +98,7 @@ def _():
             t = i / (n - 1); k = int(k0 + (k1 - k0) * t); a = rad(a0 + (a1 - a0) * t); L = np.interp(t, np.linspace(0, 1, len(Ls)), Ls); m = lens(L, w, th, mt, 6, .10, .08, peak=.62, rootw=.35)
             if tip: m.paint(lambda P: L * (1 - tip) - P[:, 1] + 1.2 * np.abs(P[:, 0]), 'Tip')
             g.append(m.xf(frame((sin(a), .10, -cos(a)), (0, 1, .12)), W[k] + v3(0, off, -.006)))
-    row(6, 59, 10, (.40, .52, .62, .62, .46), .052, -6, 84, 'White', .000, .30); row(4, 54, 8, (.24, .30, .33, .26), .042, 0, 70, 'White', .012, 0); row(2, 52, 8, (.14, .17, .17, .13), .036, 0, 58, 'Cover', .024, 0); return mm(g)
+    row(6, 59, 10, (.40, .52, .62, .62, .46), .052, -6, 84, 'White', .000, .30); row(4, 54, 8, (.24, .30, .33, .26), .042, 0, 70, 'White', .012, 0); row(2, 52, 7, (.14, .17, .17, .13), .036, 0, 58, 'Cover', .024, 0); return mm(g)
 @cosm('wings_neon', CHEST)
 def _():
     mats(Core='#2b2350', Glow__a=('#53f4ff', '#12a0c8'), Glow__b=('#ff58d6', '#c01890'), Trim='#c9c4e8'); g = []

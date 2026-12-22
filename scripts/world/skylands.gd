@@ -15,7 +15,7 @@ var _balloons: Array = []
 func map_name() -> String: return "The Hesperid Skylands"
 
 func _setup() -> void:
-	data_dir = DIR + "skylands/"; kind = 1.0; void_y = 20.0; time_of_day = 15.0; _focus = Vector3(0, 57, 230)
+	data_dir = DIR + "skylands/"; kind = 1.0; void_y = 20.0; time_of_day = 15.0; _focus = Vector3(0, 63, 233)
 
 func zone_at(p: Vector3) -> String:
 	if Vector2(p.x, p.z + 214.0).length() < 47.0: return "aello_stage"

@@ -25,9 +25,9 @@ def _():
     for i, (z, r, rr) in enumerate(((1.488, .090, .034), (1.528, .078, .030))): a = np.linspace(0, 2 * np.pi, 34)[:-1]; c = np.stack([np.sin(a) * r * 1.05, -np.cos(a) * r * .98 + .012, z - .022 * np.cos(a) + .006 * np.sin(a * 3 + i)], 1); w = tube(c, rr * (1 + .12 * np.sin(a * 4 + i)), 9, 'Scarf', closed=True, flat=.80); w.C *= .88 + .12 * i; ms.append(tw(w))
     for g, L_, w0, x0, ph in ((1, 1.02, .062, .038, 0.), (-1, .84, .054, -.045, 1.6)):
         nv, nu = 17, 7; t = np.linspace(0, 1, nv); u = np.linspace(-1, 1, nu); wd = w0 * (.55 + .75 * t ** .7); cx = x0 + g * .075 * t + .018 * np.sin(t * 7 + ph); cy = .100 + .085 * np.sin(np.minimum(t * 3.2, 1.57)) + .045 * t + .020 * np.sin(t * 8 + ph); cz = 1.520 - L_ * t; jag = np.array([0, .055, -.03, .075, .0, .06, -.02]) * (1 if g > 0 else .8)
-        P_ = np.stack([np.stack([cx[k] + u * wd[k], cy[k] + .014 * np.cos(u * 3.4 + t[k] * 5), cz[k] - jag * (t[k] > .99) + 0 * u], 1) for k in range(nv)]); m = grid(P_, mat='Scarf'); m = m if m.normals()[0][:, 1].mean() > 0 else m.flip(); d = body(m.V); m.V += unit(grad(body, m.V, 4e-3)) * np.maximum(.030 - d, 0)[:, None]; z = m.V[:, 2]; q = sstep(1.36, 1.0, z); lo = sstep(.86, .60, z); W = np.zeros((len(z), len(R.NAMES))); W[:, R.ID['cloth_back_1']] = q * (1 - lo); W[:, R.ID['cloth_back_2']] = q * lo; W[:, R.ID['chest']] = 1 - q; m.W = W; m.C *= np.repeat(.90 + .10 * np.cos(u * 3.4), nv).reshape(nu, nv).T.reshape(-1, 1); m = m.solidify(.004); m.solid = True; ms.append(m)
+        P_ = np.stack([np.stack([cx[k] + u * wd[k], cy[k] + .014 * np.cos(u * 3.4 + t[k] * 5), cz[k] - jag * (t[k] > .99) + 0 * u], 1) for k in range(nv)]); m = grid(P_, mat='Scarf'); m = m if m.normals()[0][:, 1].mean() > 0 else m.flip(); d = body(m.V); m.V += unit(grad(body, m.V, 4e-3)) * np.maximum(.034 + .040 * sstep(1.10, 1.22, m.V[:, 2]) - d, 0)[:, None]; z = m.V[:, 2]; q = sstep(1.36, 1.0, z); lo = sstep(.86, .60, z); W = np.zeros((len(z), len(R.NAMES))); W[:, R.ID['cloth_back_1']] = q * (1 - lo); W[:, R.ID['cloth_back_2']] = q * lo; W[:, R.ID['chest']] = 1 - q; m.W = W; m.C *= np.repeat(.90 + .10 * np.cos(u * 3.4), nv).reshape(nu, nv).T.reshape(-1, 1); m = m.solidify(.004); m.solid = True; ms.append(m)
     # patches with stitches
-    for q, r, an in (((-.085, -.3, 1.16), .034, .2), ((.06, .3, 1.24), .040, -.3)): ms.append(patch(lambda P: body(P) - fo(P), q, (0, 1, 0) if q[1] < 0 else (0, -1, 0), r, an, 'Trim'))
+    for q, r, an in (((-.055, -.3, 1.13), .034, .2), ((.03, .3, 1.24), .040, -.3)): ms.append(patch(lambda P: body(P) - fo(P), q, (0, 1, 0) if q[1] < 0 else (0, -1, 0), r, an, 'Trim'))
     ms.append(spiral(lambda P: arm(sym(P)), E_ + FD * .03, E_ + FD * .15, 4.2, .019, .004, 'Trim', seed=2)); return ms
 def tw(m): m.W = R.weights(m.V, 'trunk'); return m
 def sph_mesh(c, r, n=8):
@@ -61,10 +61,10 @@ def _():
     return ms + both(*L)
 @piece('ragged', 'head')
 def _():
-    """wide straw hat, frayed brim, red band, a few stalks that gave up"""
+    """wide sagging travel hat of straw with a bent peak, teal cloth band, a few stalks that gave up"""
     c = CH + v3(0, .012, .176); nu = 56; a = np.arange(nu) / nu * 2 * np.pi; rs = np.random.RandomState(4); rows = []; ax = basis(unit(v3(0, .16, 1)), v3(1, 0, 0))
     for t in np.linspace(0, 1, 9): r = .100 + .175 * t; rows.append(np.stack([np.sin(a) * r, -np.cos(a) * r * 1.04, .012 * np.sin(a * 3 + 1) * t - .070 * t ** 1.5 + .006 * np.sin(t * 25), ], 1))
     rows[-1] += np.stack([np.sin(a), -np.cos(a), 0 * a], 1) * (rs.rand(nu) * .016)[:, None]; b = grid(np.array(rows), closed_v=True, mat='Straw'); b = b if b.normals()[0][:, 2].mean() > 0 else b.flip(); b.C *= np.repeat(np.tile([1., .90], 5)[:9], nu)[:, None]; ms = [b.solidify(.006)]
-    pr = [(.104, -.006), (.104, .030), (.098, .066), (.084, .098), (.056, .122), (.026, .131), (.0002, .133)]; k = lathe(pr, 40, 'Straw').scale((1, 1.06, 1)); zz = k.V[:, 2]; k.C *= (.90 + .10 * np.sign(np.sin(zz * 210)))[:, None]; ms += [k, lathe([(.103, .002), (.1085, .004), (.1080, .030), (.101, .034)], 40, 'Scarf').scale((1, 1.06, 1))]
+    pr = [(.104, -.006), (.102, .030), (.088, .070), (.066, .110), (.044, .146), (.022, .172), (.0002, .184)]; k = lathe(pr, 40, 'Straw').scale((1, 1.06, 1)); zz = k.V[:, 2]; k.V[:, 1] += 5.5 * np.maximum(zz - .07, 0) ** 2; k.V[:, 2] -= .30 * np.maximum(zz - .12, 0); k.C *= (.90 + .10 * np.sign(np.sin(zz * 210)))[:, None]; ms += [k, lathe([(.103, .002), (.1085, .004), (.1080, .030), (.101, .034)], 40, 'Secondary').scale((1, 1.06, 1))]
     for i in range(11): t = rs.rand() * 6.28; d = v3(math.sin(t), -math.cos(t), 0); p = d * .262 - v3(0, 0, .062); ms.append(strand([p, p + d * .030 + v3(0, 0, .004), p + d * (.05 + .03 * rs.rand()) + v3(0, 0, .012 * (rs.rand() - .3))], .0046, 5, 4, .7, mat='Straw', tip=.2))
     ms.append(orient(leaf(.085, .015, 'Secondary', bend=.15), v3(-.100, -.030, .024), (-.35, .35, .9), (-1, -.3, 0))); ms = [m.xf(ax).move(c) for m in ms]; return onhead(ms)
