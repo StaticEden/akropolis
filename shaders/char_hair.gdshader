@@ -1,38 +1,18 @@
 shader_type spatial;
-// Anime hair: flat bands, a drawn shine that follows the head, darker roots and an optional second colour at the tips.
-// COLOR.r shade, COLOR.g height of the shine coordinate (0.5 = centre of the ring), COLOR.b per lock random. UV.x along the lock (0 root, 1 tip), UV.y across.
-render_mode ambient_light_disabled, specular_disabled;
-#include "toon.gdshaderinc"
-uniform vec4 tint : source_color = vec4(0.4, 0.25, 0.15, 1.0);
-uniform vec4 tip : source_color = vec4(0.4, 0.25, 0.15, 1.0);
-uniform float tip_amount = 0.0;
-uniform float tip_glow = 0.0;
-uniform float edge = 0.02;
-uniform float rim = 0.35;
-uniform float shine = 1.0;
-instance uniform float flash : instance_index(0) = 0.0;
-instance uniform vec4 flash_color : source_color, instance_index(1) = vec4(1.0);
-instance uniform float dissolve : instance_index(2) = 0.0;
-uniform vec3 sway = vec3(0.0);        // world space push for loose hair, CharacterModel feeds a spring; COLOR.a = how loose
-varying vec3 wn; varying vec3 op;
-void vertex() {
-	wn = normalize(MODEL_NORMAL_MATRIX * NORMAL); op = VERTEX;
-	vec4 v = VIEW_MATRIX * vec4((MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz + sway * COLOR.a * COLOR.a, 1.0);
-	POSITION = PROJECTION_MATRIX * (IN_SHADOW_PASS ? v + vec4(0.0, 0.0, -0.24, 0.0) : v);   // hair never scribbles on the face, but still shades the ground
-}
-float h31(vec3 p) { p = fract(p * 0.3183 + 0.1); p *= 17.0; return fract(p.x * p.y * p.z * (p.x + p.y + p.z)); }
+render_mode cull_disabled, alpha_to_coverage_and_one;
+// Hair, brows, lashes, fur cards: strand texture (grey strands, alpha). COLOR.r = AO, COLOR.g = root to tip
+#include "char_fx.gdshaderinc"
+uniform sampler2D tex : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
+uniform vec4 tint : source_color = vec4(0.2, 0.13, 0.08, 1.0);
+uniform vec4 tip : source_color = vec4(0.3, 0.2, 0.12, 1.0);
+uniform float tip_amount = 0.0; uniform float strands = 1.0; uniform float cut = 0.38; uniform float shine = 1.0; uniform float vc = 1.0; uniform float tip_glow = 0.0;
+global uniform float wetness;
 void fragment() {
-	if (dissolve > 0.0 && h31(floor(op * 40.0)) < dissolve) { discard; }
-	float v = UV.y * 2.0 - 1.0; vec3 base = mix(tint.rgb, tip.rgb, smoothstep(0.45, 1.0, UV.x) * tip_amount);
-	vec3 c = base * mix(0.62, 1.04, COLOR.r); float line = smoothstep(0.80, 0.98, abs(v)); c *= 1.0 - 0.10 * line;
-	float lum = dot(base, vec3(0.3, 0.6, 0.1)); vec3 sc = mix(base * 1.5 + 0.10, vec3(1.0), 0.18 + 0.35 * lum);
-	float y = (COLOR.g - 0.5) * 2.0 - (COLOR.b - 0.5) * 0.10 - dot(VIEW, (VIEW_MATRIX * vec4(0.0, 1.0, 0.0, 0.0)).xyz) * 0.22; float w = 0.075 * (1.0 - v * v); float fw = max(fwidth(y), 0.006);
-	float s = smoothstep(-w - fw, -w + fw, y) * (1.0 - smoothstep(w * 0.8 - fw, w * 0.8 + fw, y)) * step(0.004, COLOR.g) * shine;
-	c = mix(c, sc, s * 0.70); ALBEDO = c;
-	vec3 sh = mix(toon_ambient.rgb, toon_sky.rgb, clamp(wn.y * 0.5 + 0.5, 0.0, 1.0) * 0.45); float f = pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), 3.0);
-	EMISSION = c * sh + tip.rgb * tip_glow * smoothstep(0.55, 1.0, UV.x) + toon_sky.rgb * smoothstep(0.40, 0.55, f) * rim * 0.22 * clamp(wn.y + 0.6, 0.0, 1.0); EMISSION = mix(EMISSION, flash_color.rgb * 1.4, flash);
-}
-void light() {
-	float ndl = dot(NORMAL, LIGHT); float s = toon_ramp(ndl, ATTENUATION, edge, 0.03, LIGHT_IS_DIRECTIONAL); DIFFUSE_LIGHT += LIGHT_COLOR / PI * s * 0.62;
-	float f = pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), 2.5); if (LIGHT_IS_DIRECTIONAL) { SPECULAR_LIGHT += LIGHT_COLOR / PI * mix(ALBEDO, vec3(1.0), 0.3) * smoothstep(0.42, 0.52, f * clamp(ndl + 0.55, 0.0, 1.0)) * rim * 0.6 * step(0.3, ATTENUATION); }
+	vec4 t = texture(tex, UV); float a = t.a; if (dissolve > 0.0 && h31(vec3(floor(UV * 160.0), 1.0)) < dissolve) discard;
+	float l = dot(t.rgb, vec3(0.33)); float s = mix(1.0, clamp(pow(l * 2.0, 1.5), 0.10, 2.4), strands); float g = mix(0.5, COLOR.g, vc); float ao = mix(1.0, COLOR.r, vc);
+	vec3 c = mix(tint.rgb, tip.rgb, smoothstep(0.35, 1.0, g) * tip_amount) * s * mix(0.45, 1.0, ao);
+	ALBEDO = c * mix(1.0, 0.7, wetness); ROUGHNESS = mix(0.50, 0.26, wetness * 0.8); SPECULAR = clamp(0.42 * shine * s * ao, 0.0, 0.7); ANISOTROPY = 0.72; ANISOTROPY_FLOW = vec2(0.0, 1.0); AO = ao; AO_LIGHT_AFFECT = 0.35;
+	BACKLIGHT = c * 0.18; if (!FRONT_FACING) { NORMAL = -NORMAL; ALBEDO *= 0.45; SPECULAR *= 0.3; }
+	EMISSION = tip.rgb * tip_glow * smoothstep(0.55, 1.0, g) + flash_color.rgb * flash * 0.4;
+	ALPHA = a; ALPHA_SCISSOR_THRESHOLD = cut; ALPHA_ANTIALIASING_EDGE = 0.3; ALPHA_TEXTURE_COORDINATE = UV * vec2(textureSize(tex, 0));
 }

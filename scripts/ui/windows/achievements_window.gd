@@ -1,85 +1,65 @@
 class_name AchievementsWindow
 extends GameWindow
 
-var _grid: GridContainer
-var _sum: Label
-var _bar: Gauge
+var _list: VBoxContainer
+var _bar: ThinBar
 
 
 func _init() -> void:
-	super("achievements", "Achievements", Vector2(1240, 760))
+	super("achievements", "Achievements", Vector2(560, 0), Vector2(0.5, 0.36))
 
 
 func build() -> void:
-	var h := UIStyle.hbox(16)
-	_sum = UIStyle.label("", UIStyle.S_LEAD, UIStyle.PAPER, 700, true)
-	h.add_child(_sum)
-	_bar = Gauge.new(24, UIStyle.GOLD)
-	_bar.size_flags_horizontal = SIZE_EXPAND_FILL
-	_bar.size_flags_vertical = SIZE_SHRINK_CENTER
-	h.add_child(_bar)
-	body.add_child(h)
-	_grid = GridContainer.new()
-	_grid.columns = 2
-	_grid.add_theme_constant_override("h_separation", 10)
-	_grid.add_theme_constant_override("v_separation", 10)
-	var s := UIStyle.scroll(_grid)
-	s.custom_minimum_size.y = 580
+	_bar = ThinBar.new(Ui.XP)
+	body.add_child(_bar)
+	_list = Ui.vbox(4)
+	var s := Ui.scroll(_list)
+	s.custom_minimum_size.y = 490
 	body.add_child(s)
 
 
 func refresh() -> void:
 	if not Game.char.has("ach"):
 		return
-	UIStyle.clear(_grid)
+	Ui.clear(_list)
 	var ids: Array = DB.ACHIEVEMENTS.keys()
-	var frac := func(id: String) -> float: return clampf(float(Game.char.stats.get(DB.ACHIEVEMENTS[id].stat, 0)) / float(DB.ACHIEVEMENTS[id].need), 0.0, 1.0)
-	var done := ids.filter(func(id: String) -> bool: return id in Game.char.ach)
-	var open_l := ids.filter(func(id: String) -> bool: return not id in Game.char.ach)
-	open_l.sort_custom(func(a: String, b: String) -> bool: return frac.call(a) > frac.call(b))
-	_sum.text = "%d of %d" % [done.size(), ids.size()]
-	_bar.set_values(done.size(), ids.size())
-	for id in open_l + done:
-		_grid.add_child(_row(id, id in done))
+	var frac := func(i: String) -> float: return clampf(float(Game.char.stats.get(DB.ACHIEVEMENTS[i].stat, 0)) / float(DB.ACHIEVEMENTS[i].need), 0.0, 1.0)
+	var done := ids.filter(func(i: String) -> bool: return i in Game.char.ach)
+	var left := ids.filter(func(i: String) -> bool: return not i in Game.char.ach)
+	left.sort_custom(func(a: String, b: String) -> bool: return frac.call(a) > frac.call(b))
+	_bar.put(float(done.size()) / ids.size(), "Completed", "%d / %d" % [done.size(), ids.size()])
+	for i in left + done:
+		_list.add_child(_row(i, i in done))
 
 
-func _row(id: String, done: bool) -> Control:
-	var a: Dictionary = DB.ACHIEVEMENTS[id]
-	var p := UIStyle.panel("row")
+func _row(i: String, ok: bool) -> Control:
+	var a: Dictionary = DB.ACHIEVEMENTS[i]
+	var p := Ui.panel("row_sel" if ok else "row", 10, 6)
 	p.size_flags_horizontal = SIZE_EXPAND_FILL
-	p.custom_minimum_size.y = 92
-	var b := p.get_theme_stylebox("panel") as LacquerBox
-	if done:
-		b.top = Color("6a4a1c", 0.75)
-		b.bottom = Color("3f2a2c", 0.75)
-		b.line = UIStyle.GOLD
-	var h := UIStyle.hbox(14)
+	p.mouse_filter = MOUSE_FILTER_PASS
+	if ok:
+		p.get_theme_stylebox("panel").tint = Color(1, 1, 1, 0.55)
+	var h := Ui.hbox(12)
 	p.add_child(h)
-	var ic := Icons.rect("achievement", 58)
-	if not done:
-		ic.modulate = Color(0.5, 0.47, 0.68)
+	var ic := UITip.Framed.new("achievement", 40)
+	ic.modulate = Color.WHITE if ok else Color(0.5, 0.52, 0.56)
 	h.add_child(ic)
-	var v := UIStyle.vbox(1)
+	var v := Ui.vbox(-1)
 	v.alignment = BoxContainer.ALIGNMENT_CENTER
 	v.size_flags_horizontal = SIZE_EXPAND_FILL
-	v.add_child(UIStyle.ellipsis(UIStyle.label(a.name, UIStyle.S_LEAD - 2, UIStyle.GOLD if done else UIStyle.PAPER, 700, true)))
-	v.add_child(UIStyle.ellipsis(UIStyle.label(a.desc, UIStyle.S_TINY + 1, UIStyle.MUTED)))
-	if not done:
-		var g := Gauge.new(16, UIStyle.TEAL)
+	v.add_child(Ui.ellipsis(Ui.label(a.name, 17, Ui.GOLD if ok else Ui.IVORY, 500)))
+	v.add_child(Ui.ellipsis(Ui.label(a.desc, Ui.S_SMALL, Ui.MUTED)))
+	if not ok:
 		var n := mini(int(Game.char.stats.get(a.stat, 0)), int(a.need))
-		g.font_size = 14
-		g.set_values(n, a.need)
-		g.right_text = "%d / %d" % [n, a.need]
-		v.add_child(g)
+		if n > 0:
+			var g := ThinBar.new(Ui.SKY)
+			g.put(float(n) / a.need)
+			v.add_child(g)
 	h.add_child(v)
-	var r := UIStyle.vbox(0)
-	r.alignment = BoxContainer.ALIGNMENT_CENTER
-	var rh := UIStyle.hbox(5)
-	rh.alignment = BoxContainer.ALIGNMENT_END
-	rh.add_child(Icons.rect("stardust", 24))
-	rh.add_child(UIStyle.label(str(int(a.stardust)), UIStyle.S_BODY, UIStyle.STARDUST, 800))
-	r.add_child(rh)
+	if not ok and int(a.need) > 1:
+		h.add_child(Ui.label("%d / %d" % [mini(int(Game.char.stats.get(a.stat, 0)), int(a.need)), a.need], Ui.S_SMALL, Ui.MUTED))
 	if a.has("title"):
-		r.add_child(UIStyle.label("+ title", UIStyle.S_TINY, UIStyle.PINK, 700))
-	h.add_child(r)
+		h.add_child(Ui.label("Title", Ui.S_SMALL, Ui.SKY))
+	h.add_child(Ui.label(str(int(a.stardust)), 18, Ui.DUST, 400, true))
+	h.add_child(Icons.rect("stardust", 20))
 	return p

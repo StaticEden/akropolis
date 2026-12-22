@@ -1,11 +1,10 @@
 shader_type spatial;
-render_mode ambient_light_disabled, specular_disabled;
+// Old glacier ice: cloudy blue depth, cracks, a wet skin, snow on top.
 #include "world_common.gdshaderinc"
 varying vec3 wp; varying vec3 wn;
 void vertex() { wp = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; wn = normalize(MODEL_NORMAL_MATRIX * NORMAL); }
 void fragment() {
-	vec3 V = normalize(CAMERA_POSITION_WORLD - wp); vec3 n = normalize(wn); vec3 w = abs(n); vec2 u = w.y > 0.7 ? wp.xz : (w.x > w.z ? wp.zy : wp.xy);
-	vec3 t = texture(tex_alb, vec3(u * 0.12, 10.0)).rgb; float fr = 1.0 - clamp(dot(n, V), 0.0, 1.0); vec3 c = mix(vec3(0.16, 0.52, 0.86), vec3(0.62, 0.90, 1.0), smoothstep(0.25, 0.32, n.y * 0.5 + 0.5)) * mix(vec3(1.0), COLOR.rgb + 0.35, 0.4) * t * 2.0;
-	ALBEDO = clamp(c, vec3(0.0), vec3(0.96)); EMISSION = ALBEDO * shade(n, 1.0) * 1.05 + vec3(0.45, 0.85, 1.0) * (smoothstep(0.62, 0.66, fr) * 0.35) + vec3(0.8, 0.95, 1.0) * smoothstep(0.985, 0.99, sin(dot(wp, vec3(1.3, 2.1, 0.9)) * 0.9)) * 0.35;
+	vec3 V = normalize(CAMERA_POSITION_WORLD - wp), n = normalize(wn); if (!FRONT_FACING) { n = -n; } vec3 gx = dFdx(wp) * 0.22, gy = dFdy(wp) * 0.22; Surf a = tri(L_ICE, wp * 0.22, n, gx, gy, vec3(1.0), 5.0, false); vec3 in_ = wp - V * 0.5; Surf b = tri(L_ROCK, in_ * 0.16 + 0.4, n, gx * 0.7, gy * 0.7, vec3(1.0), 5.0, false);
+	float fr = pow(1.0 - clamp(dot(n, V), 0.0, 1.0), 2.5), veins = smoothstep(0.50, 0.85, b.h); vec3 c = mix(vec3(0.050, 0.19, 0.27), vec3(0.42, 0.60, 0.66), clamp(0.25 + n.y * 0.25 + veins * 0.45 + (a.h - 0.5) * 0.4, 0.0, 1.0)) * mix(vec3(1.0), COLOR.rgb * 1.6, 0.35); vec3 N = normalize(n + a.n * 0.35);
+	float sn = smoothstep(0.35, 0.62, n.y + (a.h - 0.5) * 0.5) * (map_kind > 0.5 ? 0.0 : 1.0); c = mix(c, vec3(0.80, 0.84, 0.90), sn); NORMAL = normalize((VIEW_MATRIX * vec4(N, 0.0)).xyz); ALBEDO = c; ROUGHNESS = mix(0.10 + 0.25 * (1.0 - veins), 0.75, sn); SPECULAR = 0.5; BACKLIGHT = vec3(0.10, 0.32, 0.40) * (1.0 - sn); EMISSION = vec3(0.01, 0.045, 0.06) * (1.0 - sn) * (0.4 + fr);
 }
-void light() { float s = toon_ramp(dot(NORMAL, LIGHT), ATTENUATION, 0.10, 0.02, LIGHT_IS_DIRECTIONAL); vec3 h = normalize(LIGHT + VIEW); DIFFUSE_LIGHT += LIGHT_COLOR / PI * (s * LIT + smoothstep(0.93, 0.94, dot(NORMAL, h)) * 0.8 * step(0.3, ATTENUATION)); }

@@ -22,9 +22,12 @@ static func build(db) -> Dictionary:
 	add.call("kolossus_look", "outfit", "Load-Bearing", 3, "none", "Worn by the thing you broke.", {"model": "kolossus", "source": "Defeat Kolossus"})
 	add.call("eclipse_look", "outfit", "Total Eclipse", 3, "none", "Blocks out the competition.", {"model": "eclipse", "source": "Defeat Mnemon"})
 	add.call("skylander_look", "outfit", "Cloud Nine", 2, "gold", "Nine is the cheap one.", {"model": "skylander"})
+	add.call("longcoat", "outfit", "Oxblood Longcoat", 2, "gold", "Buttons on both sides, for people who cannot decide.")
+	add.call("blackguard", "outfit", "The Blackguard", 3, "stardust", "Forged for a villain who then took up gardening.")
+	add.call("swim", "outfit", "Kallisto Cove", 1, "gold", "For the beach, or for making a point in a dungeon.")
 	# hair
-	var hn := ["Short Notice", "Long Story", "High Ground", "Double Trouble", "Clean Cut", "Final Form", "Slow Braid", "Half Decided", "Cloud Puffs", "Left Unsaid", "Needlework", "Undertow"]
-	for i in 12:
+	var hn := ["Short Notice", "Long Story", "High Ground", "Double Trouble", "Clean Cut", "Final Form", "Slow Braid", "Half Decided", "Cloud Puffs", "Left Unsaid", "Needlework", "Undertow", "Swept Away", "Straight Answer", "Halfway There", "Howl"]
+	for i in 16:
 		add.call("hair_%02d" % (i + 1), "hair", hn[i], 0 if i < 6 else 1, "none" if i < 6 else "gold", "", {"value": i + 1, "source": "Known from the start" if i < 6 else "Boutique", "free": i < 6})
 	for d in [["hc_starlight", "Starlight", "dfe4f2", 1], ["hc_sakura", "Sakura", "ff9ec4", 1], ["hc_ocean", "Deep Ocean", "2f7fd6", 1], ["hc_ember", "Ember", "ff5a2c", 1], ["hc_mint", "Mint Condition", "6fe3bd", 1], ["hc_royal", "Royal Violet", "8a4fe0", 2], ["hc_gold", "Solid Gold", "ffc93c", 2], ["hc_void", "The Void", "17141f", 2], ["hc_cherry", "Cherry Cola", "9e1f3c", 1], ["hc_sky", "Clear Sky", "8fd6ff", 1]]:
 		add.call(d[0], "haircolor", d[1], d[3], "gold", "", {"color": d[2]})

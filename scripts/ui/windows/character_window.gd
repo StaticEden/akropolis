@@ -1,101 +1,116 @@
 class_name CharacterWindow
 extends GameWindow
-## Who you are and what the numbers mean.
+## Who you are: the live figure between its equipment, attributes, item level, class progress.
 
-var _root: HBoxContainer
+const ATTR := {"power": "Raises all damage you deal.", "vitality": "8 maximum HP per point.", "crit": "%.1f%% chance to hit for 55%% more.", "haste": "%.1f%% faster casts and recasts."}
+
+var _doll: Doll
+var _name: Label
+var _title: Label
+var _cls: Control
+var _xp: ThinBar
+var _attr: GridContainer
+var _ilvl: Label
 
 
 func _init() -> void:
-	super("character", "Character", Vector2(1240, 640))
+	super("character", "Character", Vector2(430, 0), Vector2(0.24, 0.36))
 
 
 func build() -> void:
-	_root = UIStyle.hbox(30)
-	_root.size_flags_vertical = SIZE_EXPAND_FILL
-	body.add_child(_root)
+	var top := Ui.vbox(0)
+	body.add_child(top)
+	_title = Ui.label("", Ui.S_SMALL, Ui.MUTED)
+	_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_name = Ui.label("", 22, Ui.IVORY, 500)
+	_name.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	top.add_child(_name)
+	top.add_child(_title)
+	_doll = Doll.new(Vector2(258, 356), 48)
+	_doll.slot_used.connect(func(s: String, _it: Dictionary) -> void:
+		if s in DB.SLOTS:
+			Game.unequip(s))
+	_doll.slot_clicked.connect(_menu)
+	body.add_child(_doll)
+	var fit := RoundButton.new("glyph_hanger", 27, "Fitting room", "", "Try anything on.")
+	fit.pressed.connect(func() -> void: HUD.open("fitting"))
+	_doll.tools.add_child(fit)
+	_cls = Control.new()
+	_cls.custom_minimum_size = Vector2(0, 34)
+	_cls.mouse_filter = MOUSE_FILTER_IGNORE
+	_cls.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	_cls.draw.connect(_draw_cls)
+	body.add_child(_cls)
+	_xp = ThinBar.new(Ui.XP)
+	body.add_child(_xp)
+	body.add_child(Ui.section("Attributes"))
+	_attr = GridContainer.new()
+	_attr.columns = 4
+	_attr.add_theme_constant_override("h_separation", 12)
+	_attr.add_theme_constant_override("v_separation", 3)
+	body.add_child(_attr)
+
+
+func _menu(s: String, it: Dictionary) -> void:
+	if it.is_empty() or not s in DB.SLOTS:
+		return
+	var l := [["Try on", func() -> void: HUD.try_on(it)]]
+	if s != "weapon":
+		l.append(["Take off", func() -> void: Game.unequip(s)])
+	CtxMenu.inst.show_list(it.name, l)
+
+
+func _draw_cls() -> void:
+	var c: String = Game.char.get("cls", "")
+	if c == "":
+		return
+	var d: Dictionary = DB.CLASSES[c]
+	var r := Rect2(0, 0, 34, 34)
+	_cls.draw_rect(r.grow(-1), Ui.ROLE.get(c, Ui.SLATE_HI))
+	Icons.draw(_cls, "emblem_" + c, r.grow(-2))
+	Ui.patch(_cls, "slot_over", r)
+	Ui.text(_cls, Vector2(44, 15), String(d.get("short", d.name)), 17, Ui.IVORY, 500, -1, false, 0.4)
+	Ui.text(_cls, Vector2(44, 31), "%s, %s" % [DB.RACES[Game.char.race].name, DB.RACES[Game.char.race].bonus_text], 14, Ui.MUTED, 400, -1, false, 0.0)
+	var w := Ui.text(_cls, Vector2(_cls.size.x, 27), str(int(Game.char.level)), 30, Ui.GOLD, 400, 1, true, 0.5)
+	Ui.text(_cls, Vector2(_cls.size.x - w - 5, 27), "Level", 14, Ui.MUTED, 400, 1, false, 0.0)
 
 
 func refresh() -> void:
-	UIStyle.clear(_root)
 	var c: Dictionary = Game.char
 	if c.is_empty():
 		return
-	var cls: Dictionary = DB.CLASSES[c.cls]
-	var race: Dictionary = DB.RACES[c.race]
-	var t: Dictionary = Game.total_stats()
-
-	var left := UIStyle.vbox(10)
-	left.custom_minimum_size.x = 440
-	_root.add_child(left)
-	var h := UIStyle.hbox(16)
-	var ic := Icons.rect(cls.icon, 92)
-	h.add_child(ic)
-	var nv := UIStyle.vbox(0)
-	nv.size_flags_horizontal = SIZE_EXPAND_FILL
-	var nl := UIStyle.label(c.name, 34, UIStyle.PAPER, 800, true)
-	var nfs := 34
-	while nfs > 18 and UIStyle.font(800, true).get_string_size(c.name, HORIZONTAL_ALIGNMENT_LEFT, -1, nfs).x > 320:
-		nfs -= 1
-	nl.add_theme_font_size_override("font_size", nfs)
-	nv.add_child(nl)
-	if Game.char.has("cos") and Game.title() != "":
-		nv.add_child(UIStyle.label(Game.title(), UIStyle.S_SMALL, UIStyle.BRONZE_HI, 700))
-	nv.add_child(UIStyle.wrap(UIStyle.label("Level %d %s" % [c.level, cls.name], UIStyle.S_BODY, cls.color.lightened(0.15), 700), 320))
-	nv.add_child(UIStyle.label("%s, %s" % [race.name, race.bonus_text], UIStyle.S_SMALL, UIStyle.MUTED))
-	h.add_child(nv)
-	left.add_child(h)
-	var xp := Gauge.new(24, UIStyle.XP)
+	_name.text = c.name
+	_title.text = "‹%s›" % Game.title() if c.has("cos") and Game.title() != "" else String(Soc.guild().get("name", ""))
+	_doll.put(Game.appearance(), equipped())
 	var need: int = Game.xp_needed(c.level)
 	if int(c.level) >= Game.level_cap():
-		xp.set_values(1, 1)
-		xp.left_text = "Highest level reached"
+		_xp.put(1.0, "Experience", "Highest level reached")
 	else:
-		xp.set_values(c.xp, need)
-		xp.left_text = "Experience"
-		xp.right_text = "%s / %s" % [UIStyle.num(c.xp), UIStyle.num(need)]
-	left.add_child(xp)
-	left.add_child(UIStyle.wrap(UIStyle.label(cls.desc, UIStyle.S_BODY, UIStyle.IVORY), 440))
-	var rp := UIStyle.panel("row")
-	(rp.get_theme_stylebox("panel") as LacquerBox).accent = cls.color
-	var rv := UIStyle.vbox(2)
-	rv.add_child(UIStyle.label(cls.resource, UIStyle.S_BODY, cls.color.lightened(0.15), 700))
-	rv.add_child(UIStyle.wrap(UIStyle.label(cls.resource_desc, UIStyle.S_SMALL, UIStyle.MUTED), 400))
-	rp.add_child(rv)
-	left.add_child(rp)
-	left.add_child(UIStyle.spacer())
-	var pt := int(c.get("playtime", 0.0))
-	left.add_child(UIStyle.label("Time played: %d h %02d min" % [pt / 3600, pt / 60 % 60], UIStyle.S_SMALL, UIStyle.MUTED))
-
-	var right := UIStyle.vbox(8)
-	right.size_flags_horizontal = SIZE_EXPAND_FILL
-	_root.add_child(right)
-	right.add_child(UIStyle.section("Attributes"))
-	for a: Array in [
-		["Max HP", t.max_hp, "How long an argument can last"],
-		["Max MP", t.max_mp, "Fuel for spells, if your class has any"],
-		["Power", t.power, "Raises all damage you deal"],
-		["Vitality", t.vitality, "8 max HP per point"],
-		["Critical", t.crit, "%.1f%% chance to hit for 55%% more" % (5.0 + float(t.crit) * 0.7)],
-		["Haste", t.haste, "%.1f%% faster casts and recasts" % (float(t.haste) * 0.6)],
-		["Item level", t.ilvl, "Average of your six equipped pieces"]]:
-		var p := UIStyle.panel("row")
-		(p.get_theme_stylebox("panel") as LacquerBox).set_margins(14, 5)
-		var r := UIStyle.hbox(12)
-		var n := UIStyle.label(a[0], UIStyle.S_BODY, UIStyle.IVORY, 700)
-		n.custom_minimum_size.x = 104
-		r.add_child(n)
-		var v := UIStyle.label(UIStyle.num(a[1]), UIStyle.S_LEAD, UIStyle.BRONZE_HI, 700)
+		_xp.put(float(c.xp) / need, "Experience", "%s / %s" % [Ui.num(c.xp), Ui.num(need)])
+	_cls.queue_redraw()
+	var t: Dictionary = Game.total_stats()
+	Ui.clear(_attr)
+	for a: Array in [["Item level", t.ilvl, "Average of your six equipped pieces."], ["Max HP", t.max_hp, "How long an argument can last."], ["Power", t.power, ATTR.power], ["Max MP", t.max_mp, "Fuel for spells, if your class has any."],
+		["Vitality", t.vitality, ATTR.vitality], ["Critical", t.crit, ATTR.crit % (5.0 + float(t.crit) * 0.7)], ["Haste", t.haste, ATTR.haste % (float(t.haste) * 0.6)], ["Played", "%d h %02d m" % [int(c.playtime) / 3600, int(c.playtime) / 60 % 60], ""]]:
+		var l := Ui.label(a[0], Ui.S_BODY, Ui.MUTED)
+		l.custom_minimum_size.x = 82
+		_attr.add_child(l)
+		var v := Ui.label(a[1] if a[1] is String else Ui.num(a[1]), Ui.S_BODY, Ui.IVORY, 500)
 		v.custom_minimum_size.x = 86
-		r.add_child(v)
-		r.add_child(UIStyle.ellipsis(UIStyle.label(a[2], UIStyle.S_SMALL, UIStyle.MUTED)))
-		p.add_child(r)
-		right.add_child(p)
-	right.add_child(UIStyle.section("Equipment"))
-	var eqr := UIStyle.hbox(8)
-	var eq := InventoryWindow.equipped()
-	for s in DB.SLOTS:
-		var sl := ItemSlot.new(66)
-		sl.ghost = "slot_" + s
-		sl.put(eq.get(s, {}))
-		eqr.add_child(sl)
-	right.add_child(eqr)
+		v.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+		_attr.add_child(v)
+		for n: Control in [l, v]:
+			n.mouse_filter = MOUSE_FILTER_PASS
+			n.mouse_entered.connect(func() -> void:
+				if a[2] != "":
+					UITip.show_text(n, a[0], a[2]))
+			n.mouse_exited.connect(func() -> void: UITip.hide_for(n))
+
+
+static func equipped() -> Dictionary:
+	var eq := {}
+	for s in Game.char.get("equipment", {}):
+		var it: Dictionary = Game.item(Game.char.equipment[s])
+		if not it.is_empty():
+			eq[s] = it
+	return eq

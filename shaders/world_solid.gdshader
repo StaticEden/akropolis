@@ -1,39 +1,40 @@
 shader_type spatial;
-render_mode ambient_light_disabled, specular_disabled;
-// One material for every carved, plastered, wooden or cast thing. Vertex colour = tint, alpha = baked AO,
-// UV.x = surface kind / 16. Painted layers are projected on three axes in world space.
+// One material for every carved, plastered, wooden or cast thing. Vertex colour = palette colour, alpha = baked occlusion, UV.x = surface kind / 32.
+// Scanned layers are projected on three axes in world space; dirt gathers in creases, convex edges are worn bright, moss and snow lie on top.
 #include "world_common.gdshaderinc"
-uniform float lamp = 0.5;
-varying vec3 wp; varying vec3 wn; varying flat int kind; varying flat float own; varying float br;
-const float SC[14] = float[](0.22, 0.20, 0.55, 0.55, 0.6, 0.13, 0.30, 0.3, 0.25, 0.16, 0.3, 0.5, 0.55, 0.5);
-const float LAY[14] = float[](0.0, 1.0, 2.0, 3.0, 4.0, 5.0, 6.0, 7.0, 8.0, 9.0, 10.0, 11.0, 3.0, 11.0);
-const float DET[14] = float[](0.9, 1.0, 1.25, 0.9, 0.8, 1.15, 1.1, 1.0, 1.0, 1.0, 1.0, 0.7, 0.9, 0.0);
-void vertex() { wp = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; wn = normalize(MODEL_NORMAL_MATRIX * NORMAL); kind = int(floor(UV.x * 16.0)); own = hash21(floor(MODEL_MATRIX[3].xz * 2.0) + 0.5); }
+varying vec3 wp; varying vec3 wn; varying flat int kind; varying flat float own;
+//                          0 stone  plaster terra  wood  metal  rock  pave  path  grass snow  ice   cloth woodh plain ashlar castle thatch moss slab  tile  bark  cobble
+const float SC[22] = float[](0.42,   0.30,   0.80,  0.70, 0.80,  0.16, 0.33, 0.30, 0.25, 0.20, 0.25, 1.40, 0.70, 0.5,  0.42,  0.36,  0.50,  0.30, 0.30, 0.42, 0.60, 0.50);
+const float LAY[22] = float[](0.0,   1.0,    2.0,   3.0,  4.0,   5.0,  6.0,  7.0,  8.0,  9.0,  10.0, 11.0, 3.0,  0.0,  14.0,  15.0,  16.0,  17.0, 18.0, 19.0, 20.0, 21.0);
+const float DET[22] = float[](0.85,  0.62,   0.80,  0.90, 0.75,  1.00, 1.00, 1.00, 1.00, 1.00, 0.80, 0.55, 0.90, 0.12, 0.95,  0.95,  1.00,  1.00, 1.00, 0.90, 1.00, 1.00);
+const float BUMP[22] = float[](0.75, 0.60,   0.80,  0.90, 0.45,  1.10, 1.00, 1.00, 1.00, 0.80, 0.70, 0.60, 0.90, 0.10, 1.10,  1.10,  1.00,  1.00, 0.80, 0.80, 1.10, 1.00);
+const float PORE[22] = float[](0.85, 0.90,   0.80,  0.70, 0.0,   0.80, 0.80, 1.00, 1.00, 0.2,  0.1,  1.00, 0.70, 0.5,  0.90,  0.90,  1.00,  1.00, 0.10, 0.30, 0.90, 0.80);
+uniform float moss_amount = 0.35;
+void vertex() { wp = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; wn = normalize(MODEL_NORMAL_MATRIX * NORMAL); kind = int(floor(UV.x * 32.0)); own = hash21(floor(MODEL_MATRIX[3].xz * 2.0) + 0.5); }
 void fragment() {
-	int k = clamp(kind, 0, 13); vec3 n = normalize(wn); vec3 w = pow(abs(n), vec3(8.0)); w /= w.x + w.y + w.z;
-	float s = SC[k], l = LAY[k]; vec3 p = wp * s; vec4 a = vec4(0.0); vec3 dx = dFdx(p), dy = dFdy(p); bool hz = k == 12;
-	if (w.x > 0.03) { a += textureGrad(tex_alb, vec3(hz ? p.yz : p.zy, l), hz ? dx.yz : dx.zy, hz ? dy.yz : dy.zy) * w.x; }
-	if (w.y > 0.03) { a += textureGrad(tex_alb, vec3(hz ? p.zx : p.xz, l), hz ? dx.zx : dx.xz, hz ? dy.zx : dy.xz) * w.y; }
-	if (w.z > 0.03) { a += textureGrad(tex_alb, vec3(hz ? p.yx : p.xy, l), hz ? dx.yx : dx.xy, hz ? dy.yx : dy.xy) * w.z; }
-	a /= max(a.a * 0.0 + (w.x > 0.03 ? w.x : 0.0) + (w.y > 0.03 ? w.y : 0.0) + (w.z > 0.03 ? w.z : 0.0), 0.01);
-	vec3 c = COLOR.rgb; float ao = COLOR.a; br = a.a - 0.5;
-	c = pow(max(mix(vec3(dot(c, vec3(0.3, 0.6, 0.1))), c, 1.12), vec3(0.0)), vec3(0.84));   // clean, light anime palette: lifts the darks
-	if (k == 0) { c *= vec3(1.0, 0.965, 0.90); }
-	if (k == 5) { c = to_lin(cliff_col(wp, br)) * mix(vec3(1.0), c / max(max(c.r, max(c.g, c.b)), 0.01), 0.25); }
-	if (k == 3 || k == 12) { c = pow(c, vec3(0.70)) * vec3(1.08, 1.0, 0.98); }   // wood never goes near black
-	if (k == 1) { c = pow(c, vec3(0.62)) * vec3(1.0, 0.96, 0.94); c *= mix(vec3(0.95, 0.90, 0.90), vec3(1.10, 1.05, 1.0), own); }
-	c *= mix(vec3(1.0), a.rgb * 2.0, DET[k] * mix(1.0, 0.55, smoothstep(25.0, 110.0, distance(CAMERA_POSITION_WORLD, wp))));
-	// one soft wash per surface: warm high up, cooler and deeper near the ground
-	float m = vnoise(wp.xz * 0.22 + wp.y * 0.10); c *= mix(vec3(0.94, 0.95, 1.02), vec3(1.05, 1.02, 0.97), smoothstep(0.42, 0.58, m + br * 0.25));
-	float crease = smoothstep(0.30, 0.42, ao + br * 0.18); c *= mix(vec3(0.74, 0.62, 0.74), vec3(1.0), crease);
-	float sn = snow_zone(wp) * smoothstep(0.50, 0.62, n.y + br * 0.35) * smoothstep(0.2, 0.55, ao); if (k == 9) { sn = 0.0; }
-	c = mix(c, vec3(0.90, 0.94, 1.0), sn);
-	if (map_kind > 0.5 && map_kind < 1.5 && k == 5) { float g = smoothstep(0.62, 0.72, n.y + br * 0.4); c = mix(c, meadow(wp.xz, br), g); }
-	NORMAL = normalize((VIEW_MATRIX * vec4(n, 0.0)).xyz); ALBEDO = clamp(c * 0.90, vec3(0.0), vec3(0.84, 0.81, 0.76) + sn * vec3(0.0, 0.05, 0.12));
-	EMISSION = ALBEDO * shade(n, ao);
-	METALLIC = k == 4 ? 1.0 - sn : 0.0; ROUGHNESS = 0.9; SPECULAR = 0.0;
-}
-void light() {
-	float s = toon_ramp(dot(NORMAL, LIGHT) + br * 0.10, ATTENUATION, 0.10, 0.03, LIGHT_IS_DIRECTIONAL); vec3 L = LIGHT_COLOR / PI; DIFFUSE_LIGHT += L * s * LIT;
-	if (METALLIC > 0.5) { vec3 h = normalize(LIGHT + VIEW); float nh = clamp(dot(NORMAL, h), 0.0, 1.0); DIFFUSE_LIGHT += L * (smoothstep(0.90, 0.92, nh) * 0.9 + smoothstep(0.60, 0.64, nh) * (1.0 - smoothstep(0.74, 0.78, nh)) * 0.35) * step(0.3, ATTENUATION); }
+	int k = clamp(kind, 0, 21); vec3 n = normalize(wn); if (!FRONT_FACING) { n = -n; } float dist = distance(CAMERA_POSITION_WORLD, wp);
+	vec3 gx = dFdx(wp), gy = dFdy(wp), nx = dFdx(n), ny = dFdy(n); float px2 = dot(gx, gx) + dot(gy, gy); float curv = (dot(nx, gx) + dot(ny, gy)) / max(px2, 1e-7);
+	float s = SC[k]; vec3 p = wp * s + own * vec3(3.7, 0.0, 5.3); vec3 tint = COLOR.rgb; float ao = COLOR.a;
+	Surf f = tri(LAY[k], p, n, gx * s, gy * s, vec3(1.0), 6.0, k == 12);
+	// large soft variation so that no wall is one flat colour
+	float m1 = fbm(wp.xz * 0.16 + wp.y * 0.11 + own * 9.0), m2 = vnoise(vec2(wp.x + wp.z, wp.y * 0.55) * 0.9 + own * 5.0); bool stone = k == 0 || k == 1 || k == 5 || k == 14 || k == 15 || k == 6 || k == 21;
+	vec3 c = tint * mix(vec3(1.0), f.col, DET[k]); c *= mix(0.84, 1.14, m1); if (stone) { c *= mix(vec3(0.95, 0.99, 1.05), vec3(1.05, 1.0, 0.93), m2); }
+	float rough = clamp(mix(0.75, f.rough, 0.9), 0.05, 1.0), metal = 0.0, spec = 0.5; if (k == 13) { rough = 0.62; } if (k == 11) { rough = 0.92; spec = 0.25; }
+	vec3 N = normalize(n + f.n * BUMP[k] * smoothstep(90.0, 25.0, dist));
+	float grain = f.h - 0.5;
+	// worn edges
+	float wear = smoothstep(3.0, 16.0, curv) * smoothstep(-0.25, 0.25, grain + m2 - 0.5) * smoothstep(0.0025, 0.0004, px2);
+	if (k == 4) {
+		float lum = dot(tint, vec3(0.3, 0.6, 0.1)); metal = 1.0; float tar = smoothstep(0.35, 0.75, m1 * 0.6 + (1.0 - f.rough) * 0.3 + (1.0 - ao) * 0.6); float br = smoothstep(0.02, 0.10, tint.r - tint.b);   // bronze goes brown and green, iron stays dark
+		c = mix(c, mix(c * 0.45, vec3(0.055, 0.085, 0.070), 0.45 * br), tar * 0.85); metal = mix(1.0, 0.55, tar); rough = mix(0.30, 0.62, clamp(tar + grain * 0.5, 0.0, 1.0)); c = mix(c, c * 1.9 + 0.05, wear * 0.7); rough = mix(rough, 0.26, wear * 0.6);
+	} else { c = mix(c, c * 1.22 + 0.035, wear * 0.65); }
+	// dirt in creases and running down
+	float crease = clamp((1.0 - ao) * 1.15 + (m2 - 0.5) * 0.30 - grain * 0.30, 0.0, 1.0); float dirt = smoothstep(0.38, 1.05, crease); c = mix(c, c * vec3(0.40, 0.355, 0.30), dirt * (k == 4 ? 0.5 : 0.80)); rough = mix(rough, 0.92, dirt * 0.6);
+	if (stone) { float run = vnoise(vec2((wp.x + wp.z) * 2.6, wp.y * 0.22 + own * 7.0)) * vnoise(vec2((wp.x - wp.z) * 0.7, 3.0)); c *= 1.0 - 0.22 * smoothstep(0.34, 0.66, run) * (1.0 - abs(n.y)); }
+	// moss on tops and in damp corners
+	if (stone || k == 2 || k == 20 || k == 16) { float up = smoothstep(0.15, 0.85, n.y); float mo = smoothstep(0.60, 0.80, vnoise(wp.xz * 0.35 + wp.y * 0.2) * 0.55 + up * 0.22 + (1.0 - ao) * 0.25 + grain * 0.18 + moss_amount * 0.35); mo *= smoothstep(0.0, 0.25, moss_amount); c = mix(c, vec3(0.085, 0.105, 0.030) * (0.7 + 0.8 * f.h), mo * 0.85); rough = mix(rough, 0.95, mo); }
+	float wet = wetness * mix(0.55, 1.0, smoothstep(-0.2, 0.5, n.y)) * smoothstep(0.15, 0.6, ao); soak(c, rough, wet, PORE[k]); if (k == 4) { rough = mix(rough, 0.18, wet * 0.5); }
+	float sn = snow_zone(wp) * smoothstep(0.42, 0.66, n.y + grain * 0.35) * smoothstep(0.15, 0.55, ao); if (k == 9) { sn = 0.0; }
+	if (sn > 0.0) { c = mix(c, vec3(0.80, 0.84, 0.90), sn); rough = mix(rough, 0.72, sn); metal *= 1.0 - sn; N = normalize(mix(N, n, sn * 0.7)); }
+	NORMAL = normalize((VIEW_MATRIX * vec4(N, 0.0)).xyz); ALBEDO = clamp(c, vec3(0.0), vec3(0.88)); ROUGHNESS = clamp(rough, 0.06, 1.0); METALLIC = metal; SPECULAR = spec; AO = mix(1.0, ao, 0.85) * mix(1.0, f.ao, 0.7); AO_LIGHT_AFFECT = 0.18;
 }

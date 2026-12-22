@@ -1,113 +1,75 @@
 class_name InventoryWindow
 extends GameWindow
-## Paperdoll with rotating model on the left, bag grid on the right. Right click equips, uses or (shop open) sells.
+## The bag. Right click equips, uses or (shop open) sells; left click opens a menu.
 
 const COLS := 8
 var shop_open := false
-
-var _doll: ModelView
-var _slots := {}
-var _grid: GridContainer
-var _cells: Array[ItemSlot] = []
-var _filter := "all"
-var _tabs := {}
+var _cells: Array[ItemCell] = []
+var _tabs: Tabs
 var _count: Label
 var _gold: Label
-var _stats: GridContainer
-var _hint: Label
-var _doll_sig := ""
+var _dust: Label
 
 
 func _init() -> void:
-	super("inventory", "Inventory", Vector2(1130, 700))
+	super("inventory", "Inventory", Vector2(438, 0), Vector2(0.93, 0.62))
 
 
 func build() -> void:
-	var row := UIStyle.hbox(26)
-	row.size_flags_vertical = SIZE_EXPAND_FILL
-	body.add_child(row)
-
-	var left := UIStyle.vbox(10)
-	row.add_child(left)
-	var doll := UIStyle.hbox(8)
-	left.add_child(doll)
-	var a := UIStyle.vbox(10)
-	var b := UIStyle.vbox(10)
-	a.alignment = BoxContainer.ALIGNMENT_CENTER
-	b.alignment = BoxContainer.ALIGNMENT_CENTER
-	doll.add_child(a)
-	var well := UIStyle.panel("well")
-	(well.get_theme_stylebox("panel") as LacquerBox).set_margins(3, 3)
-	_doll = ModelView.new(Vector2(270, 440))
-	well.add_child(_doll)
-	doll.add_child(well)
-	doll.add_child(b)
-	for s in ["weapon", "head", "body", "hands", "legs", "feet"]:
-		var c := ItemSlot.new(68)
-		c.ghost = "slot_" + s
-		c.hint = "" if s == "weapon" else "Right-click to take off"
-		c.activated.connect(func(it: Dictionary) -> void: Game.unequip(String(it.slot)))
-		_slots[s] = c
-		(a if s in ["weapon", "head", "body"] else b).add_child(c)
-	_stats = GridContainer.new()
-	_stats.columns = 4
-	_stats.add_theme_constant_override("h_separation", 14)
-	_stats.add_theme_constant_override("v_separation", 2)
-	left.add_child(_stats)
-
-	var right := UIStyle.vbox(12)
-	right.size_flags_horizontal = SIZE_EXPAND_FILL
-	row.add_child(right)
-	var tabs := UIStyle.hbox(6)
-	right.add_child(tabs)
-	for t: Array in [["all", "All"], ["gear", "Gear"], ["use", "Supplies"], ["junk", "Curiosities"]]:
-		var bt := UIStyle.button(t[1], _set_filter.bind(t[0]))
-		bt.toggle_mode = true
-		_tabs[t[0]] = bt
-		tabs.add_child(bt)
-	tabs.add_child(UIStyle.spacer())
-	_count = UIStyle.label("", UIStyle.S_BODY, UIStyle.MUTED, 700)
-	tabs.add_child(_count)
-	var pan := UIStyle.panel("well")
-	pan.size_flags_vertical = SIZE_EXPAND_FILL
-	right.add_child(pan)
-	_grid = GridContainer.new()
-	_grid.columns = COLS
-	_grid.add_theme_constant_override("h_separation", 6)
-	_grid.add_theme_constant_override("v_separation", 6)
-	_grid.mouse_filter = MOUSE_FILTER_IGNORE
-	pan.add_child(_grid)
+	_count = Ui.label("", Ui.S_SMALL, Ui.MUTED)
+	head_right.add_child(_count)
+	_tabs = Tabs.new([["all", "All"], ["gear", "Gear"], ["use", "Supplies"], ["junk", "Curiosities"]])
+	_tabs.picked.connect(func(_i: String) -> void: refresh())
+	body.add_child(_tabs)
+	var g := GridContainer.new()
+	g.columns = COLS
+	g.add_theme_constant_override("h_separation", 5)
+	g.add_theme_constant_override("v_separation", 5)
+	g.mouse_filter = MOUSE_FILTER_IGNORE
+	body.add_child(g)
 	for i in Game.BAG_SIZE:
-		var c2 := ItemSlot.new(68)
-		c2.activated.connect(_use)
-		_cells.append(c2)
-		_grid.add_child(c2)
-	var foot := UIStyle.hbox(8)
-	right.add_child(foot)
-	_hint = UIStyle.label("", UIStyle.S_SMALL, UIStyle.MUTED)
-	foot.add_child(_hint)
-	foot.add_child(UIStyle.spacer())
-	foot.add_child(Icons.rect("gold", 26))
-	_gold = UIStyle.label("0", UIStyle.S_LEAD, UIStyle.GOLD, 700)
-	foot.add_child(_gold)
-	_set_filter("all")
-
-
-func _set_filter(f: String) -> void:
-	_filter = f
-	for k in _tabs:
-		(_tabs[k] as Button).set_pressed_no_signal(k == f)
-	if visible:
-		refresh()
+		var c := ItemCell.new(45)
+		c.activated.connect(_use)
+		c.clicked.connect(_menu)
+		_cells.append(c)
+		g.add_child(c)
+	var f := Ui.hbox(7)
+	body.add_child(f)
+	f.add_child(Ui.label("Right click to use or wear", Ui.S_SMALL, Ui.FAINT))
+	f.add_child(Ui.spacer())
+	_dust = Ui.label("0", 19, Ui.DUST, 400, true)
+	f.add_child(_dust)
+	f.add_child(Icons.rect("stardust", 20))
+	_gold = Ui.label("0", 19, Ui.COIN, 400, true)
+	f.add_child(_gold)
+	f.add_child(Icons.rect("gold", 22))
 
 
 func _use(it: Dictionary) -> void:
+	if it.is_empty():
+		return
 	if shop_open:
 		Game.sell(it.uid)
 	elif it.slot == "use":
 		Game.use_item(it.uid)
 	elif it.slot in DB.SLOTS:
 		Game.equip(it.uid)
+
+
+func _menu(it: Dictionary) -> void:
+	if it.is_empty():
+		return
+	var l := []
+	if it.slot == "use":
+		l.append(["Use", func() -> void: Game.use_item(it.uid)])
+	elif it.slot in DB.SLOTS:
+		if Game.can_equip(it):
+			l.append(["Equip", func() -> void: Game.equip(it.uid)])
+		l.append(["Try on", func() -> void: HUD.try_on(it)])
+	if shop_open:
+		l.append(["Sell for %s" % Ui.num(Game.sell_price(it)), func() -> void: Game.sell(it.uid)])
+	l.append(["Mention in chat", func() -> void: ChatBox.inst.focus("[%s] " % it.name)])
+	CtxMenu.inst.show_list(it.name, l)
 
 
 ## Bag entries as [{item, n}], supplies and curiosities stacked, best gear first.
@@ -140,7 +102,7 @@ static func _rank(it: Dictionary) -> int:
 		return 100000
 	if it.slot == "junk":
 		return int(it.price)
-	return 1000 + int(it.rarity) * 100 + int(it.ilvl) + (6 - DB.SLOTS.find(it.slot)) * 0
+	return 1000 + int(it.rarity) * 100 + int(it.ilvl)
 
 
 static func is_upgrade(it: Dictionary) -> bool:
@@ -151,52 +113,31 @@ static func is_upgrade(it: Dictionary) -> bool:
 
 
 static func equipped() -> Dictionary:
-	var eq := {}
-	for s in Game.char.get("equipment", {}):
-		var it: Dictionary = Game.item(Game.char.equipment[s])
-		if not it.is_empty():
-			eq[s] = it
-	return eq
+	return CharacterWindow.equipped()
+
+
+static func fill(c: ItemCell, s: Dictionary, selling: bool) -> void:
+	if s.is_empty():
+		c.dim = false
+		c.better = false
+		c.put({})
+		return
+	var it: Dictionary = s.item
+	var gear: bool = it.slot in DB.SLOTS
+	c.dim = gear and not Game.can_equip(it)
+	c.better = is_upgrade(it)
+	c.hint = "Right click: sell" if selling else ("Right click: use" if it.slot == "use" else ("Right click: equip" if gear and not c.dim else ""))
+	c.put(it, s.n)
 
 
 func refresh() -> void:
 	if Game.char.is_empty():
 		return
-	var eq := equipped()
-	for s in _slots:
-		(_slots[s] as ItemSlot).put(eq.get(s, {}))
-	var st := stacks(_filter)
+	var st := stacks(_tabs.current)
 	for i in _cells.size():
-		var c := _cells[i]
-		if i < st.size():
-			var it: Dictionary = st[i].item
-			var gear: bool = it.slot in DB.SLOTS
-			c.dim = gear and not Game.can_equip(it)
-			c.better = is_upgrade(it)
-			c.hint = "Right-click to sell" if shop_open else ("Right-click to use" if it.slot == "use" else ("Right-click to equip" if gear and not c.dim else ""))
-			c.put(it, st[i].n)
-		else:
-			c.dim = false
-			c.better = false
-			c.put({})
+		fill(_cells[i], st[i] if i < st.size() else {}, shop_open)
 	var n: int = Game.bag().size()
 	_count.text = "%d / %d" % [n, Game.BAG_SIZE]
-	_count.add_theme_color_override("font_color", UIStyle.BAD if n >= Game.BAG_SIZE else UIStyle.MUTED)
-	_gold.text = UIStyle.num(Game.char.gold)
-	_hint.text = "Right-click to sell" if shop_open else "Right-click to equip or use. Drag the figure to turn it."
-	UIStyle.clear(_stats)
-	var t: Dictionary = Game.total_stats()
-	for k: Array in [["Item level", t.ilvl], ["Max HP", t.max_hp], ["Power", t.power], ["Critical", t.crit], ["Vitality", t.vitality], ["Haste", t.haste]]:
-		var l := UIStyle.label(k[0], UIStyle.S_SMALL, UIStyle.MUTED)
-		l.custom_minimum_size.x = 92
-		_stats.add_child(l)
-		var v := UIStyle.label(UIStyle.num(k[1]), UIStyle.S_SMALL, UIStyle.IVORY, 700)
-		v.custom_minimum_size.x = 80
-		_stats.add_child(v)
-	var sig := "%s|%s" % [Game.char.cls, Game.char.equipment]
-	if sig != _doll_sig:
-		_doll_sig = sig
-		if _doll.model == null:
-			_doll.show_character(Game.char, eq)
-		else:
-			_doll.set_items(eq)
+	_count.add_theme_color_override("font_color", Ui.BAD if n >= Game.BAG_SIZE else Ui.MUTED)
+	_gold.text = Ui.num(Game.char.gold)
+	_dust.text = Ui.num(Game.char.stardust)

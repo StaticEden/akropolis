@@ -23,6 +23,24 @@ var guest := false           # spawned by an event: no respawn
 var _meshes: Array = []
 var _last_move := ""
 var _repeat := 0
+var hunt := false            # world boss: fights whoever shows up
+var threat := {}             # unit -> number, tanks draw more
+
+## who it is fighting right now
+func foe():
+	var best = null; var top := 0.0
+	for u in threat.keys():
+		if not is_instance_valid(u): threat.erase(u); continue
+		if u.dead or u.global_position.distance_to(global_position) > 60.0: continue
+		if threat[u] > top: top = threat[u]; best = u
+	return best if best else Game.player
+
+## everybody a blow or a zone can hit
+func victims() -> Array:
+	var v := [Game.player] if Game.player and not Game.player.dead else []
+	for a in get_tree().get_nodes_in_group("adventurer"):
+		if not a.dead and (hunt or a.in_party()) and a.state != "spot" and a.global_position.distance_to(global_position) < 45.0: v.append(a)
+	return v
 
 func setup(mid: String, lv: int, at: Vector3, r: float) -> void:
 	id = mid; data = DB.MONSTERS[mid]
@@ -44,13 +62,13 @@ func setup(mid: String, lv: int, at: Vector3, r: float) -> void:
 		var d: Dictionary = DB.NPCS[data["npc"]]
 		human = CharacterModel.new(); model = human
 		human.setup(d["look"])
-		human.set_equipment(Npc.outfit(d))
+		human.set_equipment(Npc.outfit(d)); human.drawn = true
 	elif ResourceLoader.exists(path): model = (load(path) as PackedScene).instantiate()
 	else:
 		model = MeshInstance3D.new()
 		var m := CapsuleMesh.new(); m.radius = radius; m.height = height
 		model.mesh = m; model.position.y = height * 0.5
-	if human == null: Toon.toonify(model)
+	if human == null: Mats.apply(model)
 	add_child(model)
 	_meshes = model.find_children("*", "MeshInstance3D", true, false)
 	ap = CharacterModel.find_type(model, "AnimationPlayer") if human == null else null
@@ -103,6 +121,7 @@ func _physics_process(dt: float) -> void:
 			if _flat(_goal - global_position).length() > 0.8: want = _flat(_goal - global_position).normalized() * data["speed"] * 0.32
 			if data["aggro"] > 0.0 and not p.dead and d < data["aggro"] and level >= p.level - 3: engage()
 		"chase":
+			p = foe()
 			if p.dead or _flat(global_position - home).length() > (60.0 if is_boss else roam + 34.0): _reset(); return
 			_sp -= dt
 			var to := _flat(p.global_position - global_position)
@@ -161,7 +180,7 @@ func damage() -> float:
 	return (8.0 + level * 6.0) * (1.0 + maxf(0.0, level - 10) * 0.05) * data["dmg"] * randf_range(0.92, 1.08) * mod("dmg")
 
 func _swing() -> void:
-	var p = Game.player
+	var p = foe()
 	if dead or p == null or p.dead or state != "chase": return
 	if _flat(p.global_position - global_position).length() <= data["reach"] + 1.6: p.take_damage(damage(), self, "hurt")
 
@@ -179,7 +198,7 @@ func _begin_special(again := {}) -> void:
 	if again.is_empty(): _repeat = int(s.get("repeat", 1)) - 1
 	state = "cast"
 	velocity = Vector3.ZERO
-	var p: Vector3 = Game.player.global_position
+	var p: Vector3 = foe().global_position
 	var to := _flat(p - global_position)
 	if to.length() > 0.3: _yaw = atan2(to.x, to.z)
 	if human: model.rotation.y = _yaw
@@ -253,12 +272,12 @@ func _finish_special() -> void:
 		var mot: Vector3 = _aim * (s["size"] - 1.0)
 		var kc := KinematicCollision3D.new()
 		if test_move(global_transform.translated(Vector3.UP * 0.5), mot, kc): mot = kc.get_travel()
-		if human: for i in 4: Fx.ghost(model, Color("dfe4f2"))
 		create_tween().tween_property(self, "global_position", global_position + mot + Vector3.UP * 0.2, 0.2)
 	if p.global_position.distance_to(global_position) < 30.0: p.shake(0.9 if is_boss else 0.3)
-	if hit and not p.dead:
-		p.take_damage(damage() * s["mult"], self, "hurt")
-		if s.has("status") and not p.dead: p.add_status(s["status"][0], s["status"][1])
+	for u in victims():
+		if u.dead or not (hit if u == p else c["zones"].any(func(q): return in_zone(q, u.global_position))): continue
+		u.take_damage(damage() * s["mult"], self, "hurt" if u == p else "ally_hurt")
+		if s.has("status") and not u.dead: u.add_status(s["status"][0], s["status"][1])
 	if _repeat > 0 and not p.dead and not dead:
 		_repeat -= 1
 		_begin_special(s)
@@ -272,15 +291,18 @@ func _cancel() -> void:
 
 func _reset() -> void:
 	_cancel()
-	state = "return"; _t = 12.0; statuses.clear(); _phase = 0; _repeat = 0
+	state = "return"; _t = 12.0; statuses.clear(); threat.clear(); _phase = 0; _repeat = 0
 	if is_boss: Game.boss_ended.emit(); Sfx.music(Game.zone)
 
 const PHASE_LINES := {"kolossus": [["Kolossus loses its temper", "The ceiling is now part of the fight."]], "aello": [["The crowd goes wild", "There is no crowd. That is the worst part."]],
 	"mnemon": [["Mnemon turns to a new page", "All six hands are working now."], ["Mnemon starts over", "'No. No. Again. From the beginning.'"]], "kassandros": [["Kassandros stops posing", "This is his serious face. It is very similar."]]}
 
 func on_hurt(n: float, from) -> void:
-	if from: engage()
-	flash()
+	if from:
+		if state == "idle" or state == "return": threat.clear()
+		threat[from] = float(threat.get(from, 0.0)) + n * (6.0 if from is Adventurer and from.cls == "grill" else (0.5 if from is Adventurer else (3.0 if Game.char["cls"] == "grill" else 1.0)))
+		engage()
+	if not (from is Adventurer): flash()
 	if not is_boss and state == "chase" and _lock <= 0.0 and n > max_hp * 0.06 and hp > 0.0:
 		_lock = minf(0.3, _play("hit", 1.4))
 		if from is Player:   # a little knock-back, never into walls
@@ -312,7 +334,8 @@ func on_death(_from) -> void:
 	collision_layer = 0
 	Sfx.play("kill")
 	if is_boss: Game.boss_ended.emit(); Sfx.music(Game.zone)
-	Game.on_monster_killed(self)
+	if hunt: Social.hunt_done(self)
+	else: Game.on_monster_killed(self)
 	if is_boss and Game.player: Game.player.slowmo(0.25, 1.4); Fx.boss_death(self)
 	await get_tree().create_timer(1.6 if not is_boss else 3.0, false).timeout
 	if guest: create_tween().tween_method(_dissolve, 0.0, 1.0, 0.8); await get_tree().create_timer(0.9, false).timeout; queue_free(); return

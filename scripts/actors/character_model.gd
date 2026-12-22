@@ -1,36 +1,29 @@
 class_name CharacterModel
 extends Node3D
-## Builds a character from race + hair + gear glbs that share one skeleton. Tolerates missing files.
-## look: race, build, height, skin, hair (1..12), hair_color, hair_tip (optional), eye_color, eye_style (0 sharp, 1 round), accent.
-## set_face(name) holds an expression, set_face("") returns to automatic (follows the animation). Blinking and the talking mouth run by themselves.
+## Builds a person: body (male or female) + face + hair + race features + gear, all on one skeleton per sex. Tolerates missing files.
+## look: race, sex ("m"/"f"), build 0..1, height, face 1..6, skin, hair 1..16, hair_color, hair_tip (optional), eye_color, mark 0..8, accent.
+## set_face(name) holds an expression, set_face("") returns to automatic. Blinking, glances and the talking mouth run by themselves.
 
 const DIR := "res://assets/models/"
-const HIDES := {"body": ["Torso", "Arms"], "hands": ["Hands"], "legs": ["Legs"], "feet": ["Feet"]}
-const OWN_GLOW := ["grill", "eclipse", "skylander", "kolossus", "royal", "yukata", "techwear", "cafe"]      # sets whose glow colour is part of the design, others glow in the rarity colour
-const TUCK := ["ragged_head", "tweaker_head"]      # real hats: only the hair below the brim shows
-const LOOPS := ["idle", "walk", "run", "combat_idle", "combat_run", "cast_loop", "fall", "sit", "talk", "twitch_idle", "glide", "ride", "swim", "dance_1", "dance_2", "dance_3", "dance_4", "dance_5", "dance_6"]
-const HEAD_SCALE := 1.18
-const SIZE := 0.955       # the figure is modelled 1.9 m tall with its long legs
-const HAIR_COUNT := 12
+const TEX := "res://assets/textures/"
+const HIDES := {"body": ["Torso", "Arms", "UnderTop"], "hands": ["Hands"], "legs": ["Legs", "Under"], "feet": ["Feet"]}
+const TUCK := []
+const LOOPS := ["idle", "idle_2", "idle_3", "think", "sit_2", "walk", "run", "combat_idle", "combat_run", "cast_loop", "fall", "sit", "sit_ground", "lean", "talk", "twitch_idle", "glide", "ride", "swim", "dance_1", "dance_2", "dance_3", "dance_4", "dance_5", "dance_6"]
+const HAIR_COUNT := 16
+const FACE_COUNT := 6
 const FACES := ["neutral", "blink", "happy", "angry", "surprised", "sad", "smug", "hurt", "dead", "focused"]
-## extra dressing per expression: iris size, blush, blush lines, sweat drop, anger mark, gaze
-const FACE_FX := {"neutral": {}, "blink": {}, "happy": {"blush": 0.75, "hatch": 0.55}, "angry": {"iris": 0.90, "vein": 1.0, "blush": 0.35}, "surprised": {"iris": 0.74, "blush": 0.2},
-	"sad": {"iris": 1.02, "gaze": Vector2(0, -0.05), "blush": 0.45}, "smug": {"blush": 0.45, "gaze": Vector2(0.10, 0.03)}, "hurt": {"blush": 0.6, "sweat": 1.0}, "dead": {"blush": 0.0, "sweat": 0.0}, "focused": {"iris": 0.95, "blush": 0.1}}
+const FACE_SHAPES := {"neutral": {}, "blink": {"blink": 1.0}, "happy": {"smile": 0.85, "squint": 0.22, "browup": 0.15}, "angry": {"browdown": 0.9, "press": 0.35, "squint": 0.25}, "surprised": {"browup": 0.8, "wide": 0.6, "open": 0.28},
+	"sad": {"browsad": 0.9, "frown": 0.5}, "smug": {"smile": 0.45, "squint": 0.35, "browup": 0.2}, "hurt": {"browdown": 0.7, "squint": 0.8, "snarl": 0.6}, "dead": {"blink": 1.0, "open": 0.12}, "focused": {"browdown": 0.45, "squint": 0.22}}
 const ANIM_FACE := {"hit": "hurt", "die": "dead", "attack_1": "angry", "attack_2": "angry", "attack_3": "angry", "iaijutsu": "focused", "combat_idle": "focused", "combat_run": "focused", "cast_loop": "focused", "cast_release": "angry", "ultimate": "focused", "shield_bash": "angry",
-	"cheer": "happy", "victory": "happy", "wave": "happy", "sparkle_cast": "happy", "transform": "surprised", "dance_1": "happy", "dance_2": "smug", "dance_3": "smug", "dance_4": "happy", "dance_5": "happy", "dance_6": "smug", "air_spin": "focused", "dash": "focused"}
-const EARS := {"sad": -0.9, "hurt": -1.0, "dead": -1.0, "angry": -0.45, "surprised": 1.0, "happy": 0.7, "focused": 0.4, "smug": 0.3}
-const FACE_SHADER := preload("res://shaders/toon_face.gdshader")
-const HAIR_SHADER := preload("res://shaders/char_hair.gdshader")
-const HAIR_LINE := preload("res://shaders/char_hair_line.gdshader")
-const LINE := preload("res://shaders/char_line.gdshader")
-const SHADOW := preload("res://shaders/char_shadow.gdshader")
-const FACE_ATLAS := "res://assets/textures/face/face_atlas.png"
-const IRIS := "res://assets/textures/face/iris.png"
+	"cheer": "happy", "victory": "happy", "wave": "happy", "sparkle_cast": "focused", "transform": "focused", "dance_1": "happy", "dance_2": "smug", "dance_3": "smug", "dance_4": "happy", "dance_5": "happy", "dance_6": "smug", "air_spin": "focused", "dash": "focused"}
+const RACE_ID := {"akropolitan": 0.0, "fennari": 0.0, "marmoreal": 1.0, "cindral": 2.0}
+const SKIN := preload("res://shaders/char_skin.gdshader")
+const EYE := preload("res://shaders/char_eye.gdshader")
+const HAIR := preload("res://shaders/char_hair.gdshader")
 
-static var _anim_lib: AnimationLibrary = null
-static var _line_cache := {}
-static var _shadow_mat: ShaderMaterial
+static var _anim_lib := {}
 var look: Dictionary = {}
+var sex := "m"
 var body: Node3D
 var skel: Skeleton3D
 var player_anim: AnimationPlayer
@@ -39,27 +32,28 @@ var hair_nodes: Array = []
 var weapon_node: Node3D
 var current := ""
 var cosmetics := {}
+var simple := false       # crowd members: no glances, no secondary motion
 var _cos_nodes := {}
 var _hidden := {}
-var _face_mat: ShaderMaterial
-var _hair_mats: Array[ShaderMaterial] = []
+var _face_meshes: Array[MeshInstance3D] = []
+var _shape := {}          # expression shape -> value now
+var _eye_mat: ShaderMaterial
+var _skin_mat: ShaderMaterial
 var _face_held := ""
-var _face_now := ""
+var _face_now := "-"
 var _blink_in := 2.5
 var _blink_t := -1.0
 var _gaze := Vector2.ZERO
+var _gaze_to := Vector2.ZERO
 var _gaze_in := 1.5
 var _talk_t := 0.0
-var _ears: MeshInstance3D
-var _ear := 0.0
-var _ear_v := 0.0
-var _twitch := 0.0
-var _sway := Vector3.ZERO
-var _sway_v := Vector3.ZERO
-var _last_head := Vector3.INF
+var _springs: SpringBoneSimulator3D
 
 static func _scene(path: String) -> PackedScene:
 	return load(path) as PackedScene if ResourceLoader.exists(path) else null
+
+static func _tex(path: String) -> Texture2D:
+	return load(TEX + path) as Texture2D if ResourceLoader.exists(TEX + path) else null
 
 static func col(v, def := Color.WHITE) -> Color:
 	return v if v is Color else (Color(String(v)) if v != null else def)
@@ -71,61 +65,61 @@ static func find_type(n: Node, t: String) -> Node:
 		if r: return r
 	return null
 
+## file for this body, falling back to a file that fits everybody
+func _fit(path: String) -> PackedScene:
+	var ps := _scene("%s%s_%s.glb" % [DIR, path, sex])
+	return ps if ps else _scene("%s%s.glb" % [DIR, path])
+
 func setup(d: Dictionary) -> void:
 	look = d.duplicate()
-	for c in get_children(): 
+	sex = "f" if String(d.get("sex", "m")) == "f" else "m"
+	for c in get_children():
 		remove_child(c); c.queue_free()
-	gear_nodes.clear(); hair_nodes.clear(); _cos_nodes.clear(); weapon_node = null; current = ""; _hidden.clear(); _face_mat = null; _ears = null; _hair_mats.clear(); _face_now = ""; _last_head = Vector3.INF
-	var ps := _scene(DIR + "characters/race_%s.glb" % d.get("race", "akropolitan"))
-	if ps == null: ps = _scene(DIR + "characters/race_akropolitan.glb")
+	gear_nodes.clear(); hair_nodes.clear(); _cos_nodes.clear(); _face_meshes.clear(); _shape.clear(); weapon_node = null; current = ""; _hidden.clear(); _eye_mat = null; _skin_mat = null; _face_now = "-"; _springs = null
+	var ps := _scene(DIR + "characters/body_%s.glb" % sex)
 	if ps == null:
 		body = _placeholder(); add_child(body); return
 	body = ps.instantiate()
 	add_child(body)
-	scale = Vector3.ONE * float(d.get("height", 1.0)) * SIZE
+	scale = Vector3.ONE * float(d.get("height", 1.0))
 	skel = find_type(body, "Skeleton3D")
-	player_anim = find_type(body, "AnimationPlayer")
-	if player_anim == null:
-		player_anim = AnimationPlayer.new()
-		body.add_child(player_anim)
+	for m in body.find_children("*", "MeshInstance3D", true, false):
+		if m.get_parent() != skel: m.reparent(skel, false); m.skeleton = NodePath("..")
+	player_anim = AnimationPlayer.new()
+	body.add_child(player_anim)
 	player_anim.root_node = player_anim.get_path_to(body)
 	_load_anims()
-	if _anim_lib and not player_anim.has_animation_library("c"): player_anim.add_animation_library("c", _anim_lib)
-	_scale_head()
-	_make_face()
-	_paint(body, {"Skin": col(d.get("skin")), "Hair": col(d.get("hair_color")), "Accent": col(d.get("accent"))})
+	if _anim_lib.has(sex): player_anim.add_animation_library("c", _anim_lib[sex])
+	_make_skin()
+	_paint_body()
+	_load_extra()
 	_load_hair()
 	_set_build(body)
+	_set_shape("face_%d" % int(look.get("face", 1)), 1.0)
 	_refresh_visibility()
 	if not cosmetics.is_empty(): set_cosmetics(cosmetics)
 	play("idle")
-	_apply_face(true)
-
-func _scale_head() -> void:
-	var b := skel.find_bone("head") if skel else -1
-	if b >= 0: skel.set_bone_pose_scale(b, Vector3.ONE * HEAD_SCALE)
+	_apply_face(1.0)
 
 func _load_anims() -> void:
-	if _anim_lib: return
-	var ps := _scene(DIR + "characters/anims.glb")
+	if _anim_lib.has(sex): return
+	var ps := _scene(DIR + "characters/anims_%s.glb" % sex)
 	if ps == null: return
 	var inst := ps.instantiate()
 	var ap: AnimationPlayer = find_type(inst, "AnimationPlayer")
 	if ap == null: inst.free(); return
-	var src_root: Node = ap.get_node(ap.root_node)
-	var src_skel := find_type(inst, "Skeleton3D")
-	var src_path := String(src_root.get_path_to(src_skel))
 	var dst_path := String(body.get_path_to(skel))
-	_anim_lib = AnimationLibrary.new()
+	var lib := AnimationLibrary.new()
 	for n in ap.get_animation_list():
 		var a: Animation = ap.get_animation(n).duplicate(true)
 		for i in range(a.get_track_count() - 1, -1, -1):
 			var p := String(a.track_get_path(i))
-			if not p.contains(":") or a.track_get_type(i) == Animation.TYPE_SCALE_3D: a.remove_track(i); continue   # scale belongs to the head size
-			a.track_set_path(i, NodePath(p.replace(src_path + ":", dst_path + ":")))
+			if not p.contains(":") or a.track_get_type(i) == Animation.TYPE_SCALE_3D: a.remove_track(i); continue
+			a.track_set_path(i, NodePath(dst_path + ":" + p.get_slice(":", 1)))
 		var nm := String(n).get_file()
 		a.loop_mode = Animation.LOOP_LINEAR if nm in LOOPS else Animation.LOOP_NONE
-		_anim_lib.add_animation(nm, a)
+		lib.add_animation(nm, a)
+	_anim_lib[sex] = lib
 	inst.free()
 
 func _set_build(n: Node) -> void:
@@ -134,56 +128,85 @@ func _set_build(n: Node) -> void:
 		if i >= 0: n.set_blend_shape_value(i, float(look.get("build", 0.4)))
 	for c in n.get_children(): _set_build(c)
 
+func _make_skin() -> void:
+	var race := String(look.get("race", "akropolitan"))
+	_skin_mat = ShaderMaterial.new(); _skin_mat.shader = SKIN
+	var acc := col(look.get("accent"), Color("e0a93a"))
+	for p in [["tex", _tex("skin/skin_%s.jpg" % sex)], ["nrm", _tex("skin/skin_%s_nrm.jpg" % sex)], ["pores", _tex("pbr/hide_nrm.jpg")], ["seams", _tex("skin/seams.jpg")], ["tint", col(look.get("skin"), Color("d9a583"))], ["accent", acc],
+			["hair_color", col(look.get("hair_color"), Color("2a1c14"))], ["race", RACE_ID.get(race, 0.0)], ["scalp", 0.9 if int(look.get("hair", 1)) > 0 else 0.35], ["shade", 0.75 if sex == "f" else 0.55]]: _skin_mat.set_shader_parameter(p[0], p[1])
+	var mk := int(look.get("mark", 0))
+	if mk > 0:
+		_skin_mat.set_shader_parameter("mark", 1.0); _skin_mat.set_shader_parameter("marks", _tex("skin/mark_%d.png" % mk))
+		if look.has("mark_color"): _skin_mat.set_shader_parameter("mark_color", col(look["mark_color"]))
+	_eye_mat = ShaderMaterial.new(); _eye_mat.shader = EYE
+	_eye_mat.set_shader_parameter("tex", _tex("skin/eye.png")); _eye_mat.set_shader_parameter("iris", col(look.get("eye_color"), Color("6b87a0")))
+	_eye_mat.set_shader_parameter("glow", {"cindral": 0.9, "marmoreal": 0.15}.get(race, 0.0)); _eye_mat.set_shader_parameter("slit", 1.0 if race == "fennari" else 0.0)
+
+func _paint_body() -> void:
+	for m: MeshInstance3D in skel.find_children("*", "MeshInstance3D", false, false):
+		var nm := String(m.name)
+		if nm in ["Head", "Eyes", "Lashes", "Brows", "Teeth"]: _face_meshes.append(m)
+		match nm:
+			"Eyes": m.set_surface_override_material(0, _eye_mat); m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			"Lashes", "Brows":
+				var h := _hair_mat(_tex("skin/%s_%s.png" % [nm.to_lower(), sex]), Color(0.02, 0.015, 0.015) if nm == "Lashes" else col(look.get("hair_color"), Color("2a1c14")).darkened(0.35), 0.0, 0.0)
+				h.set_shader_parameter("cut", 0.25); h.set_shader_parameter("vc", 0.0); h.set_shader_parameter("shine", 0.2)
+				m.set_surface_override_material(0, h); m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			"Teeth":
+				var t := StandardMaterial3D.new(); t.albedo_color = Color(0.72, 0.68, 0.60); t.roughness = 0.25; m.set_surface_override_material(0, t); m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; m.visible = false
+			"Under", "UnderTop": _paint(m, {"Secondary": Color(0.13, 0.125, 0.13)})
+			_: m.set_surface_override_material(0, _skin_mat)
+
 func _paint(n: Node, colors: Dictionary) -> void:
 	if n is MeshInstance3D and n.mesh:
 		for i in n.mesh.get_surface_count():
 			var m: Material = n.mesh.surface_get_material(i)
-			if m is BaseMaterial3D:
-				var key: String = m.resource_name.get_slice(".", 0)
-				if key == "Face": continue
-				var tone: Color = colors.get(key, m.albedo_color)
-				var glow := Color.BLACK
-				if key == "Glow": glow = tone if colors.has("Glow") else tone * 0.3; glow.a = 1.0
-				elif key == "Accent": glow = tone * float({"cindral": 0.6, "marmoreal": 0.35}.get(look.get("race", ""), 0.0)); glow.a = 1.0
-				n.set_surface_override_material(i, _toon(m, key, tone, glow))
+			if m == null: continue
+			var key: String = m.resource_name.get_slice(".", 0)
+			if key == "Skin": n.set_surface_override_material(i, _skin_mat); continue
+			if key.begins_with("Hair"): n.set_surface_override_material(i, _hair_mat(_tex("hair/%s.png" % m.resource_name.get_slice(".", 1)), col(look.get("hair_color")), 1.0, 0.0)); continue
+			if key == "FurCard": n.set_surface_override_material(i, _hair_mat(_tex("hair/fur.png"), colors.get("Fur", Color(0.25, 0.2, 0.16)), 1.0, 0.0)); continue
+			var tone: Color = colors.get(key, Mats.own_color(m, key))
+			n.set_surface_override_material(i, Mats.material(m, key, tone, tone if key == "Glow" else Color.BLACK))
 	for c in n.get_children(): _paint(c, colors)
 
-## Toon material with the character line (depth pushed, so layered clothes stay clean).
-static func _toon(m: BaseMaterial3D, key: String, tone: Color, glow := Color.BLACK) -> Material:
-	var t := Toon.material(m, key, tone, glow)
-	if t is ShaderMaterial and t.next_pass is ShaderMaterial and t.next_pass.shader != LINE:
-		var k := tone.to_html(false)
-		if not _line_cache.has(k):
-			var l := ShaderMaterial.new(); l.shader = LINE
-			l.set_shader_parameter("line", t.next_pass.get_shader_parameter("line"))
-			_line_cache[k] = l
-		t.next_pass = _line_cache[k]
-	return t
+func _hair_mat(tex: Texture2D, tint: Color, strands: float, tip_amount: float, tip := Color.WHITE) -> ShaderMaterial:
+	var h := ShaderMaterial.new(); h.shader = HAIR
+	h.set_shader_parameter("tex", tex); h.set_shader_parameter("tint", tint); h.set_shader_parameter("tip", tip); h.set_shader_parameter("strands", strands); h.set_shader_parameter("tip_amount", tip_amount)
+	return h
+
+## ears, tails, horns
+func _load_extra() -> void:
+	var ps := _fit("characters/extra_%s" % look.get("race", ""))
+	if ps == null: return
+	for m in _adopt(ps):
+		m.name = "Extra" + String(m.name)
+		_paint(m, {"Fur": col(look.get("hair_color"), Color("5a3620")), "Accent": col(look.get("accent"))})
+		for i in m.mesh.get_surface_count():
+			var src: Material = m.mesh.surface_get_material(i)
+			if src and src.resource_name.begins_with("FurCard"): m.set_surface_override_material(i, _hair_mat(_tex("hair/fur.png"), col(look.get("hair_color"), Color("5a3620")), 1.0, 0.85 if look.has("hair_tip") else 0.4, col(look.get("hair_tip"), Color(0.75, 0.70, 0.62))))
 
 ## ---- hair
 func _load_hair() -> void:
 	var id := clampi(int(look.get("hair", 1)), 0, HAIR_COUNT)
 	if id == 0 or skel == null: return
-	var ps := _scene(DIR + "characters/hair_%02d.glb" % id)
+	var ps := _fit("characters/hair_%02d" % id)
 	if ps == null: return
-	var c := col(look.get("hair_color"), Color("5a3620"))
+	var c := col(look.get("hair_color"), Color("2a1c14"))
+	var tip := col(look.get("hair_tip"), c.lightened(0.18))
 	var ember: bool = look.get("race", "") == "cindral" and not look.has("hair_tip")
-	var tip := col(look.get("accent"), Color("ff6a1c")) if ember else col(look.get("hair_tip"), Color.from_hsv(fposmod(c.h + (0.012 if c.h < 0.17 or c.h > 0.6 else -0.012), 1.0), c.s * 0.88, minf(c.v * 1.22 + 0.05, 1.0)))
-	var hm := ShaderMaterial.new(); hm.shader = HAIR_SHADER
-	hm.set_shader_parameter("tint", c); hm.set_shader_parameter("tip", tip); hm.set_shader_parameter("tip_amount", 1.0 if look.has("hair_tip") or ember else 0.6); hm.set_shader_parameter("tip_glow", 0.9 if ember else 0.0)
-	var lm := ShaderMaterial.new(); lm.shader = HAIR_LINE
-	lm.set_shader_parameter("line", Color.from_hsv(c.h, minf(c.s * 1.1 + 0.1, 0.8), c.v * 0.30))
-	hm.next_pass = lm
-	_hair_mats = [hm, lm]
+	if ember: tip = col(look.get("accent"), Color("ff6a1c"))
 	for m in _adopt(ps):
 		hair_nodes.append(m)
 		for i in m.mesh.get_surface_count():
 			var src: Material = m.mesh.surface_get_material(i)
-			var key := src.resource_name.get_slice(".", 0) if src else "Hair"
-			if key in ["Hair", "HairTip"]: m.set_surface_override_material(i, hm)
-			elif src is BaseMaterial3D: m.set_surface_override_material(i, _toon(src, key, col(look.get("accent"), src.albedo_color) if key == "Accent" else src.albedo_color))
+			var nm := src.resource_name if src else "Hair.strand"
+			if nm.begins_with("Hair"):
+				var h := _hair_mat(_tex("hair/%s.png" % nm.get_slice(".", 1)), c, 1.0, 1.0 if look.has("hair_tip") or ember else 0.45, tip)
+				if ember: h.set_shader_parameter("tip_glow", 0.8)
+				m.set_surface_override_material(i, h)
+			else: m.set_surface_override_material(i, Mats.material(src, nm.get_slice(".", 0), Mats.own_color(src, "")))
 
-## Moves the skinned meshes of a glb onto our skeleton.
 func _adopt(ps: PackedScene) -> Array:
 	var inst := ps.instantiate()
 	var got := []
@@ -206,55 +229,75 @@ func set_equipment(items: Dictionary) -> void:
 		var it: Dictionary = items[s]
 		if it.is_empty(): continue
 		if s == "weapon": _set_weapon(it); continue
-		var ps := _scene(DIR + "gear/%s.glb" % it.get("model", ""))
+		var ps := _fit("gear/%s" % it.get("model", ""))
 		if ps == null: continue
 		var got := _adopt(ps)
-		var dye: Array = it.get("dye", [Color.WHITE, Color.WHITE])
-		var glow: Color = it["glow"] if it.get("glow") is Color else (DB.RARITY_COLORS[it.get("rarity", 0)] if int(it.get("rarity", 0)) > 0 and not String(it["model"]).get_slice("_", 0) in OWN_GLOW else Color.BLACK)
+		var cs := {}
+		var dye: Array = it.get("dye", [])
+		if dye.size() > 0 and dye[0] != null: cs["Primary"] = col(dye[0])
+		if dye.size() > 1 and dye[1] != null: cs["Secondary"] = col(dye[1])
+		if it.get("glow") is Color: cs["Glow"] = it["glow"]
 		for m in got:
-			var cs := {"Skin": col(look.get("skin")), "Primary": col(dye[0]), "Secondary": col(dye[1]), "Accent": col(look.get("accent"))}
-			if glow != Color.BLACK: cs["Glow"] = glow
 			_paint(m, cs)
 			_set_build(m)
-		if s == "head":
-			if _shadow_mat == null: _shadow_mat = ShaderMaterial.new(); _shadow_mat.shader = SHADOW
-			for m in got.duplicate():
-				var sh: MeshInstance3D = m.duplicate()
-				m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-				sh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
-				for i in sh.mesh.get_surface_count(): sh.set_surface_override_material(i, _shadow_mat)
-				skel.add_child(sh); sh.skeleton = NodePath(".."); got.append(sh)
 		gear_nodes[s] = got
 		if HIDES.has(s):
 			for h in HIDES[s]: _hidden[h] = true
-		if s == "head" and (not it.get("keep_hair", false) or String(it.get("model", "")) in TUCK): _hidden["hair"] = true
+		if s == "head" and not it.get("keep_hair", false): _hidden["hair"] = true
 	if not items.has("weapon"): _set_weapon({})
 	_refresh_visibility()
+
+## Weapons rest on the back or at the hip and come out for fights. set drawn = true/false.
+var drawn := false:
+	set(v):
+		if v == drawn: return
+		drawn = v; _hold()
+var _weapon_id := ""
+const HIP := ["katana", "wand", "pipe", "mic", "tome"]
+
+func show_weapon(on: bool) -> void:
+	if weapon_node: weapon_node.visible = on
 
 func _set_weapon(it: Dictionary) -> void:
 	if weapon_node: weapon_node.queue_free(); weapon_node = null
 	if it.is_empty() or skel == null: return
-	var ps := _scene(DIR + "weapons/%s.glb" % it.get("model", ""))
-	var b := skel.find_bone("weapon_R")
-	if ps == null or b < 0: return
+	_weapon_id = String(it.get("model", ""))
+	var ps := _scene(DIR + "weapons/%s.glb" % _weapon_id)
+	if ps == null: return
 	var at := BoneAttachment3D.new()
 	skel.add_child(at)
-	at.bone_name = "weapon_R"
 	var wm := ps.instantiate()
-	Toon.toonify(wm)
+	Mats.apply(wm, {"Glow": it["glow"]} if it.get("glow") is Color else {})
 	at.add_child(wm)
 	weapon_node = at
+	_hold()
+
+func _hold() -> void:
+	if weapon_node == null: return
+	var wm := weapon_node.get_child(0) as Node3D
+	var kind := _weapon_id.get_slice("_", 0)
+	if drawn: weapon_node.bone_name = "weapon_R"; wm.transform = Transform3D.IDENTITY; return
+	var hip := kind in HIP
+	var bone := "hips" if hip else "chest"
+	weapon_node.bone_name = bone
+	var rest := skel.get_bone_global_rest(skel.find_bone(bone))
+	var o := rest.origin; var dir := Vector3(0.52, -0.85, 0.02); var at := o + Vector3(-0.19, 0.36, -0.185); var front := Vector3(0, 0, -1)
+	if kind == "katana": dir = Vector3(0.16, -0.42, -0.89); at = o + Vector3(0.175, 0.055, 0.17); front = Vector3(1, 0, 0.1)
+	elif hip: dir = Vector3(-0.10, -0.98, -0.12); at = o + Vector3(-0.185, 0.02, 0.0); front = Vector3(-1, 0, 0)
+	elif kind == "boombox": dir = Vector3(0, 1, 0); at = o + Vector3(0, 0.02, -0.26); front = Vector3(0, 0, -1)
+	dir = dir.normalized(); front = (front - dir * front.dot(dir)).normalized()
+	wm.transform = rest.affine_inverse() * Transform3D(Basis(dir.cross(front), dir, front), at)
 
 func _refresh_visibility() -> void:
 	if body == null or skel == null: return
-	var geared := gear_nodes.values()
-	for m in body.find_children("*", "MeshInstance3D", true, false):
-		if m in hair_nodes:
-			var under := String(m.name).begins_with("HairUnder")
-			m.visible = under if _hidden.has("hair") else not under
-			continue
-		if m.get_parent() != skel or geared.any(func(a): return m in a): continue
-		m.visible = not _hidden.has(String(m.name))
+	var geared := []
+	for a in gear_nodes.values(): geared.append_array(a)
+	for m in skel.find_children("*", "MeshInstance3D", false, false):
+		var nm := String(m.name)
+		if m in hair_nodes: m.visible = nm.begins_with("HairUnder") if _hidden.has("hair") else not nm.begins_with("HairUnder")
+		elif m in geared or nm == "Teeth": continue
+		elif nm.begins_with("ExtraEars"): m.visible = not _hidden.has("ears")
+		else: m.visible = not _hidden.has(nm)
 
 ## ---- cosmetics: {head: model id, back: model id, aura: id}. Empty or missing = none.
 func set_cosmetics(d: Dictionary) -> void:
@@ -273,7 +316,7 @@ func set_cosmetics(d: Dictionary) -> void:
 		skel.add_child(at)
 		at.bone_name = skel.get_bone_name(b)
 		var n := ps.instantiate() as Node3D
-		Toon.toonify(n)
+		Mats.apply(n)
 		n.transform = Transform3D(skel.get_bone_global_rest(b).basis.orthonormalized().inverse(), Vector3.ZERO) * n.transform
 		at.add_child(n)
 		var ap: AnimationPlayer = find_type(n, "AnimationPlayer")
@@ -288,88 +331,50 @@ func set_cosmetics(d: Dictionary) -> void:
 		add_child(a); _cos_nodes["aura"] = a
 
 ## ---- face
-func _make_face() -> void:
-	var n := body.find_child("Face", true, false) as MeshInstance3D
-	if n == null: return
-	n.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	_face_mat = ShaderMaterial.new(); _face_mat.shader = FACE_SHADER
-	if ResourceLoader.exists(FACE_ATLAS): _face_mat.set_shader_parameter("atlas", load(FACE_ATLAS)); _face_mat.set_shader_parameter("iris_tex", load(IRIS))
-	_face_mat.set_shader_parameter("eye_color", col(look.get("eye_color"), Color("4aa3df")))
-	_face_mat.set_shader_parameter("hair_color", col(look.get("hair_color"), Color("5a3620")))
-	_face_mat.set_shader_parameter("skin_color", col(look.get("skin"), Color("e8b48c")))
-	_face_mat.set_shader_parameter("eye_style", float(clampi(int(look.get("eye_style", 0)), 0, 1)))
-	_face_mat.set_shader_parameter("eye_glow", 0.55 if look.get("race", "") == "cindral" else 0.12)
-	match look.get("race", ""):
-		"marmoreal": _face_mat.set_shader_parameter("iris_ring", Color(col(look.get("accent"), Color("e0a93a")), 1.0))
-		"fennari": _face_mat.set_shader_parameter("pupil", Vector2(0.14, 0.60)); _face_mat.set_shader_parameter("fang", 1.0)
-	for i in n.mesh.get_surface_count(): n.set_surface_override_material(i, _face_mat)
-	_ears = body.find_child("Ears", true, false) as MeshInstance3D
-	_blink_in = randf_range(1.0, 5.0)
+func _set_shape(n: String, v: float) -> void:
+	for m in _face_meshes:
+		var i := m.find_blend_shape_by_name(n)
+		if i >= 0: m.set_blend_shape_value(i, v)
 
 func set_face(face: String) -> void:
 	_face_held = face if face in FACES else ""
-	_apply_face(true)
 
 func face() -> String:
 	return _face_held if _face_held != "" else String(ANIM_FACE.get(current, "neutral"))
 
-func _apply_face(force := false) -> void:
-	if _face_mat == null: return
-	var f := face()
-	if f == _face_now and not force: return
-	_face_now = f
-	var i := float(FACES.find(f)); var fx: Dictionary = FACE_FX[f]
-	_face_mat.set_shader_parameter("eye_cell", i); _face_mat.set_shader_parameter("brow_cell", i); _face_mat.set_shader_parameter("mouth_cell", i)
-	_face_mat.set_shader_parameter("iris_scale", fx.get("iris", 1.0)); _face_mat.set_shader_parameter("blush", fx.get("blush", 0.28)); _face_mat.set_shader_parameter("hatch", fx.get("hatch", 0.0))
-	_face_mat.set_shader_parameter("sweat", fx.get("sweat", 0.0)); _face_mat.set_shader_parameter("vein", fx.get("vein", 0.0) if _face_held == "angry" else 0.0)
-	_face_mat.set_shader_parameter("gaze", fx.get("gaze", Vector2.ZERO) + _gaze)
-	_blink_t = -1.0
+func _apply_face(k: float) -> void:
+	var want: Dictionary = FACE_SHAPES[face()]
+	var busy := false
+	for n in want: if not _shape.has(n): _shape[n] = 0.0
+	for n in _shape.keys():
+		var v: float = lerpf(_shape[n], float(want.get(n, 0.0)), k)
+		if absf(v - float(want.get(n, 0.0))) < 0.004: v = float(want.get(n, 0.0))
+		else: busy = true
+		if v != _shape[n] or k >= 1.0: _shape[n] = v; _set_shape(n, v)
+		if v == 0.0 and not want.has(n): _shape.erase(n)
+	if not busy: _face_now = face()
 
 func _process(dt: float) -> void:
-	if _face_mat == null or not is_visible_in_tree(): return
-	_apply_face()
-	var open := not _face_now in ["blink", "happy", "hurt", "dead"]
-	# blink: half, closed, half; now and then a double
-	if open:
+	if _eye_mat == null or not is_visible_in_tree(): return
+	if face() != _face_now or current == "talk": _apply_face(1.0 - exp(-dt * 11.0))
+	if float(_shape.get("blink", 0.0)) < 0.5:
 		if _blink_t < 0.0:
 			_blink_in -= dt
-			if _blink_in <= 0.0: _blink_t = 0.0; _blink_in = randf_range(2.0, 6.0) if randf() > 0.15 else 0.12
+			if _blink_in <= 0.0: _blink_t = 0.0; _blink_in = randf_range(2.2, 6.5) if randf() > 0.15 else 0.14
 		else:
 			_blink_t += dt
-			var c := -1.0 if _blink_t < 0.035 else (1.0 if _blink_t < 0.11 else (-1.0 if _blink_t < 0.15 else float(FACES.find(_face_now))))
-			_face_mat.set_shader_parameter("eye_cell", c)
-			if _blink_t >= 0.15: _blink_t = -1.0
-		_gaze_in -= dt
-		if _gaze_in <= 0.0:
-			_gaze_in = randf_range(0.8, 3.5)
-			_gaze = Vector2(randf_range(-0.07, 0.07), randf_range(-0.025, 0.025)) if randf() < 0.6 and not current.begins_with("attack") else Vector2.ZERO
-			_face_mat.set_shader_parameter("gaze", FACE_FX[_face_now].get("gaze", Vector2.ZERO) + _gaze)
-	if current == "talk":
-		var was := int(_talk_t * 9.0); _talk_t += dt
-		if int(_talk_t * 9.0) != was:
-			var rest := float(FACES.find(_face_now))
-			_face_mat.set_shader_parameter("mouth_cell", [10.0, 11.0, 10.0, 11.0, rest, 11.0][randi() % 6] if fmod(_talk_t, 3.2) < 2.5 else rest)
-	elif _talk_t > 0.0:
-		_talk_t = 0.0; _face_mat.set_shader_parameter("mouth_cell", float(FACES.find(_face_now)))
-	if _ears:      # fox ears: -1 droop .. +1 perk, on a spring, with the odd twitch
-		_twitch -= dt
-		if _twitch < -3.0: _twitch = randf_range(-2.0, 0.12)
-		var goal := float(EARS.get(_face_now, 0.0)) + (0.5 if _twitch > 0.0 else 0.0)
-		_ear_v += ((goal - _ear) * 160.0 - _ear_v * 14.0) * minf(dt, 0.033); _ear = clampf(_ear + _ear_v * minf(dt, 0.033), -1.1, 1.2)
-		var di := _ears.find_blend_shape_by_name("droop"); var pi_ := _ears.find_blend_shape_by_name("perk")
-		if di >= 0: _ears.set_blend_shape_value(di, maxf(-_ear, 0.0))
-		if pi_ >= 0: _ears.set_blend_shape_value(pi_, maxf(_ear, 0.0))
-	# loose hair trails behind the head on a spring
-	if _hair_mats.size() == 2:
-		var h := skel.global_transform * skel.get_bone_global_pose(skel.find_bone("head")).origin
-		if _last_head == Vector3.INF or h.distance_to(_last_head) > 2.0: _last_head = h
-		var v := (h - _last_head) / maxf(dt, 0.004); _last_head = h
-		var t := Time.get_ticks_msec() * 0.001 + float(get_instance_id() % 97)
-		var want := (-v * 0.045).limit_length(0.26) + Vector3(sin(t * 1.3) * 0.010, 0.0, cos(t * 1.7) * 0.008)
-		var step := minf(dt, 0.033)
-		_sway_v += ((want - _sway) * 95.0 - _sway_v * 11.0) * step
-		_sway = (_sway + _sway_v * step).limit_length(0.32)
-		_hair_mats[0].set_shader_parameter("sway", _sway); _hair_mats[1].set_shader_parameter("sway", _sway)
+			_set_shape("blink", clampf(1.0 - absf(_blink_t - 0.075) / 0.075, 0.0, 1.0))
+			if _blink_t >= 0.15: _blink_t = -1.0; _set_shape("blink", float(_shape.get("blink", 0.0)))
+	if current == "talk" or _talk_t > 0.0:
+		_talk_t += dt
+		var open := absf(sin(_talk_t * 9.0) * sin(_talk_t * 3.7 + 0.8)) if current == "talk" else 0.0
+		_set_shape("talk", open)
+		for m in _face_meshes: if m.name == "Teeth": m.visible = open > 0.15
+		if current != "talk": _talk_t = 0.0
+	if simple: return
+	_gaze_in -= dt
+	if _gaze_in <= 0.0: _gaze_in = randf_range(0.8, 3.4); _gaze_to = Vector2(randf_range(-0.9, 0.9), randf_range(-0.35, 0.3)) if randf() < 0.6 else Vector2.ZERO
+	if _gaze.distance_squared_to(_gaze_to) > 0.0001: _gaze = _gaze.lerp(_gaze_to, 1.0 - exp(-dt * 26.0)); _eye_mat.set_shader_parameter("gaze", _gaze)
 
 func play(anim: String, speed := 1.0, blend := 0.15) -> float:
 	if player_anim == null or anim == "": return 0.4
@@ -383,7 +388,7 @@ func play(anim: String, speed := 1.0, blend := 0.15) -> float:
 	player_anim.speed_scale = speed
 	if not loops: player_anim.stop(true)
 	player_anim.play(full, blend)
-	_apply_face()
+	if player_anim and simple == false: _face_now = "-"
 	return player_anim.get_animation(full).length / speed
 
 func _placeholder() -> Node3D:

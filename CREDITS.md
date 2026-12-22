@@ -1,0 +1,3 @@
+- assets/ui/stage.jpg: "Rhodes Memorial" panorama, Poly Haven (polyhaven.com/a/rhodes_memorial), CC0. Backdrop of the character creation screen.
+- assets/fonts/Commissioner*: Commissioner by Kostas Bartsokas, SIL Open Font License 1.1, through npm @fontsource/commissioner.
+- assets/fonts/MarcellusSC*: Marcellus SC by Astigmatic, SIL Open Font License 1.1, through npm @fontsource/marcellus-sc.

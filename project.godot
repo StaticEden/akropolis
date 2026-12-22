@@ -22,6 +22,7 @@ boot_splash/show_image=false
 DB="*res://scripts/core/db.gd"
 Game="*res://scripts/core/game.gd"
 Sfx="*res://scripts/core/sfx.gd"
+Social="*res://scripts/core/social.gd"
 
 [display]
 
@@ -52,6 +53,14 @@ anti_aliasing/quality/screen_space_aa=1
 
 [shader_globals]
 
+world_wind={
+"type": "float",
+"value": 0.34
+}
+wetness={
+"type": "float",
+"value": 0.0
+}
 toon_ambient={
 "type": "color",
 "value": Color(0.42, 0.42, 0.62, 1)

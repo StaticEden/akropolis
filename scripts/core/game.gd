@@ -48,7 +48,7 @@ const ZONE_NAMES := {"akropolis": "Akropolis", "southern_groves": "The Southern 
 	"palace_gate": "The Eclipse Palace", "ink_garden": "The Ink Garden", "clock_hall": "The Hall of Deadlines", "throne": "The Clean Page"}
 const MAPS := {"akropolis": "res://scenes/world.tscn", "skylands": "res://scenes/maps/skylands.tscn", "eclipse_palace": "res://scenes/maps/eclipse_palace.tscn"}
 const STONES := {"city": ["akropolis", "Akropolis Plaza"], "south": ["akropolis", "Southern Groves"], "north": ["akropolis", "Northern Camp"], "nephele": ["skylands", "Nephele"], "aello": ["skylands", "Stage Road"], "palace": ["eclipse_palace", "Palace Gate"]}
-const EMOTES := {"wave": "Wave", "cheer": "Cheer", "victory": "Victory Pose", "sit": "Sit", "talk": "Explain at Length", "ultimate": "Hero Landing, Rehearsed", "dance_1": "Noodle Legs", "dance_2": "Elbow Storm", "dance_3": "Moon Shuffle", "dance_4": "Lobster Groove", "dance_5": "Victory Lap", "dance_6": "Encore"}
+const EMOTES := {"wave": "Wave", "bow": "Bow", "nod": "Nod", "clap": "Applaud", "laugh": "Laugh", "point": "Point", "think": "Think", "salute": "Salute", "cheer": "Cheer", "victory": "Victory Pose", "idle_2": "Cross Arms", "idle_3": "Hand on Hip", "lean": "Lean Back", "sit": "Sit on Bench", "sit_2": "Sit, Legs Crossed", "sit_ground": "Sit on the Ground", "dance_1": "Noodle Legs", "dance_2": "Elbow Storm", "dance_3": "Moon Shuffle", "dance_4": "Lobster Groove", "dance_5": "Victory Lap", "dance_6": "Encore"}
 const CLASS_SET := {"vagabond": "ragged", "samurai": "ronin", "crackhead": "tweaker", "dancer": "hype", "wizard": "shadow", "magical": "intern", "grill": "grill"}
 
 var char: Dictionary = {}
@@ -133,9 +133,9 @@ func load_game() -> bool:
 ## Fills in everything newer versions need, and turns JSON floats back into ints. Old saves keep working.
 func _upgrade_char() -> void:
 	var c := char
-	var d := {"stardust": 0, "classes": {}, "unlocked": [], "stats": {}, "ach": [], "chests": [], "bounties": {}, "cos": {}, "map": "akropolis", "eye_style": 0, "unlock_all": false}
+	var d := {"stardust": 0, "classes": {}, "unlocked": [], "stats": {}, "ach": [], "chests": [], "bounties": {}, "cos": {}, "map": "akropolis", "eye_style": 0, "unlock_all": false, "sex": "m", "face": 1, "mark": 0}
 	for k in d: if not c.has(k): c[k] = d[k]
-	for k in ["stardust", "eye_style"]: c[k] = int(c[k])
+	for k in ["stardust", "eye_style", "face", "mark", "hair"]: c[k] = int(c.get(k, 1))
 	if c["unlock_all"]: _unlock_starters()
 	if not c["cls"] in c["unlocked"]: c["unlocked"].append(c["cls"])
 	if c["cls"] == "samurai" and not "vagabond" in c["unlocked"]:
@@ -324,7 +324,7 @@ func _learn_look(id: String) -> void:
 static func _piece(model: String, slot: String, dye: Array) -> Dictionary:
 	return {"id": model, "name": "", "model": model, "slot": slot, "rarity": 0, "dye": dye, "keep_hair": true, "classes": [], "stats": {}, "ilvl": 0}
 
-const COS_DYES := {"yukata": ["3a4fb0", "ff8fb8"], "techwear": ["2a2d38", "7fe05a"], "royal": ["f4f1ea", "3a5fc8"], "cafe": ["3a2c28", "f6efe2"]}
+const COS_DYES := {"yukata": ["22303a", "8a2a24"], "techwear": ["17181b", "2a2c30"], "royal": ["1d2733", "c9b98a"], "cafe": ["2a2320", "d6cdbc"], "longcoat": ["4a1216", "17110f"], "blackguard": ["131316", "241b17"], "swim": ["2f4a52", "d9d0bc"]}
 
 ## What the character should look like right now. over = {kind: id} for try-on previews.
 ## Returns {look, equipment, cosmetics}: feed to CharacterModel.setup / set_equipment / set_cosmetics.
@@ -333,7 +333,7 @@ func appearance(over := {}) -> Dictionary:
 	worn.merge(over, true)
 	var c := func(kind: String) -> Dictionary: return DB.COSMETICS.get(worn.get(kind, ""), {})
 	var look := {}
-	for k in ["name", "race", "build", "height", "hair", "skin", "hair_color", "eye_color", "accent", "eye_style"]: look[k] = char.get(k)
+	for k in ["name", "race", "build", "height", "hair", "skin", "hair_color", "eye_color", "accent", "sex", "face", "mark", "hair_tip"]: if char.has(k) and char[k] != null: look[k] = char.get(k)
 	if not c.call("hair").is_empty(): look["hair"] = c.call("hair")["value"]
 	if not c.call("haircolor").is_empty(): look["hair_color"] = Color(c.call("haircolor")["color"])
 	if not c.call("eyes").is_empty(): look["eye_color"] = Color(c.call("eyes")["color"])
@@ -349,7 +349,7 @@ func appearance(over := {}) -> Dictionary:
 			eq.erase(s)
 			var m := "%s_%s" % [set_id, s]
 			if DB.ITEMS.has(m): eq[s] = DB.ITEMS[m].duplicate()
-			elif ResourceLoader.exists("res://assets/models/gear/%s.glb" % m):
+			elif (ResourceLoader.exists("res://assets/models/gear/%s_m.glb" % m) or ResourceLoader.exists("res://assets/models/gear/%s.glb" % m)):
 				eq[s] = _piece(m, s, COS_DYES.get(set_id, ["ffffff", "ffffff"]).map(func(x): return Color(x)))
 	var h: Dictionary = c.call("head")
 	if h.has("gear_head"): eq["head"] = DB.ITEMS[h["gear_head"]].duplicate()

@@ -152,21 +152,21 @@ var MONSTERS := {
 }
 
 var NPCS := {
-	"captain_ione": {"id": "captain_ione", "name": "Captain Ione", "title": "City Watch", "look": {"race": "akropolitan", "build": 0.4, "height": 1.02, "hair": 3, "skin": "b57a4e", "hair_color": "2b1c18", "eye_color": "6b8f5a", "accent": "b8893c"}, "gear": "hoplite", "no_head": true,
+	"captain_ione": {"id": "captain_ione", "name": "Captain Ione", "title": "City Watch", "look": {"race": "akropolitan", "build": 0.25, "height": 1.02, "hair": 15, "skin": "b57a4e", "hair_color": "1c1512", "eye_color": "6b7a55", "accent": "b8893c", "sex": "f", "face": 5, "mark": 3}, "gear": "hoplite", "no_head": true,
 		"lines": ["Eyes open, stranger. Akropolis has stood a thousand years, mostly by not looking down."]},
-	"merchant_pallas": {"id": "merchant_pallas", "name": "Pallas", "title": "Merchant", "shop": "pallas", "look": {"race": "fennari", "build": 0.8, "height": 0.96, "hair": 8, "skin": "e0a878", "hair_color": "c25a24", "eye_color": "e0b040", "accent": "3c7a78"}, "gear": "grove", "no_head": true,
+	"merchant_pallas": {"id": "merchant_pallas", "name": "Pallas", "title": "Merchant", "shop": "pallas", "look": {"race": "fennari", "build": 0.35, "height": 0.96, "hair": 6, "skin": "e0a878", "hair_color": "7a3c1c", "eye_color": "b08a3a", "accent": "3c7a78", "sex": "m", "face": 4, "hair_tip": "c9a36a"}, "gear": "grove", "no_head": true,
 		"lines": ["Everything here fell off a cart. I pushed the cart, but still."]},
-	"old_kostas": {"id": "old_kostas", "name": "Old Kostas", "title": "Tavern Regular", "anim": "sit", "look": {"race": "akropolitan", "build": 0.9, "height": 0.95, "hair": 5, "skin": "d9a176", "hair_color": "cfcac0", "eye_color": "5a7d9a", "accent": "7a4a3a"}, "gear": "ragged",
+	"old_kostas": {"id": "old_kostas", "name": "Old Kostas", "title": "Tavern Regular", "anim": "sit_ground", "look": {"race": "akropolitan", "build": 0.70, "height": 0.95, "hair": 13, "skin": "d9a176", "hair_color": "b9b4aa", "eye_color": "5a7d9a", "accent": "7a4a3a", "sex": "m", "face": 2}, "gear": "ragged",
 		"lines": ["I come here for the view. The view is the wine."]},
-	"sage_theano": {"id": "sage_theano", "name": "Sage Theano", "title": "Class Mentor", "look": {"race": "marmoreal", "build": 0.1, "height": 1.05, "hair": 12, "skin": "f0ece2", "hair_color": "e6d7a8", "eye_color": "d9a62e", "accent": "d9a62e"}, "gear": "shadow", "no_head": true, "dye": ["ece4d2", "4a7f86"],
+	"sage_theano": {"id": "sage_theano", "name": "Sage Theano", "title": "Class Mentor", "look": {"race": "marmoreal", "build": 0.00, "height": 1.05, "hair": 2, "skin": "f0ece2", "hair_color": "d9cda6", "eye_color": "b8893a", "accent": "d9a62e", "sex": "f", "face": 5, "mark": 6}, "gear": "shadow", "no_head": true, "dye": ["ece4d2", "4a7f86"],
 		"lines": ["Growth is slow. I was a doorstop for two centuries."]},
-	"guard_south": {"id": "guard_south", "name": "Gate Guard Damon", "title": "South Gate", "look": {"race": "cindral", "build": 0.9, "height": 1.06, "hair": 1, "skin": "6a4a44", "hair_color": "1d1a1c", "eye_color": "ff9a3c", "accent": "ff7a2c"}, "gear": "hoplite",
+	"guard_south": {"id": "guard_south", "name": "Gate Guard Damon", "title": "South Gate", "look": {"race": "cindral", "build": 0.70, "height": 1.06, "hair": 8, "skin": "6a4a44", "hair_color": "141214", "eye_color": "ff9a3c", "accent": "ff7a2c", "sex": "m", "face": 2, "hair_tip": "ff7a2c"}, "gear": "hoplite",
 		"lines": ["South is olives. The olives are fine. It is what lives between them."]},
-	"guard_north": {"id": "guard_north", "name": "Gate Guard Phoebe", "title": "North Gate", "look": {"race": "fennari", "build": 0.3, "height": 1.0, "hair": 7, "skin": "c1845a", "hair_color": "e9e2d6", "eye_color": "6fb1d6", "accent": "8fc4e0"}, "gear": "hoplite",
+	"guard_north": {"id": "guard_north", "name": "Gate Guard Phoebe", "title": "North Gate", "look": {"race": "fennari", "build": 0.20, "height": 1.0, "hair": 7, "skin": "c1845a", "hair_color": "d8d2c6", "eye_color": "6f98b0", "accent": "8fc4e0", "sex": "f", "face": 3}, "gear": "hoplite",
 		"lines": ["North is snow, rams and a view. Go up at level 5 or come down much faster."]},
-	"dj_orpheus": {"id": "dj_orpheus", "name": "DJ Orpheus", "title": "Do Not Look Back", "anim": "dance_1", "look": {"race": "cindral", "build": 0.2, "height": 1.0, "hair": 6, "skin": "3a3f4c", "hair_color": "e04fb0", "eye_color": "4fe0d0", "accent": "e04fb0"}, "gear": "hype",
+	"dj_orpheus": {"id": "dj_orpheus", "name": "DJ Orpheus", "title": "Do Not Look Back", "anim": "dance_1", "look": {"race": "cindral", "build": 0.10, "height": 1.0, "hair": 10, "skin": "3a3f4c", "hair_color": "16121c", "eye_color": "4fb0a8", "accent": "e04fb0", "sex": "m", "face": 3, "mark": 7, "hair_tip": "9a2f74"}, "gear": "hype",
 		"lines": ["My last gig went to hell. Great crowd, though."]},
-	"scout_lykos": {"id": "scout_lykos", "name": "Scout Lykos", "title": "Northern Camp", "look": {"race": "akropolitan", "build": 0.6, "height": 1.04, "hair": 4, "skin": "8a5534", "hair_color": "3a2a22", "eye_color": "8fb3c9", "accent": "6f8fa3"}, "gear": "frost", "no_head": true,
+	"scout_lykos": {"id": "scout_lykos", "name": "Scout Lykos", "title": "Northern Camp", "look": {"race": "akropolitan", "build": 0.30, "height": 1.04, "hair": 16, "skin": "8a5534", "hair_color": "2a1e18", "eye_color": "8fa3b0", "accent": "6f8fa3", "sex": "m", "face": 6, "mark": 3}, "gear": "frost", "no_head": true,
 		"lines": ["You get used to the cold. That is the first sign you should leave."]},
 }
 
@@ -213,11 +213,11 @@ var QUESTS := {
 var SHOPS := {"pallas": {"id": "pallas", "name": "Pallas' Honest Goods", "items": ["potion", "tonic", "hoplite_head", "hoplite_body", "hoplite_hands", "hoplite_legs", "hoplite_feet", "grove_head", "grove_body", "staff_bronze", "pipe_bent", "mic_ribbon", "tome_shadow"]}}
 
 const SETS := {
-	"ragged": ["Roadworn", ["vagabond", "samurai"], 1, ["c98a4b", "3f8f86"]], "ronin": ["Dawnless", ["vagabond", "samurai"], 20, ["2a2d3f", "a83232"]],
-	"tweaker": ["Restless", ["crackhead"], 1, ["9fc04a", "8a5ac0"]], "hype": ["Front Row", ["dancer"], 1, ["f2efe6", "2fb9cc"]], "shadow": ["Midnight", ["wizard"], 1, ["2b2144", "6d3fc0"]],
-	"hoplite": ["Bronze Watch", [], 6, ["a33b32", "e8dcc0"]], "grove": ["Olivewood", [], 8, ["5e7040", "8a5f3a"]], "frost": ["Rimefell", [], 14, ["dfe8ee", "4d7f9e"]], "kolossus": ["Kolossal", [], 26, ["e9e3d5", "c99a35"]],
-	"intern": ["Business Magical", ["magical"], 1, ["ff9ec4", "ffffff"]], "grill": ["Patio", ["grill"], 1, ["c8402f", "3a3a44"]],
-	"skylander": ["Skyborne", [], 30, ["f4f8ff", "5fb4e8"]], "eclipse": ["Total Eclipse", [], 44, ["24212e", "e8b84a"]],
+	"ragged": ["Roadworn", ["vagabond", "samurai"], 1, ["5a1a16", "6a5a44"]], "ronin": ["Dawnless", ["vagabond", "samurai"], 20, ["17171a", "5a1216"]],
+	"tweaker": ["Restless", ["crackhead"], 1, ["2a211b", "4a4436"]], "hype": ["Front Row", ["dancer"], 1, ["1b1a1d", "b9b2a2"]], "shadow": ["Midnight", ["wizard"], 1, ["121216", "2c1f38"]],
+	"hoplite": ["Bronze Watch", [], 6, ["5a1a18", "c4b99e"]], "grove": ["Olivewood", [], 8, ["3b4028", "4a3524"]], "frost": ["Rimefell", [], 14, ["39424c", "c9c4b8"]], "kolossus": ["Kolossal", [], 26, ["b9b3a4", "4a3a26"]],
+	"intern": ["Business Magical", ["magical"], 1, ["1c2230", "8a7a5a"]], "grill": ["Patio", ["grill"], 1, ["1e1c1c", "4a2a1c"]],
+	"skylander": ["Skyborne", [], 30, ["6c7681", "d6d2c6"]], "eclipse": ["Total Eclipse", [], 44, ["121215", "8a6a2e"]],
 }
 const PIECES := {
 	"head": {"ragged": "Straw Hat", "ronin": "Kabuto", "tweaker": "Beanie", "hype": "Visor", "shadow": "Affiliate's Hat", "hoplite": "Helm", "grove": "Crown", "frost": "Hood", "kolossus": "Visage", "intern": "Ribbon Headset", "grill": "Visor", "skylander": "Plume", "eclipse": "Corona"},
@@ -269,9 +269,9 @@ func _items() -> void:
 				if r >= 1: st["crit"] = roundi(r * w + il * 0.05)
 				if r >= 2: st["haste"] = roundi(r * w * 0.8)
 				var c1 := Color(d[3][0]); var c2 := Color(d[3][1])
-				if r == 1: c1 = c1.lerp(Color("4f7a4a"), 0.45)
-				elif r == 2: c1 = c1.lerp(Color("2f5fa8"), 0.5); c2 = c2.lightened(0.15)
-				elif r == 3: c1 = c1.lerp(Color("5a2a86"), 0.5); c2 = c2.lerp(Color("e8b84a"), 0.5)
+				if r == 1: c1 = c1.lerp(Color("2f4636"), 0.35)
+				elif r == 2: c1 = c1.lerp(Color("1d3350"), 0.45); c2 = c2.lightened(0.08)
+				elif r == 3: c1 = c1.lerp(Color("35183f"), 0.45); c2 = c2.lerp(Color("9a7a3a"), 0.5)
 				ITEMS[id] = {"id": id, "name": "%s%s %s" % [RARE_NAMES[r], d[0], PIECES[sl][s]], "desc": "", "icon": "%s_%s" % [s, sl], "slot": sl, "set": s, "model": "%s_%s" % [s, sl],
 					"rarity": r, "ilvl": il, "classes": d[1], "stats": st, "price": roundi((10 + il * 9) * w * (1.0 + r * 0.6)), "dye": [c1, c2], "keep_hair": s in ["tweaker", "hype", "grove", "ragged", "intern", "grill", "skylander", "eclipse"] and sl == "head"}
 	ITEMS["ragged_feet"]["desc"] = "The left one has seen things."

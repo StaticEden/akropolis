@@ -165,12 +165,13 @@ def flat_roof(b,w,d,z,col,perg=True):
         for sy in (-1,1): b.box((0,sy*d*.28,z+2.55),(w*.8,.12,.14),P['wood'],WOODH,.02)
         for i in range(7): b.box((-w*.36+i*w*.12,0,z+2.67),(.08,d*.74,.1),P['wood3'],WOOD,.015)
         for i in range(34):
-            x,y=b.r.uniform(-w*.38,w*.38),b.r.uniform(-d*.34,d*.34); s=b.r.uniform(.35,.6); a=b.r.uniform(0,6.3); b.card((x,y,z+2.8+b.r.uniform(-.12,.2)),(math.cos(a)*s,math.sin(a)*s,b.r.uniform(-.1,.1)),(-math.sin(a)*s,math.cos(a)*s,b.r.uniform(-.15,.15)),slot='Leaf_broad',nrm=lambda v:(v.x*.1,v.y*.1,1))
+            x,y=b.r.uniform(-w*.38,w*.38),b.r.uniform(-d*.34,d*.34); s=b.r.uniform(.35,.6); a=b.r.uniform(0,6.3); b.card((x,y,z+2.8+b.r.uniform(-.12,.2)),(math.cos(a)*s,math.sin(a)*s,b.r.uniform(-.1,.1)),(-math.sin(a)*s,math.cos(a)*s,b.r.uniform(-.15,.15)),slot='Leaf_ivy',nrm=lambda v:(v.x*.1,v.y*.1,1))
 def chimney(b,x,y,z): b.box((x,y,z+.5),(.55,.55,1.3),P['cream'],PLASTER,.04); b.box((x,y,z+1.2),(.75,.75,.14),P['terra'],TERRA,.03); b.lathe([(.16,0),(.2,.35),(.12,.45)],10,P['terra2'],TERRA,c=(x,y,z+1.27))
 # ---------- houses ----------
-def house(seed,w,d,fl,col,roof='gable',shut=P['teal'],bal=None,awn=None,ext=False,dado=None):
+def house(seed,w,d,fl,col,roof='gable',shut=P['teal'],bal=None,awn=None,ext=False,dado=None,stone=None):
     b=B(seed); r=b.r; fh=3.0; pl=.35; H=pl+fl*fh; yf=-d/2
     b.box((0,0,pl/2-.4),(w+.16,d+.16,pl+.8),P['marble3'],ROCK,.05); wallbox(b,w,d,pl-.05,H,col)
+    if stone: b.box((0,0,pl+fh/2),(w+.07,d+.07,fh-.02),P[stone],ASHLAR,.03)
     if dado: b.box((0,0,pl+.55),(w+.05,d+.05,1.1),dado,PLASTER,.03); b.box((0,0,pl+1.13),(w+.10,d+.10,.08),P['marble2'],ch=.02)
     quoins(b,w,d,pl,H)
     for f in range(1,fl): b.box((0,0,pl+f*fh),(w+.18,d+.18,.16),P['marble2'],ch=.04)
@@ -200,28 +201,28 @@ def house(seed,w,d,fl,col,roof='gable',shut=P['teal'],bal=None,awn=None,ext=Fals
     if r.random()<.7:
         s0=r.choice([-1,1])
         for i in range(60):
-            z=(r.random()**1.4)*(H-1); x=s0*(w/2-.3-abs(r.gauss(0,.35+.25*(1-z/H)))); s=r.uniform(.25,.42); a=r.uniform(-.6,.6); b.card((x,yf-r.uniform(.06,.16),z+.2),(math.cos(a)*s,-.06,math.sin(a)*s),(-math.sin(a)*s,-.08,math.cos(a)*s),slot='Leaf_broad',nrm=lambda v:(v.x*.02,-1,.4))
+            z=(r.random()**1.4)*(H-1); x=s0*(w/2-.3-abs(r.gauss(0,.35+.25*(1-z/H)))); s=r.uniform(.25,.42); a=r.uniform(-.6,.6); b.card((x,yf-r.uniform(.06,.16),z+.2),(math.cos(a)*s,-.06,math.sin(a)*s),(-math.sin(a)*s,-.08,math.cos(a)*s),slot='Leaf_ivy',nrm=lambda v:(v.x*.02,-1,.4))
     b.cbox((0,0,H/2),(w+.1,d+.1,H+1)); return b
 C=P
 @kit
-def house_a(): return house(11,7.0,6.5,2,C['white'],'gable',C['teal'],bal='iron')
+def house_a(): return house(11,7.0,6.5,2,C['white'],'gable',C['teal'],bal='iron',stone='marble2')
 @kit
-def house_b(): return house(12,8.5,7.0,2,C['ochre'],'hip',C['oxblood'],awn=C['red'])
+def house_b(): return house(12,8.5,7.0,2,C['ochre'],'hip',C['oxblood'],awn=C['red'],stone='marble3')
 @kit
-def house_c(): return house(13,6.0,6.0,3,C['pink'],'gable',C['olive'],bal='iron')
+def house_c(): return house(13,6.0,6.0,3,C['pink'],'gable',C['olive'],bal='iron',stone='marble')
 @kit
 def house_d(): return house(14,7.5,7.5,1,C['white'],'flat',C['blue'],dado=C['blue'],awn=C['blue'])
 @kit
-def house_e(): return house(15,9.0,7.0,2,C['cream'],'gable',C['blue'],bal='stone',ext=True)
+def house_e(): return house(15,9.0,7.0,2,C['cream'],'gable',C['blue'],bal='stone',ext=True,stone='marble2')
 @kit
 def house_f(): return house(16,6.5,7.0,2,C['pale'],'flat',C['violet'],bal='iron',dado=C['oxblood'])
 @kit
-def house_g(): return house(17,10.0,8.0,3,C['cream'],'hip',C['teal'],bal='stone',awn=C['saffron'])
+def house_g(): return house(17,10.0,8.0,3,C['cream'],'hip',C['teal'],bal='stone',awn=C['saffron'],stone='marble2')
 @kit
 def house_h(): return house(18,6.0,5.5,1,C['ochre'],'gable',C['teal'],ext=True)
 @kit
 def tavern():
-    b=house(21,13.0,9.0,2,C['cream'],'gable',C['oxblood']); b.col=[]; yf=-4.5
+    b=house(21,13.0,9.0,2,C['cream'],'gable',C['oxblood'],stone='marble2'); b.col=[]; yf=-4.5
     b.box((0,yf-2.2,.25),(13,4.4,.5),P['marble2'],ch=.05)   # terrace, 0.5 high
     b.push(T(0,yf-4.75,0)); 
     for i in range(3): b.box((0,.35-i*.35,.21-i*.14),(6,.36,.42-i*.12),P['marble'],ch=.03)

@@ -28,7 +28,7 @@ func setup(npc_id: String) -> void:
 	add_child(model)
 	model.setup(d["look"])
 	model.set_equipment(outfit(d))
-	model.play(d.get("anim", "idle"))
+	model.play(d.get("anim", ["idle", "idle_2", "idle_3"][absi(hash(id)) % 3]))
 	_yaw = rotation.y
 
 static func outfit(d: Dictionary) -> Dictionary:
@@ -50,7 +50,7 @@ func _process(dt: float) -> void:
 		collision_layer = 8 if show else 0
 		if not show: visible = false; return
 	if model == null: return
-	var near: bool = p.global_position.distance_to(global_position) < 5.0 and DB.NPCS[id].get("anim", "") != "sit"
+	var near: bool = p.global_position.distance_to(global_position) < 5.0 and not String(DB.NPCS[id].get("anim", "")).begins_with("sit")
 	var want := _yaw
 	if near:
 		var v: Vector3 = p.global_position - global_position

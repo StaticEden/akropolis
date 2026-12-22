@@ -177,7 +177,15 @@ func _click(p: Vector2, use: bool) -> void:
 	elif c is Npc:
 		set_target(c)
 		if use or c.global_position.distance_to(global_position) < 5.0: near_interact = c; interact()
+	elif c is Adventurer:
+		set_target(c)
+		if use and c.global_position.distance_to(global_position) < 8.0: c.interact()
 	elif not use and not in_combat(): set_target(null)
+
+## the dialogue camera: frames whoever is speaking, over the shoulder
+var _focus: Node3D = null
+func focus_on(n) -> void: _focus = n if is_instance_valid(n) else null
+func focus_off() -> void: _focus = null
 
 func set_target(t) -> void:
 	target = t
@@ -265,7 +273,6 @@ func _move(dt: float) -> void:
 	if _dodge_time > 0.0:
 		_dodge_time -= dt
 		velocity.x = _dodge_dir.x * 19.0; velocity.z = _dodge_dir.z * 19.0
-		if Engine.get_physics_frames() % 3 == 0: Fx.ghost(model, DB.CLASSES[Game.char["cls"]]["color"])
 	gliding = false
 	if is_on_floor():
 		_jumps = 0; _air_time = 0.0
@@ -300,9 +307,18 @@ func _move(dt: float) -> void:
 		if not casting.is_empty(): model.play("cast_loop")
 		elif flag("stun"): model.play("twitch_idle", 1.6)
 		elif in_combat(): model.play("combat_idle")
-		else: model.play("twitch_idle" if cls == "crackhead" else "idle")
+		else: model.play("idle", 1.0, 0.35)
+	model.drawn = in_combat() or not casting.is_empty() or _anim_lock > 0.0
 
 func _process(dt: float) -> void:
+	if _focus and is_instance_valid(_focus):
+		var other: Node3D = near_interact if _focus == self and is_instance_valid(near_interact) and near_interact is Node3D else self
+		var to := (other.global_position if other != _focus else global_position + Vector3(sin(facing), 0, cos(facing)) * 2.0) - _focus.global_position; to.y = 0.0
+		if to.length() < 0.4: to = Vector3(sin(facing), 0, cos(facing))
+		var yaw := atan2(to.x, to.z) + 0.42; var h: float = 1.60 * float(_focus.model.scale.y if _focus.get("model") else 1.0); var k := 1.0 - exp(-6.0 * dt)
+		cam_pivot.global_position = cam_pivot.global_position.lerp(_focus.global_position + Vector3.UP * h, k)
+		cam_pivot.rotation = Vector3(lerp_angle(cam_pivot.rotation.x, -0.03, k), lerp_angle(cam_pivot.rotation.y, yaw, k), 0); arm.spring_length = lerpf(arm.spring_length, 1.55, k); cam.fov = lerpf(cam.fov, 40.0, k); cam.h_offset = lerpf(cam.h_offset, 0.12, k); cam.v_offset = 0.0
+		return
 	cam_pivot.global_position = cam_pivot.global_position.lerp(global_position + Vector3.UP * 1.55 * model.scale.y, 1.0 - exp(-18.0 * dt))
 	_cam_over = maxf(0.0, _cam_over - dt)
 	if _cam_over > 0.0:   # limit break: swing round to the face
@@ -395,7 +411,7 @@ func _refresh_mount() -> void:
 	Toon.toonify(_mount_node)
 	model.add_sibling(_mount_node)
 	var seat := _mount_node.find_child("Seat", true, false) as Node3D
-	model.position.y = (seat.position.y if seat else 0.9) - 0.85 * model.scale.y
+	model.position.y = (seat.position.y if seat else 0.9) - 0.47 * model.scale.y
 
 func use_limit() -> void:
 	if dead or limit < 100.0 or limit_active > 0.0 or flag("stun") or Game.any_ui_open(): return

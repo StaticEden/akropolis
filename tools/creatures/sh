@@ -1,3 +1,18 @@
 #!/bin/bash
-# sh key=value ... : contact sheet, see sheet.gd
-cd "$(dirname "$0")/../.."; export PATH=$PATH:/home/claude/bin; gl res://tools/creatures/sheet.tscn -- "$@" 2>&1 | grep -E "ERROR|SHEET|CANNOT|error|at:" | grep -vE "vsync|screen_space|materials_append" | head -20
+# sh key=value ... : contact sheet in the real renderer, see sheet.gd. Runs in its own tiny project (V) with copies of the shaders, mats.gd, textures and the asked models, so nobody else's scripts can break it.
+cd "$(dirname "$0")/../.."; V=/home/claude/src/creatures/view2; G=/home/claude/godotengine/godot/bin/godot.linuxbsd.editor.x86_64; H=/home/claude/src/creatures/hold; mkdir -p $H shots/creatures
+models() { for a in "$@"; do case $a in m=*) for m in $(echo ${a#m=} | tr , ' '); do cp assets/models/$m.glb $V/assets/models/$m.glb; done;; esac; done; }
+mkdir -p $V/assets/models/monsters/tex $V/assets/textures/pbr $V/assets/textures/env
+C=$(cp -uv assets/models/monsters/tex/*.jpg assets/models/monsters/tex/*.webp $V/assets/models/monsters/tex/; cp -uv assets/textures/pbr/*.jpg $V/assets/textures/pbr/; cp -uv assets/textures/env/*.hdr $V/assets/textures/env/); cp -u shaders/char_* $V/shaders/; cp -u tools/creatures/sheet.gd $V/; cmp -s scripts/actors/mats.gd $V/mats.gd || { cp scripts/actors/mats.gd $V/; C="$C mats"; }
+cp assets/models/characters/body_m.glb $V/ref.bin; sed 's#res://tools/creatures/sheet.gd#res://sheet.gd#' tools/creatures/sheet.tscn > $V/sheet.tscn
+if [ -n "$C" ]; then
+  for f in $V/assets/textures/pbr/*.jpg $V/assets/models/monsters/tex/*.jpg $V/assets/models/monsters/tex/*.webp; do [ -f $f.import ] || printf '[remap]\n\nimporter="texture"\ntype="CompressedTexture2D"\n\n[params]\n\ncompress/mode=2\ncompress/normal_map=%s\nmipmaps/generate=true\nmipmaps/preserve_alpha_test_coverage=%s\nmipmaps/alpha_test_threshold=0.4\ndetect_3d/compress_to=0\n' $([[ $f == *_nrm.jpg ]] && echo 1 || echo 2) $([[ $f == *.webp ]] && echo true || echo false) > $f.import; done
+  find $V/assets/models -name '*.glb' -exec mv -t $H {} +; timeout 600 $G --headless --path $V --import 2>&1 | grep -E "ERROR" | head -5
+fi
+models "$@"
+exec 9>/tmp/gyc.lock; flock 9; L=$(mktemp); S=$(date +%s)
+setsid timeout ${T:-200} xvfb-run -a -s "-screen 0 640x360x24" $G --path $V --audio-driver Dummy --rendering-driver vulkan --resolution 320x180 res://sheet.tscn -- "$@" > $L 2>&1 9>&- &
+P=$!; disown
+while kill -0 $P 2>/dev/null; do grep -qE "^SHOT|SCRIPT ERROR" $L && { sleep .3; break; }; sleep .3; done
+kill -9 -- -$P 2>/dev/null; grep -E "^SHOT|ERROR|CANNOT" $L | sort | uniq -c | head -12; echo "$(( $(date +%s) - S )) s"
+find $V/shots -name '*.jpg' -exec mv -t shots/creatures {} +

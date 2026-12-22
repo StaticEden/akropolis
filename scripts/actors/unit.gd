@@ -72,7 +72,7 @@ func tick_statuses(dt: float) -> void:
 func receive_heal(n: float) -> void:
 	if dead or hp >= max_hp: return
 	hp = minf(max_hp, hp + n)
-	Game.damage_number.emit(center() + Vector3.UP * 0.6, roundi(n), "heal")
+	if not self is Adventurer or (self as Adventurer).in_party(): Game.damage_number.emit(center() + Vector3.UP * 0.6, roundi(n), "heal")
 
 func take_damage(n: float, from, kind := "hit") -> float:
 	if dead: return 0.0
@@ -82,7 +82,7 @@ func take_damage(n: float, from, kind := "hit") -> float:
 		return 0.0
 	n = maxf(1.0, n * mod("taken"))
 	hp -= n
-	Game.damage_number.emit(center() + Vector3.UP * 0.5, roundi(n), kind)
+	if not kind.begins_with("ally"): Game.damage_number.emit(center() + Vector3.UP * 0.5, roundi(n), kind)
 	on_hurt(n, from)
 	if hp <= 0.0:
 		hp = 0.0

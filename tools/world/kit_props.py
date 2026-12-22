@@ -108,12 +108,6 @@ def crate(b,c,s=.7,yaw=0,lid=True,fill=None):
         for i in range(26): q=s*.085; b.lathe([(0,-q),(q*.8,-q*.5),(q,0),(q*.75,q*.6),(0,q*.85)],7,J(fill,b.r,.15),PLAIN,c=(b.r.uniform(-.36,.36)*s,b.r.uniform(-.36,.36)*s,h*.74+b.r.uniform(0,.12)*s))
     b.pop()
 def sack(b,c,s=.5,col=None): b.lathe([(0,0),(s*.5,0),(s*.62,s*.3),(s*.55,s*.8),(s*.2,s*1.05),(s*.28,s*1.25),(0,s*1.2)],12,col or P['linen'],CLOTH,c=c,fn=lambda a,i:1+.06*math.sin(3*a+i)+.03*math.sin(7*a))
-@kit
-def crates_a():
-    b=B(63); crate(b,(0,0,0),.95,.1); crate(b,(.95,-.15,0),.75,-.25,fill=P['saffron']); crate(b,(.08,.05,.77),.65,.5); sack(b,(-.8,-.2,0),.6); sack(b,(-.75,.4,0),.5,P['rope']); b.cbox((.25,0,.55),(1.9,1.0,1.1),.0); b.cbox((-.8,.1,.35),(.6,1.0,.7)); return b
-@kit
-def crates_b():
-    b=B(64); barrel(b,0,0,0,1.2); barrel(b,.95,.1,0,1.2); barrel(b,.45,-.05,.96,1.1); crate(b,(-.9,0,0),.8,.3,fill=P['olive']); b.cbox((.1,0,.7),(2.4,.9,1.4)); return b
 def stallbase(b,w,d,c1,c2):
     for sx in (-1,1):
         for sy in (-1,1): b.box((sx*w/2,sy*d/2,1.35 if sy<0 else 1.6),(.11,.11,2.7 if sy<0 else 3.2),P['wood'],WOOD,.015)
@@ -175,29 +169,12 @@ def stage():
     for i in range(3): b.box((W/2+.25+i*.32,1.0,(H-.1)*(3-i)/4/2+.0),(.34,1.8,(H-.1)*(3-i)/4),P['marble2'],ch=.03)
     b.cbox((0,0,H/2+.04),(W+.1,D+.1,H+.1)); b.push(RZ(pi/2)); ramp(b,1.0,-W/2+.06,1.8,1.75,H+.10); b.pop(); return b
 @kit
-def lamp_post():
-    b=B(70); b.box((0,0,.15),(.6,.6,.3),P['marble2'],ch=.05); b.lathe([(.2,.3),(.16,.45),(.07,.6),(.055,2.6),(.09,2.7),(.05,2.8),(.05,3.1)],10,P['bronze2'],METAL); b.lathe([(.1,1.4),(.13,1.47),(.1,1.54)],10,P['gold'],METAL)
-    for s in (-1,1):
-        b.tube([(0,0,3.0),(s*.25,0,3.25),(s*.55,0,3.2),(s*.62,0,2.98)],[.04,.035,.03,.02],7,P['bronze2'],METAL); b.lathe([(.05,-.42),(.13,-.36),(.16,-.12),(.05,-.02)],8,P['glow'],PLAIN,c=(s*.62,0,3.0),slot='Glow',par=2.2); b.lathe([(.20,-.12),(.17,-.08),(.03,.03)],8,P['bronze'],METAL,c=(s*.62,0,3.0)); b.lathe([(0,-.5),(.06,-.44),(.09,-.38)],8,P['bronze'],METAL,c=(s*.62,0,3.0))
-        for k in range(4): a=k*pi/2+.4; b.tube([(s*.62+math.cos(a)*.13,math.sin(a)*.13,2.62),(s*.62+math.cos(a)*.17,math.sin(a)*.17,2.88)],.010,4,P['bronze'],METAL)
-    b.lathe([(.05,3.1),(.12,3.2),(0,3.42)],8,P['gold'],METAL); b.ccyl((0,0,1.5),.22,3); return b
-@kit
-def banner_pole():
-    b=B(71); b.lathe([(.35,0),(.35,.25),(.2,.35),(.07,.4),(.05,6.4),(.12,6.5),(0,6.8)],10,P['bronze2'],METAL); b.tube([(-.1,0,6.1),(1.3,0,6.1)],.035,6,P['bronze'],METAL)
-    b.sheet(lambda u,v:(.10+u*1.1,.06*math.sin(v*5+u*2),6.05-3.6*v+(.35*(abs(u-.5)*2) if v>.99 else 0)),10,20,P['teal'],sway=lambda u,v:.2+v*.8,cols=lambda u,v:P['gold'] if (u<.1 or u>.9 or .05<v<.09 or .7<v<.74) else (P['linen'] if .22<math.hypot(u-.5,(v-.4)*3.3)<.36 else P['teal'])); b.ccyl((0,0,2),.25,4); return b
-def tray(b,x,y,L): pass
-@kit
-def bench(): 
-    b=B(72); b.box((0,0,.44),(2.0,.52,.12),P['marble'],ch=.04)
-    for s in (-1,1): b.box((s*.7,0,.19),(.24,.42,.4),P['marble2'],ch=.04,taper=.85)
-    b.cbox((0,0,.25),(2,.5,.5)); return b
-@kit
 def planter():
     b=B(73); b.lathe([(.4,0),(.62,.1),(.70,.5),(.78,.58),(.78,.68),(.62,.68),(.55,.58),(0,.58)],18,P['terra'],TERRA); b.lathe([(.69,.25),(.72,.25),(.735,.38),(.71,.38)],18,P['terra2'],TERRA); flowers(b,(0,0,.55),1.0,1.0,12,1.5); b.ccyl((0,0,.4),.75,.8); return b
 @kit
 def pot_tree():
     b=B(74); b.box((0,0,.4),(1.1,1.1,.8),P['marble2'],ch=.06); b.box((0,0,.78),(1.25,1.25,.14),P['marble'],ch=.04); b.tube([(0,0,.7),(.05,.02,1.3),(-.03,0,1.9),(0,0,2.4)],[.10,.08,.07,.05],8,P['wood2'],WOOD)
-    leafball(b,(0,0,2.75),.85,34,'Leaf_broad',.42); 
+    leafball(b,(0,0,2.75),.85,34,'Leaf_ivy',.42); 
     for i in range(12): v=Vector((b.r.gauss(0,1),b.r.gauss(0,1),b.r.gauss(0,.8))).normalized()*.86; b.lathe([(0,-.09),(.08,-.03),(.08,.03),(0,.09)],8,P['saffron'],PLAIN,c=(v.x,v.y,2.75+v.z))
     b.cbox((0,0,.5),(1.2,1.2,1.0)); return b
 def leafball(b,c,R,n,slot,s,flat=1.0,col=(1,1,1),up=.35):
@@ -246,7 +223,7 @@ def pergola():
     for s in (-1,1): b.box((0,s*1.7,3.1),(L+.6,.16,.18),P['wood'],WOODH,.02)
     for i in range(12): b.box((-L/2+.2+i*(L-.4)/11,0,3.24),(.09,4.4,.13),P['wood3'],WOOD,.02)
     for i in range(110):
-        x,y=b.r.uniform(-L/2,L/2),b.r.uniform(-2.2,2.2); s=b.r.uniform(.35,.6); a=b.r.uniform(0,6.3); b.card((x,y,3.4+b.r.uniform(-.2,.22)),(math.cos(a)*s,math.sin(a)*s,b.r.uniform(-.15,.15)),(-math.sin(a)*s,math.cos(a)*s,b.r.uniform(-.2,.2)),slot='Leaf_broad',nrm=lambda v:(0,0,1))
+        x,y=b.r.uniform(-L/2,L/2),b.r.uniform(-2.2,2.2); s=b.r.uniform(.35,.6); a=b.r.uniform(0,6.3); b.card((x,y,3.4+b.r.uniform(-.2,.22)),(math.cos(a)*s,math.sin(a)*s,b.r.uniform(-.15,.15)),(-math.sin(a)*s,math.cos(a)*s,b.r.uniform(-.2,.2)),slot='Leaf_ivy',nrm=lambda v:(0,0,1))
     for i in range(16):
         x,y=b.r.uniform(-L/2,L/2),b.r.uniform(-1.6,1.6)
         for k in range(9): b.lathe([(0,-.05),(.045,0),(0,.05)],6,P['violet'],PLAIN,c=(x+b.r.uniform(-.07,.07),y+b.r.uniform(-.07,.07),3.08-k*.045))
@@ -289,7 +266,7 @@ def ruin_wall():
             l=b.r.uniform(.8,1.4); a,e=max(q,-w/2),min(q+l,lim)
             if e-a>.25: b.box(((a+e)/2,b.r.uniform(-.03,.03),row*(i+.5)-.1),(e-a-.03,.8,row-.03),J(P['marble3'],b.r,.09),MARBLE,.06,r=RZ(b.r.uniform(-.02,.02)))
             q+=l
-    for i in range(34): x=b.r.uniform(-w/2,w/2*.3); z=b.r.uniform(.2,3.0); s=b.r.uniform(.25,.42); a=b.r.uniform(-.6,.6); b.card((x,-.46,z),(math.cos(a)*s,-.05,math.sin(a)*s),(-math.sin(a)*s,-.08,math.cos(a)*s),slot='Leaf_broad',nrm=lambda v:(0,-1,.4)) if z<3.4-x*.3-1.2 else None
+    for i in range(34): x=b.r.uniform(-w/2,w/2*.3); z=b.r.uniform(.2,3.0); s=b.r.uniform(.25,.42); a=b.r.uniform(-.6,.6); b.card((x,-.46,z),(math.cos(a)*s,-.05,math.sin(a)*s),(-math.sin(a)*s,-.08,math.cos(a)*s),slot='Leaf_ivy',nrm=lambda v:(0,-1,.4)) if z<3.4-x*.3-1.2 else None
     [chunk(b,(w/2-b.r.uniform(-.6,1.8),b.r.uniform(-1.3,1.3),.1),.5) for _ in range(6)]; b.cbox((-.9,0,1.5),(5.2,.9,3.4)); b.cbox((2.6,0,.6),(1.8,.9,1.4)); return b
 @kit
 def ruin_arch():
@@ -374,14 +351,6 @@ def weapon_rack():
     for i in range(4): x=-.7+i*.4; b.tube([(x,-.45,0),(x,.02,2.3)],.022,6,P['wood3'],WOOD); b.push(T(x,.02,2.3)@rot(-.2)); b.lathe([(.03,0),(.07,.08),(0,.36)],6,P['bronze'],METAL); b.pop()
     b.lathe([(.5,0),(.46,.08),(.1,.17),(0,.18)],20,P['blue'],METAL,c=(.95,-.4,.52),r=rot(pi/2*.85)); b.cbox((0,0,.7),(2.2,.8,1.4)); return b
 @kit
-def snowman():
-    b=B(104); n=lambda a,i:1+.03*math.sin(3*a+i)
-    b.lathe([(0,0),(.5,.02),(.68,.3),(.66,.6),(.45,.9),(0,1.0)],20,P['snow'],SNOW,fn=n); b.lathe([(0,.8),(.4,.88),(.5,1.15),(.42,1.42),(0,1.55)],18,P['snow'],SNOW,fn=n); b.lathe([(0,1.42),(.28,1.5),(.34,1.72),(.26,1.94),(0,2.02)],16,P['snow'],SNOW,fn=n)
-    b.lathe([(.36,1.72),(.37,1.85),(.28,2.03),(0,2.12)],16,P['bronze'],METAL); b.box((0,-.36,1.72),(.05,.05,.3),P['bronze'],METAL,.01)
-    b.prism([(-.42,0),(.42,0),(.36,.26),(0,.40),(-.36,.26)],.07,P['red'],CLOTH,.02,M=T(0,0,2.10)@RZ(pi/2)); b.tube([(0,-.32,1.66),(.02,-.6,1.62)],[.05,.01],7,P['saffron'],PLAIN)
-    for s in (-1,1): b.lathe([(0,-.03),(.035,0),(0,.03)],7,P['dark'],PLAIN,c=(s*.12,-.31,1.78)); b.tube([(s*.45,0,1.25),(s*.8,-.1,1.4),(s*1.05,-.2,1.75)],.025,5,P['wood2'],WOOD)
-    b.tube([(.98,-.22,0),(1.02,-.22,2.6)],.025,6,P['wood3'],WOOD); b.lathe([(.03,2.6),(.07,2.68),(0,2.95)],6,P['bronze'],METAL,c=(1.02,-.22,0)); b.ccyl((0,0,1),.65,2.1); return b
-@kit
 def aetherstone():
     """original waystone: three free bronze rings around a slow teal seed, over a stepped dais"""
     b=B(110); b.lathe([(2.5,-.4),(2.5,.14),(2.4,.2),(1.95,.2),(1.95,.36),(1.87,.42),(1.4,.42),(1.4,.55),(1.32,.6),(0,.6)],8,P['marble'],ang=20); b.lathe([(2.2,.205),(2.05,.215)],32,P['gold'],METAL); b.lathe([(1.0,.61),(.9,.66),(.55,.62),(0,.62)],28,P['bronze'],METAL)
@@ -426,10 +395,5 @@ def boat():
         for k in range(4): F.append((i*5+k,i*5+k+1,(i+1)*5+k+1,(i+1)*5+k)); F.append(((i+1)*5+k,(i+1)*5+k+1,i*5+k+1,i*5+k))
     b.add(V,F,P['teal'],WOODH,50); b.tube([(0,-.3,.0),(0,-.3,6.5)],.09,7,P['wood'],WOOD); b.tube([(-2.4,-.3,5.9),(2.4,-.3,5.9)],.06,6,P['wood'],WOODH)
     b.sheet(lambda u,v:((u-.5)*4.6*(1-.12*v),-.35-.9*math.sin(v*pi)*math.sin(u*pi),5.85-4.3*v),10,8,P['linen'],sway=lambda u,v:.2*math.sin(v*pi),cols=lambda u,v:P['red'] if int(min(u,.99)*7)%2 else P['linen']); return b
-@kit
-def lighthouse():
-    b=B(131); b.lathe([(5,-3),(4.2,1),(3.0,1.2),(2.6,8),(2.2,16),(3.0,16.6),(3.0,17.0)],28,P['white'],PLASTER,cols=[P['marble3'],P['marble3'],P['white'],P['white'],P['white'],P['marble'],P['marble']]); 
-    for z in (4,9): b.lathe([(3.0-.05*z,z),(3.05-.05*z,z+.02),(2.93-.05*z,z+2),(2.88-.05*z,z+2.02)],28,P['oxblood'],PLASTER)
-    b.lathe([(1.3,17),(1.3,19.4)],10,P['glow'],PLAIN,slot='Glow',par=3); b.lathe([(1.9,19.4),(1.8,19.6),(.2,21.4),(0,21.4)],14,P['terra'],TERRA); return b
 if __name__=='__main__':
     a=sys.argv; main(a[a.index('--')+1:] if '--' in a else None)

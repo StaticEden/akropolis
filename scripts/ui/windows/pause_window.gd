@@ -8,34 +8,32 @@ var _saved: Label
 
 
 func _init() -> void:
-	super("pause", "Paused", Vector2(460, 0))
+	super("pause", "System", Vector2(320, 0))
 
 
 func build() -> void:
-	_menu = UIStyle.vbox(10)
+	_menu = Ui.vbox(7)
 	body.add_child(_menu)
-	_menu.add_child(UIStyle.button("Resume", close))
-	_menu.add_child(UIStyle.button("Settings", _show.bind(true)))
-	_menu.add_child(UIStyle.button("Save game", _save))
-	_menu.add_child(UIStyle.button("Save and return to title", func() -> void: close(); Game.return_to_title()))
-	_menu.add_child(UIStyle.button("Save and quit", func() -> void: Game.save_game(); get_tree().quit()))
-	_saved = UIStyle.label("", UIStyle.S_SMALL, UIStyle.GOOD, 700)
+	for b: Array in [["Resume", close], ["Settings", _show.bind(true)], ["Arrange interface", func() -> void:
+			close()
+			HUD.inst.arrange.start()], ["Save game", _save], ["Save and return to title", func() -> void: close(); Game.return_to_title()], ["Save and quit", func() -> void: Game.save_game(); get_tree().quit()]]:
+		_menu.add_child(Ui.button(b[0], b[1], 0, 36))
+	_saved = Ui.label("", Ui.S_SMALL, Ui.GOOD)
 	_saved.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_menu.add_child(_saved)
-	_settings = UIStyle.vbox(14)
+	_settings = Ui.vbox(10)
 	_settings.add_child(SettingsPanel.new())
-	_settings.add_child(UIStyle.button("Back", _show.bind(false)))
+	_settings.add_child(Ui.button("Back", _show.bind(false), 0, 36))
 	body.add_child(_settings)
 	_settings.visible = false
 
 
-func _show(settings: bool) -> void:
-	_menu.visible = not settings
-	_settings.visible = settings
-	_title.text = "Settings" if settings else "Paused"
-	custom_minimum_size.x = 640 if settings else 460
-	reset_size()
-	_center.call_deferred()
+func _show(on: bool) -> void:
+	_menu.visible = not on
+	_settings.visible = on
+	title = "Settings" if on else "System"
+	custom_minimum_size.x = 540 if on else 320
+	_settle = 3
 
 
 func _save() -> void:
@@ -44,7 +42,6 @@ func _save() -> void:
 
 
 func open() -> void:
-	_placed = false
 	_saved.text = ""
 	_show(false)
 	super()

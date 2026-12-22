@@ -42,7 +42,6 @@ static var _shaders := {}
 static func fx_mat(kind: String, c: Color) -> ShaderMaterial:
 	if not _shaders.has(kind): _shaders[kind] = load("res://shaders/fx_%s.gdshader" % kind)
 	var m := ShaderMaterial.new(); m.shader = _shaders[kind]
-	if c.s > 0.04: c = Color.from_hsv(c.h, minf(1.0, c.s * 1.35 + 0.12), c.v)
 	m.set_shader_parameter("color", c)
 	return m
 
@@ -50,7 +49,8 @@ static func _anim(n: Node, m: ShaderMaterial, t: float, from := 0.0, to := 1.0) 
 	n.create_tween().tween_method(func(x: float): m.set_shader_parameter("t", x), from, to, t)
 
 static func spark_mesh(c: Color, size: float, shape := 0) -> Mesh:
-	var q := QuadMesh.new(); q.size = Vector2(size, size) * (1.9 if shape == 0 else 1.0)
+	var q := QuadMesh.new(); q.size = Vector2(size, size) * {0: 1.5, 1: 2.2, 3: 3.0}.get(shape, 1.8)
+	if shape == 1: q.material = fx_mat("smoke", c); return q
 	var m := fx_mat("spark", c); m.set_shader_parameter("shape", shape); q.material = m
 	return q
 
@@ -62,13 +62,13 @@ static func particles(at: Vector3, c: Color, n := 24, speed := 5.0, size := 0.22
 	pm.gravity = Vector3(0, grav, 0)
 	pm.damping_min = 1.0; pm.damping_max = 3.0
 	pm.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_SPHERE; pm.emission_sphere_radius = box
-	pm.scale_min = 0.5; pm.scale_max = 1.2
+	pm.scale_min = 0.35; pm.scale_max = 1.25; pm.turbulence_enabled = mesh == null and n > 20; pm.turbulence_noise_strength = 1.2; pm.turbulence_noise_scale = 2.0
 	var cv := Curve.new(); cv.add_point(Vector2(0, 1)); cv.add_point(Vector2(1, 0))
 	var ct := CurveTexture.new(); ct.curve = cv
 	pm.scale_curve = ct
 	p.process_material = pm
 	if mesh == null:
-		mesh = spark_mesh(c, size)
+		mesh = spark_mesh(c, maxf(0.05, size * 0.62))
 	else: pm.angular_velocity_min = -400; pm.angular_velocity_max = 400; pm.angle_max = 360.0
 	p.draw_pass_1 = mesh
 	p.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -165,10 +165,6 @@ static func coin() -> Mesh:
 	c.material = m
 	return c
 
-static func _star_solid(c: Color) -> Mesh:
-	var m := star_mesh(0.34); m.surface_set_material(0, _flat_mat(c.lerp(Color.WHITE, 0.2)))
-	return m
-
 static func petal_mesh() -> Mesh:
 	var st := SurfaceTool.new(); st.begin(Mesh.PRIMITIVE_TRIANGLES)   # a real petal with a notch, slightly cupped
 	var pts := [Vector2(0, -0.085), Vector2(0.045, -0.03), Vector2(0.055, 0.025), Vector2(0.03, 0.07), Vector2(0, 0.045), Vector2(-0.03, 0.07), Vector2(-0.055, 0.025), Vector2(-0.045, -0.03)]
@@ -192,9 +188,9 @@ static func ability(who, t, a: Dictionary, rad: float) -> void:
 			_later(0.16, func(): if is_instance_valid(who): slash(who, who.facing, c, 3.0, {"attack_1": 0.55, "attack_2": -0.5}.get(a["anim"], 1.25)); puffs(at + Vector3(sin(who.facing), 0.1, cos(who.facing)) * 0.8, 4, 2.0))
 			if a["hits"] > 1: _later(0.3, func(): if is_instance_valid(who): slash(who, who.facing, c, 2.8, 1.0))
 		"petal":
-			_later(0.16, func(): if is_instance_valid(who): slash(who, who.facing, c, 3.2, 0.1, 240.0); slash(who, who.facing, Color.WHITE, 2.5, -0.35, 200.0))
+			_later(0.16, func(): if is_instance_valid(who): slash(who, who.facing, c, 3.2, 0.1, 240.0); slash(who, who.facing, c.lerp(Color.WHITE, 0.4), 2.5, -0.35, 200.0))
 			if rad > 0.0: for i in 5: _later(0.1 + i * 0.07, func(): slash_flat(ground + Vector3.UP * randf_range(0.4, 2.0), randf() * TAU, c, rad * randf_range(0.5, 0.9), 160.0))
-			particles(tp, c, 60, 6.0, 0.2, 1.6, -1.5, Vector3.UP, 180, petal_mesh(), 0.8 + rad * 0.4)
+			particles(tp, c, 70, 6.0, 0.08, 1.4, -1.0, Vector3.UP, 180, null, 0.8 + rad * 0.4)
 		"moon":
 			_later(0.12, func(): if is_instance_valid(who): slash(who, who.facing, c, rad, 0.06, 350.0, 0.9, 0.42); slash(who, who.facing + PI, c, rad * 0.75, -0.08, 350.0, 1.4, 0.42))
 			ring(at + Vector3.UP * 0.2, c, rad)
@@ -204,7 +200,7 @@ static func ability(who, t, a: Dictionary, rad: float) -> void:
 			beam(at + Vector3.UP * 1.2 - f * 2.0, tp + f * 9.0, c, 0.5, 0.55)
 			for i in 7: _later(0.12 + i * 0.035, func(): var dd := Vector3(randf_range(-1, 1), randf_range(-0.7, 0.7), randf_range(-1, 1)).normalized() * 3.2; beam(tp - dd, tp + dd, Color.WHITE.lerp(c, randf()), 0.07, 0.28))
 			particles(tp, c, 60, 10.0, 0.3, 0.8, -3.0)
-			particles(tp, c, 40, 4.0, 0.2, 1.6, -1.0, Vector3.UP, 180, petal_mesh(), 1.0)
+			particles(tp, c, 60, 4.0, 0.08, 1.8, 0.6, Vector3.UP, 180, null, 1.0)
 			light(tp, c, 9.0, 14.0, 0.7)
 		"burst":
 			if rad == 0.0 and t: at = t.global_position
@@ -231,7 +227,7 @@ static func ability(who, t, a: Dictionary, rad: float) -> void:
 			beam(ground + Vector3.UP * 16, ground, c, 1.1, 0.6)
 			particles(tp, c, 90, 13.0, 0.34, 0.9, -5.0); light(tp, c, 12.0, 18.0, 0.7)
 		"star":
-			for i in 2: bolt(hand + Vector3(randf_range(-0.3, 0.3), i * 0.25, 0), t, c, time * (1.0 + i * 0.15), 0.3, _star_solid(c))
+			for i in 2: bolt(hand + Vector3(randf_range(-0.3, 0.3), i * 0.25, 0), t, c, time * (1.0 + i * 0.15), 0.3)
 		"stars":
 			var r := maxf(rad, 4.0)
 			for i in 5: _later(i * 0.1, func(): beam(ground + Vector3(randf_range(-r, r) * 0.6, 14, randf_range(-r, r) * 0.6), ground + Vector3(randf_range(-r, r) * 0.6, 0, randf_range(-r, r) * 0.6), c, 0.25, 0.35); star_burst(ground + Vector3(randf_range(-r, r) * 0.5, 0.6, randf_range(-r, r) * 0.5), c, 9, 7.0, 0.24))
@@ -259,21 +255,18 @@ static func _later(s: float, f: Callable) -> void:
 
 static func impact(at: Vector3, c: Color, big := false) -> void:
 	var cam := _root().get_viewport().get_camera_3d()
-	if cam: at = at.move_toward(cam.global_position, 0.7)   # in front of the body it hits
-	var sp := MeshInstance3D.new(); sp.mesh = spark_mesh(c, 3.4 if big else 1.7, 0)
+	if cam: at = at.move_toward(cam.global_position, 0.6)   # in front of the body it hits
+	var sp := MeshInstance3D.new(); sp.mesh = spark_mesh(c, 1.5 if big else 0.8, 3)
 	sp.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	_add(sp, at, 0.16); sp.scale = Vector3.ONE * 0.35
-	var tw := sp.create_tween(); tw.tween_property(sp, "scale", Vector3.ONE, 0.06); tw.tween_property(sp, "scale", Vector3.ONE * 0.2, 0.09)
-	for i in (7 if big else 4):   # speed lines flying outward
-		var d := Vector3(randf_range(-1, 1), randf_range(-0.4, 1), randf_range(-1, 1)).normalized()
-		beam(at + d * 0.5, at + d * (3.4 if big else 1.8), c, 0.045, 0.16)
-	particles(at, c, 16 if big else 7, 9.0 if big else 6.0, 0.26, 0.4, -9.0)
-	if big: puffs(at + Vector3.DOWN * 0.8, 9, 4.5)
-	light(at, c, 5.0 if big else 2.0, 6.0, 0.2)
+	_add(sp, at, 0.2); sp.scale = Vector3.ONE * 0.5
+	var tw := sp.create_tween(); tw.tween_property(sp, "scale", Vector3.ONE, 0.05); tw.tween_property(sp, "scale", Vector3.ONE * 0.05, 0.14)
+	particles(at, Color("ffd9a0").lerp(c, 0.5), 26 if big else 12, 9.0 if big else 6.0, 0.07, 0.45, -14.0)
+	if big: puffs(at + Vector3.DOWN * 0.8, 6, 2.5)
+	light(at, c, 3.0 if big else 1.2, 6.0, 0.18)
 
-## Cartoon dust.
-static func puffs(at: Vector3, n := 6, speed := 3.0, c := Color("fff6e4")) -> void:
-	particles(at, c, n, speed, 0.62, 0.55, 0.6, Vector3.UP, 85, spark_mesh(c, 0.62, 1), 0.3)
+## Dust.
+static func puffs(at: Vector3, n := 6, speed := 3.0, c := Color(0.42, 0.38, 0.33, 0.30)) -> void:
+	particles(at, c, n, speed * 0.55, 0.62, 1.1, 0.5, Vector3.UP, 80, spark_mesh(Color(c.r, c.g, c.b, minf(c.a, 0.32)), 0.8, 1), 0.35)
 
 static func charge(who: Node3D, c: Color, t: float) -> void:
 	var p := particles(who.global_position + Vector3.UP * 0.1, c, int(20 * t) + 12, 2.2, 0.16, 0.8, 2.0, Vector3.UP, 15, null, 0.9, t)
@@ -287,18 +280,17 @@ static func high(who: Node3D, c: Color) -> void:
 	light(who.global_position + Vector3.UP * 1.6, c, 6.0, 8.0, 0.8)
 
 static func poof(at: Vector3, c: Color) -> void:
-	puffs(at, 12, 4.0, c.lerp(Color.WHITE, 0.55))
-	star_burst(at, c, 6, 4.0, 0.14)
+	puffs(at, 8, 2.6); particles(at, c.lerp(Color("cfe4ff"), 0.5), 22, 2.4, 0.07, 0.9, 1.2)
 
 static func job_burst(who: Node3D, c: Color) -> void:
 	var at := who.global_position
-	beam(at + Vector3.UP * 30, at, Color("ffe9b0"), 1.6, 2.4)
-	for i in 5: _later(i * 0.22, func(): ring(at + Vector3.UP * (0.1 + i * 0.5), c.lerp(Color.WHITE, i * 0.15), 4.0 + i, 0.9))
-	particles(at + Vector3.UP * 3, c, 160, 5.0, 0.2, 3.0, -1.2, Vector3.UP, 180, petal_mesh(), 3.0)
-	particles(at, Color("ffe9b0"), 90, 9.0, 0.3, 1.6, 2.0, Vector3.UP, 30, null, 1.0)
-	light(at + Vector3.UP * 2, Color("ffe9b0"), 14.0, 22.0, 2.6)
+	beam(at + Vector3.UP * 30, at, Color("ffe9b0"), 1.1, 2.4)
+	for i in 4: _later(i * 0.26, func(): ring(at + Vector3.UP * 0.05, c.lerp(Color("ffe9b0"), i * 0.25), 2.4 + i * 1.3, 1.1))
+	particles(at + Vector3.UP * 1.5, Color("ffe0a0"), 160, 3.0, 0.07, 3.2, 0.7, Vector3.UP, 180, null, 2.4)
+	particles(at, c, 70, 6.0, 0.10, 1.8, 2.0, Vector3.UP, 25, null, 0.8)
+	puffs(at, 14, 5.0); light(at + Vector3.UP * 2, Color("ffe9b0"), 9.0, 22.0, 2.6)
 
-# ---------- anime set ----------
+# ---------- shared pieces ----------
 static func star_mesh(size := 0.3) -> Mesh:
 	var st := SurfaceTool.new(); st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	for i in 10:
@@ -313,29 +305,14 @@ static func _flat_mat(c: Color) -> StandardMaterial3D:
 	return m
 
 static func star_burst(at: Vector3, c: Color, n := 14, speed := 7.0, size := 0.2) -> void:
-	var m := star_mesh(size); m.surface_set_material(0, _flat_mat(c.lerp(Color.WHITE, 0.25)))
-	particles(at, c, n, speed, size, 0.7, -3.0, Vector3.UP, 180, m, 0.3)
+	particles(at, c, n * 2, speed, size * 0.45, 0.8, -3.0, Vector3.UP, 180, null, 0.3)
 
 static func sparkle(at: Vector3, c: Color, big := false) -> void:
 	star_burst(at, c, 26 if big else 12, 6.0, 0.16)
 	particles(at, c, 40 if big else 18, 4.0, 0.2, 0.9, 1.0)
 	light(at, c, 4.0, 6.0, 0.5)
 
-## After-image: the current pose frozen as a flat coloured silhouette.
-static func ghost(model: Node3D, c: Color, life := 0.32) -> void:
-	if model == null or not is_instance_valid(model) or DisplayServer.get_name() == "headless": return
-	var skel := CharacterModel.find_type(model, "Skeleton3D") as Skeleton3D
-	if skel == null: return
-	var root := Node3D.new()
-	_add(root, model.global_position, life + 0.05)
-	var mat := StandardMaterial3D.new(); mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED; mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA; mat.albedo_color = Color(c.r, c.g, c.b, 0.5)
-	for m in skel.find_children("*", "MeshInstance3D", true, false):
-		if not m.visible or m.mesh == null or not m.skin: continue
-		var g := MeshInstance3D.new()
-		g.mesh = m.bake_mesh_from_current_skeleton_pose()
-		g.material_override = mat; g.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		root.add_child(g); g.global_transform = m.global_transform
-	root.create_tween().tween_property(mat, "albedo_color:a", 0.0, life)
+static func ghost(_model: Node3D, _c: Color, _life := 0.32) -> void: pass
 
 static func strike(at: Vector3, c: Color) -> void:
 	for i in 3: beam(at + Vector3(randf_range(-2, 2), 16, randf_range(-2, 2)), at, c, 0.10 + i * 0.05, 0.35, 0.9)
@@ -387,19 +364,19 @@ static func aura(id: String, c: Color) -> Node3D:
 	pm.direction = Vector3.UP; pm.spread = 35; pm.initial_velocity_min = 0.2; pm.initial_velocity_max = 0.7; pm.gravity = Vector3(0, 0.4, 0); pm.scale_min = 0.5
 	pm.angle_max = 360; pm.angular_velocity_min = -120; pm.angular_velocity_max = 120
 	var cv := Curve.new(); cv.add_point(Vector2(0, 0)); cv.add_point(Vector2(0.2, 1)); cv.add_point(Vector2(1, 0)); var ct := CurveTexture.new(); ct.curve = cv; pm.scale_curve = ct
-	p.amount = 16; p.lifetime = 1.8
-	var q := QuadMesh.new(); q.size = Vector2(0.2, 0.2); q.material = fx_mat("spark", c)
+	p.amount = 22; p.lifetime = 2.2
+	var q := QuadMesh.new(); q.size = Vector2(0.16, 0.16); q.material = fx_mat("spark", c)
 	var mesh: Mesh = q
 	match id:
 		"aura_petals": mesh = petal_mesh(); pm.gravity = Vector3(0.2, -0.5, 0.1); pm.emission_ring_height = 2.4
 		"aura_snow": pm.gravity = Vector3(0, -0.6, 0); p.amount = 22
 		"aura_coins": mesh = coin(); p.amount = 9; pm.scale_max = 0.8
-		"aura_stars": mesh = star_mesh(0.09); mesh.surface_set_material(0, _flat_mat(c)); p.amount = 14
+		"aura_stars": q.material.set_shader_parameter("shape", 3); q.size = Vector2(0.3, 0.3); p.amount = 14
 		"aura_notes": mesh = _note_mesh(); mesh.surface_set_material(0, _flat_mat(c)); p.amount = 9; pm.angle_max = 25; pm.angular_velocity_max = 30; pm.angular_velocity_min = -30
 		"aura_embers": pm.gravity = Vector3(0, 1.4, 0); p.amount = 26; q.size = Vector2(0.09, 0.09)
 		"aura_lightning": p.amount = 10; p.lifetime = 0.5; q.size = Vector2(0.05, 0.6); pm.gravity = Vector3.ZERO
 		"aura_power": pm.gravity = Vector3(0, 4.5, 0); p.amount = 34; p.lifetime = 0.9; q.size = Vector2(0.2, 0.55)
-		"aura_shadow", "aura_ink": pm.gravity = Vector3(0, 0.9, 0); p.amount = 24; q.size = Vector2(0.42, 0.42); var sm := fx_mat("spark", c); sm.set_shader_parameter("shape", 1); q.material = sm
+		"aura_shadow", "aura_ink": pm.gravity = Vector3(0, 0.9, 0); p.amount = 24; q.size = Vector2(0.42, 0.42); q.material = fx_mat("smoke", Color(c.r * 0.35, c.g * 0.3, c.b * 0.4, 0.5)); q.size = Vector2(0.9, 0.9)
 	p.draw_pass_1 = mesh
 	r.add_child(p)
 	return r

@@ -5,14 +5,15 @@ from mathutils import Vector, Matrix, Euler, noise as mnoise
 from mathutils.bvhtree import BVHTree
 ROOT=os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)),'..','..'))
 DST=os.path.join(ROOT,'assets/models/world'); OUT=os.path.join(ROOT,'tools/world/out')
-MARBLE,PLASTER,TERRA,WOOD,METAL,ROCK,PAVE,SOIL,GRASS,SNOW,ICE,CLOTH,WOODH,PLAIN=range(14)
+MARBLE,PLASTER,TERRA,WOOD,METAL,ROCK,PAVE,SOIL,GRASS,SNOW,ICE,CLOTH,WOODH,PLAIN,ASHLAR,CASTLE,THATCH,MOSS,SLAB,TILE,BARK,COBBLE=range(22)   # must match world_solid.gdshader
 def hx(s):
     s=s.lstrip('#'); c=[int(s[i:i+2],16)/255 for i in (0,2,4)]
     return tuple(x/12.92 if x<=.04045 else ((x+.055)/1.055)**2.4 for x in c)
-P=dict(marble=hx('f0e6d4'),marble2=hx('dccdb4'),marble3=hx('c9b698'),white=hx('f7f1e4'),cream=hx('f3e6cc'),ochre=hx('e8c58d'),pink=hx('e6b79c'),pale=hx('d5e0dd'),
- terra=hx('c76a42'),terra2=hx('b2573a'),terra3=hx('d98a58'),wood=hx('8a6242'),wood2=hx('5d412c'),wood3=hx('b08a5e'),teal=hx('2c7f86'),blue=hx('335a96'),olive=hx('72803f'),
- oxblood=hx('8f3d34'),bronze=hx('b07c42'),bronze2=hx('7d5630'),gold=hx('eab54c'),red=hx('b8443a'),saffron=hx('e0a03a'),linen=hx('eadcc0'),violet=hx('6a4a8a'),
- dark=hx('2b2430'),rock=hx('b9a68c'),rockn=hx('8b8f9c'),snow=hx('eef3fa'),ice=hx('9fd4ea'),leaf=hx('7f9450'),iron=hx('4a4a52'),water=hx('2c8f98'),rope=hx('c2a470'),glow=hx('ffc36b'))
+# grounded palette: the scanned layers are normalised, so these are the real colours of things
+P=dict(marble=hx('cdc4b1'),marble2=hx('bfb5a1'),marble3=hx('a59b89'),white=hx('d6cfbf'),cream=hx('d8cbb0'),ochre=hx('c6a679'),pink=hx('c2a088'),pale=hx('b5b3a8'),
+ terra=hx('a2583a'),terra2=hx('84442e'),terra3=hx('b67751'),wood=hx('6a4c35'),wood2=hx('402e21'),wood3=hx('8b6e4d'),teal=hx('3b4f56'),blue=hx('2e4056'),olive=hx('565934'),
+ oxblood=hx('63211d'),bronze=hx('8a6638'),bronze2=hx('4d3a24'),gold=hx('b48a45'),red=hx('78291f'),saffron=hx('ad7a30'),linen=hx('cabd9f'),violet=hx('453748'),
+ dark=hx('1b1816'),rock=hx('9b9082'),rockn=hx('74777c'),snow=hx('e8ecf1'),ice=hx('8fb4c0'),leaf=hx('5d6634'),iron=hx('2b2a2b'),water=hx('2c5a60'),rope=hx('9b845f'),glow=hx('ffb15a'),slate=hx('48525a'),blackm=hx('1a191c'),bone=hx('d9d0ba'))
 def J(c,rng,j=.06):
     k=1+rng.uniform(-j,j); return tuple(max(0,v*k*(1+rng.uniform(-j,j)*.3)) for v in c)
 def RZ(a): return Matrix.Rotation(a,4,'Z')
@@ -33,7 +34,7 @@ class B:
         flip=np.linalg.det(m[:3,:3])<0
         s.V.append(V); s.N.append(N); k=len(V)
         c=np.asarray(col,float); c=np.tile(c,(k,1)) if c.ndim==1 else c; s.C.append(c[:,:3])
-        if uv is None: uv=np.tile([(kind+.5)/16.0,par],(k,1)) if np.isscalar(par) else np.stack([np.full(k,(kind+.5)/16.0),par],1)
+        if uv is None: uv=np.tile([(kind+.5)/32.0,par],(k,1)) if np.isscalar(par) else np.stack([np.full(k,(kind+.5)/32.0),par],1)
         s.U.append(np.asarray(uv,float))
         for f in F: s.F.append(tuple(i+s.n for i in (f[::-1] if flip else f))); s.M.append(si)
         s.n+=k
@@ -137,11 +138,11 @@ class B:
                 for v in f: OV.append(A[v]); ON.append(Nn[v]); OC.append(c); OP.append(par[v] if not np.isscalar(par) else par)
             s.raw(OV,ON,OF,np.array(OC),kind,np.array(OP),slot); return
         s.add(V,F,col,kind,70,par,slot,cc)
-    def card(s,c,right,up,uv=(0,0,1,1),slot='Leaf_olive',col=(1,1,1),nrm=None,sway=1.0,bend=None):
-        """leaf quad; colour alpha comes from AO, sway in second uv set is not needed: stored in colour later"""
-        c=Vector(c);right=Vector(right);up=Vector(up); V=[c-right-up,c+right-up,c+right+up,c-right+up]; n=right.cross(up)
-        N=[(Vector(nrm(v)) if nrm else n) for v in V]; u0,v0,u1,v1=uv
-        s.raw([tuple(v) for v in V],[tuple(x) for x in N],[(0,1,2,3)],col,slot=slot,uv=[(u0,v0),(u1,v0),(u1,v1),(u0,v1)])
+    def card(s,c,right,up,uv=None,slot='Leaf_ivy',col=(1,1,1),nrm=None,sway=1.0,bend=None):
+        """leaf quad from a 2x2 picture atlas. vertex colour = height tone, random, stiffness; alpha comes from the occlusion pass"""
+        c=Vector(c);right=Vector(right);up=Vector(up); V=[c-right-up,c+right-up,c+right+up,c-right+up]; n=right.cross(up); q=s.r.randrange(4); uv=uv or ((q%2)/2+.002,(q//2)/2+.002,(q%2)/2+.498,(q//2)/2+.498)
+        N=[(Vector(nrm(v)) if nrm else n) for v in V]; u0,v0,u1,v1=uv; t=min(1,sum(col)/3)
+        s.raw([tuple(v) for v in V],[tuple(x) for x in N],[(0,1,2,3)],(t,s.r.random(),.35),slot=slot,uv=[(u0,v0),(u1,v0),(u1,v1),(u0,v1)])
     def text(s,txt,size,M,col,kind=PLAIN,depth=.02,align='CENTER',par=0.0,slot='Solid'):
         cu=bpy.data.curves.new('t','FONT'); cu.body=txt; cu.size=size; cu.extrude=depth; cu.align_x=align; cu.align_y='CENTER'; cu.resolution_u=2; cu.space_line=.92
         o=bpy.data.objects.new('t',cu); me=o.to_mesh(); V=[tuple(v.co) for v in me.vertices]; F=[tuple(p.vertices) for p in me.polygons]
@@ -180,20 +181,11 @@ def mat(n):
     m=bpy.data.materials.new(n); m.use_nodes=True; nt=m.node_tree; bs=nt.nodes['Principled BSDF']; bs.inputs['Roughness'].default_value=.8
     a=nt.nodes.new('ShaderNodeVertexColor'); a.layer_name='Col'; nt.links.new(a.outputs['Color'],bs.inputs['Base Color'])
     if n=='Glow': nt.links.new(a.outputs['Color'],bs.inputs['Emission Color']); bs.inputs['Emission Strength'].default_value=2
-    if n.startswith('Leaf_'):
-        t=nt.nodes.new('ShaderNodeTexImage'); t.image=bpy.data.images.load(f"{OUT}/{n.lower()}.png",check_existing=True); nt.links.new(t.outputs['Color'],bs.inputs['Base Color']); nt.links.new(t.outputs['Alpha'],bs.inputs['Alpha'])
-        m['tex']=1
     return m
 KITS={}; COL={}
 def kit(fn): KITS[fn.__name__]=fn; return fn
 def reset(): bpy.ops.wm.read_factory_settings(use_empty=True)
 def export(name,objs):
-    # leaf images are bound in Godot, never embedded
-    for m in bpy.data.materials:
-        if m.get('tex'):
-            nt=m.node_tree
-            for l in [l for l in nt.links if l.from_node.type=='TEX_IMAGE']: nt.links.remove(l)
-            v=[x for x in nt.nodes if x.type=='VERTEX_COLOR'][0]; nt.links.new(v.outputs['Color'],nt.nodes['Principled BSDF'].inputs['Base Color'])
     for o in bpy.data.objects: o.select_set(o in objs)
     bpy.ops.export_scene.gltf(filepath=f'{DST}/{name}.glb',export_format='GLB',use_selection=True,export_apply=False,export_animations=False,export_yup=True,export_normals=True,export_texcoords=True,export_colors=True,export_materials='EXPORT',export_skins=False,export_morph=False)
 def tris(o): return sum(len(p.vertices)-2 for p in o.data.polygons)

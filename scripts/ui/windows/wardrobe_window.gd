@@ -1,9 +1,9 @@
 class_name WardrobeWindow
 extends GameWindow
-## Wardrobe (O) and Madame Chroma's boutique in one: pick a tab, click a card to try it on, wear or buy it.
+## Wardrobe (O) and Madame Chroma's boutique in one: pick a rack, click a thing to try it on, wear or buy it.
 ## Try-ons stack up until they are cleared, so a whole look can be put together before paying for it.
 
-const KINDS := [["outfit", "Outfits"], ["pieces", "Pieces"], ["hair", "Hair"], ["haircolor", "Colour"], ["eyes", "Eyes"], ["head", "Head"], ["back", "Back"], ["aura", "Aura"], ["weapon", "Weapon"], ["dye", "Dyes"], ["pet", "Pets"], ["mount", "Mounts"], ["title", "Titles"]]
+const KINDS := [["outfit", "Outfits"], ["pieces", "Armour looks"], ["hair", "Hairstyles"], ["haircolor", "Hair colour"], ["eyes", "Eye colour"], ["head", "Headwear"], ["back", "Back"], ["aura", "Auras"], ["weapon", "Weapon looks"], ["dye", "Dyes"], ["pet", "Companions"], ["mount", "Mounts"], ["title", "Titles"]]
 const FACE_KINDS := ["hair", "haircolor", "eyes", "head"]
 
 var shop := false
@@ -11,96 +11,77 @@ var _kind := "outfit"
 var _sel := ""
 var _try := {} ## kind -> id
 var _try_parts := {} ## slot -> model
-var _tabs: VBoxContainer
-var _grid: HFlowContainer
+var _racks: VBoxContainer
+var _grid: GridContainer
 var _scroll: ScrollContainer
-var _plate: BurstPlate
-var _tag: BurstPlate.Tag
+var _doll: ModelView
+var _purse: HBoxContainer
 var _gold: Label
 var _dust: Label
 var _name: Label
 var _desc: Label
 var _act: Button
 var _clear: Button
-var _hide: CheckSlab
+var _hide: Check
 var _fountain: Button
 var _count: Label
+var _rack_head: Ui.Head
 var _view_sig := ""
 var _was_face := false
 
 
 func _init() -> void:
-	super("wardrobe", "Wardrobe", Vector2(1500, 820))
+	super("wardrobe", "Wardrobe", Vector2(1040, 0), Vector2(0.45, 0.34))
 
 
 func build() -> void:
-	var p := UIStyle.hbox(8)
-	p.add_child(Icons.rect("gold", 28))
-	_gold = UIStyle.label("0", UIStyle.S_LEAD, UIStyle.GOLD, 800)
-	p.add_child(_gold)
-	var gap := Control.new()
-	gap.custom_minimum_size.x = 10
-	p.add_child(gap)
-	p.add_child(Icons.rect("stardust", 28))
-	_dust = UIStyle.label("0", UIStyle.S_LEAD, UIStyle.STARDUST, 800)
-	p.add_child(_dust)
-	head_right.add_child(p)
-	var row := UIStyle.hbox(18)
-	row.size_flags_vertical = SIZE_EXPAND_FILL
+	_gold = Ui.label("0", 19, Ui.COIN, 400, true)
+	_dust = Ui.label("0", 19, Ui.DUST, 400, true)
+	for c: Control in [_dust, Icons.rect("stardust", 20), Ui.gap(4), _gold, Icons.rect("gold", 22), Ui.gap(4)]:
+		head_right.add_child(c)
+	var row := Ui.hbox(14)
 	body.add_child(row)
-	_tabs = UIStyle.vbox(5)
-	_tabs.custom_minimum_size.x = 204
-	row.add_child(_tabs)
-	var mid := UIStyle.vbox(10)
+	_racks = Ui.vbox(2)
+	_racks.custom_minimum_size.x = 190
+	row.add_child(_racks)
+	var mid := Ui.vbox(8)
 	mid.size_flags_horizontal = SIZE_EXPAND_FILL
 	row.add_child(mid)
-	var well := UIStyle.panel("well")
-	well.size_flags_vertical = SIZE_EXPAND_FILL
-	mid.add_child(well)
-	_grid = HFlowContainer.new()
-	_grid.add_theme_constant_override("h_separation", 9)
-	_grid.add_theme_constant_override("v_separation", 9)
-	_scroll = UIStyle.scroll(_grid)
-	_scroll.custom_minimum_size = Vector2(752, 540)
-	well.add_child(_scroll)
-	var foot := UIStyle.hbox(12)
+	_rack_head = Ui.section("Outfits")
+	mid.add_child(_rack_head)
+	_grid = GridContainer.new()
+	_grid.columns = 6
+	_grid.add_theme_constant_override("h_separation", 7)
+	_grid.add_theme_constant_override("v_separation", 7)
+	_scroll = Ui.scroll(_grid)
+	_scroll.custom_minimum_size = Vector2(462, 452)
+	mid.add_child(_scroll)
+	var foot := Ui.hbox(10)
 	mid.add_child(foot)
-	_hide = CheckSlab.new("Hide headgear", func(on: bool) -> void: Game.cos_hide_head(on))
+	_hide = Check.new("Hide headgear", func(on: bool) -> void: Game.cos_hide_head(on))
 	foot.add_child(_hide)
-	_fountain = UIStyle.button("Fortune Fountain", func() -> void: close(); Game.open_boutique.emit("fountain"))
+	_fountain = Ui.button("Fortune Fountain", func() -> void: close(); Game.open_boutique.emit("fountain"))
 	foot.add_child(_fountain)
-	foot.add_child(UIStyle.spacer())
-	_count = UIStyle.label("", UIStyle.S_BODY, UIStyle.MUTED, 700)
+	foot.add_child(Ui.spacer())
+	_count = Ui.label("", Ui.S_SMALL, Ui.MUTED)
 	foot.add_child(_count)
-	var right := UIStyle.vbox(8)
-	right.custom_minimum_size.x = 430
+	var right := Ui.vbox(8)
 	row.add_child(right)
-	var holder := Control.new()
-	holder.custom_minimum_size = Vector2(430, 510)
-	holder.size_flags_vertical = SIZE_EXPAND_FILL
-	holder.mouse_filter = MOUSE_FILTER_IGNORE
-	right.add_child(holder)
-	_plate = BurstPlate.new(Vector2(420, 500), 38)
-	_plate.set_anchors_preset(PRESET_FULL_RECT)
-	holder.add_child(_plate)
-	_tag = BurstPlate.Tag.new()
-	_tag.set_anchors_and_offsets_preset(PRESET_BOTTOM_WIDE)
-	_tag.offset_top = -46
-	holder.add_child(_tag)
-	_name = UIStyle.ellipsis(UIStyle.label("", 28, UIStyle.PAPER, 800, true))
+	var well := Ui.panel("well", 2, 2)
+	_doll = ModelView.new(Vector2(296, 400))
+	well.add_child(_doll)
+	right.add_child(well)
+	_name = Ui.wrap(Ui.label("", 18, Ui.IVORY, 500), 290)
 	right.add_child(_name)
-	_desc = UIStyle.wrap(UIStyle.label("", UIStyle.S_SMALL, UIStyle.MUTED, 500), 420)
-	_desc.custom_minimum_size.y = 50
+	_desc = Ui.wrap(Ui.label("", Ui.S_SMALL, Ui.MUTED), 290)
+	_desc.custom_minimum_size.y = 42
 	right.add_child(_desc)
-	var b := UIStyle.hbox(8)
+	var b := Ui.hbox(8)
 	right.add_child(b)
-	_act = UIStyle.button("Wear", _action)
-	_act.custom_minimum_size.y = 56
+	_act = Ui.button("Wear", _action, 0, 38)
 	_act.size_flags_horizontal = SIZE_EXPAND_FILL
-	_act.add_theme_font_size_override("font_size", 21)
 	b.add_child(_act)
-	_clear = UIStyle.button("Reset", _reset_try)
-	_clear.custom_minimum_size.y = 56
+	_clear = Ui.button("Reset", _reset_try, 78, 38)
 	b.add_child(_clear)
 
 
@@ -112,8 +93,7 @@ func set_shop(on: bool) -> void:
 	_view_sig = ""
 	if shop and _kind in ["pieces", "weapon", "title"]:
 		_kind = "outfit"
-	if _title:
-		_title.text = "Chroma's Boutique" if on else "Wardrobe"
+	title = "Chroma's Boutique" if on else "Wardrobe"
 
 
 func _reset_try() -> void:
@@ -126,26 +106,23 @@ func _reset_try() -> void:
 func _entries(kind: String) -> Array:
 	var out := []
 	if kind == "pieces":
-		for id: String in Game.char.cos.owned:
-			if id.begins_with("look_"):
-				var m := id.trim_prefix("look_")
+		for i: String in Game.char.cos.owned:
+			if i.begins_with("look_"):
+				var m := i.trim_prefix("look_")
 				if DB.ITEMS.has(m):
-					out.append({"id": id, "name": DB.ITEMS[m].name, "icon": DB.ITEMS[m].icon, "rarity": 0, "kind": "pieces", "desc": "Change how one piece looks. Your stats stay as they are.", "slot": DB.ITEMS[m].slot, "model": m, "currency": "none"})
+					out.append({"id": i, "name": DB.ITEMS[m].name, "icon": DB.ITEMS[m].icon, "rarity": 0, "kind": "pieces", "desc": "Change how one piece looks. Your stats stay as they are.", "slot": DB.ITEMS[m].slot, "model": m, "currency": "none"})
 		out.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return DB.SLOTS.find(a.slot) * 100 + hash(a.model) % 100 < DB.SLOTS.find(b.slot) * 100 + hash(b.model) % 100)
 		return out
-	for id in DB.COSMETICS:
-		var c: Dictionary = DB.COSMETICS[id]
-		if c.kind != kind or shop and c.currency == "none":
-			continue
-		if kind == "weapon" and not Game.char.cls in c.classes:
+	for i in DB.COSMETICS:
+		var c: Dictionary = DB.COSMETICS[i]
+		if c.kind != kind or shop and c.currency == "none" or kind == "weapon" and not Game.char.cls in c.classes:
 			continue
 		out.append(c)
-	var own := func(c: Dictionary) -> int: return 1 if Game.cos_owned(c.id) else 0
 	out.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
-		var x: int = own.call(a)
-		var y: int = own.call(b)
+		var x: bool = Game.cos_owned(a.id)
+		var y: bool = Game.cos_owned(b.id)
 		if x != y:
-			return x < y if shop else x > y
+			return y if shop else x
 		return int(a.rarity) < int(b.rarity) if a.rarity != b.rarity else String(a.id) < String(b.id))
 	return out
 
@@ -155,8 +132,7 @@ static func in_stock(e: Dictionary) -> bool:
 	var m := String(e.get("model", ""))
 	match String(e.get("kind", "")):
 		"outfit", "pieces":
-			var id := m if e.kind == "pieces" else m + "_body"
-			return ResourceLoader.exists("res://assets/models/gear/%s.glb" % id)
+			return ResourceLoader.exists("res://assets/models/gear/%s.glb" % (m if e.kind == "pieces" else m + "_body"))
 		"head", "back":
 			return m == "" or ResourceLoader.exists("res://assets/models/cosmetics/%s.glb" % m)
 		"weapon":
@@ -172,13 +148,13 @@ func _worn(e: Dictionary) -> bool:
 	return Game.char.cos.worn.get(e.kind, "") == e.id
 
 
-func _entry(id: String) -> Dictionary:
-	if id == "":
+func _entry(i: String) -> Dictionary:
+	if i == "":
 		return {}
-	if DB.COSMETICS.has(id):
-		return DB.COSMETICS[id]
+	if DB.COSMETICS.has(i):
+		return DB.COSMETICS[i]
 	for e in _entries("pieces"):
-		if e.id == id:
+		if e.id == i:
 			return e
 	return {}
 
@@ -193,53 +169,58 @@ func _set_kind(k: String) -> void:
 func refresh() -> void:
 	if Game.char.is_empty() or not Game.char.has("cos"):
 		return
-	_gold.text = UIStyle.num(Game.char.gold)
-	_dust.text = UIStyle.num(Game.char.stardust)
-	_hide.set_on(bool(Game.char.cos.hide_head))
+	_gold.text = Ui.num(Game.char.gold)
+	_dust.text = Ui.num(Game.char.stardust)
+	_hide.put(bool(Game.char.cos.hide_head))
 	_hide.visible = not shop
 	_fountain.visible = shop
-	UIStyle.clear(_tabs)
+	Ui.clear(_racks)
 	for k: Array in KINDS:
 		if shop and k[0] in ["pieces", "weapon", "title"]:
 			continue
 		var es := _entries(k[0])
-		var n := es.filter(func(e: Dictionary) -> bool: return Game.cos_owned(e.id)).size()
-		_tabs.add_child(TabSlab.new("tab_" + String(k[0]), k[1], n, es.size(), k[0] == _kind, _set_kind.bind(k[0])))
+		var r := RowPick.new(k[0] == _kind, _set_kind.bind(k[0]), Vector2(10, 4))
+		r.row.add_child(Ui.ellipsis(Ui.label(k[1], Ui.S_BODY, Ui.GOLD if k[0] == _kind else Ui.IVORY, 500 if k[0] == _kind else 400)))
+		r.row.add_child(Ui.label("%d/%d" % [es.filter(func(e: Dictionary) -> bool: return Game.cos_owned(e.id)).size(), es.size()], Ui.S_TINY, Ui.MUTED))
+		_racks.add_child(r)
+		if k[0] == _kind:
+			_rack_head.put(k[1])
 	var keep := _scroll.scroll_vertical
-	UIStyle.clear(_grid)
+	Ui.clear(_grid)
 	var list := _entries(_kind)
 	for e: Dictionary in list:
-		_grid.add_child(CosCard.new(e.id, e, Game.cos_owned(e.id), _worn(e), e.id == _sel, _select, _double))
+		_grid.add_child(LookCard.new(e, Game.cos_owned(e.id), _worn(e), e.id == _sel, _select, _double))
 	if list.is_empty():
-		_grid.add_child(UIStyle.wrap(UIStyle.label("Every armour piece you find teaches you its look. None yet." if _kind == "pieces" else "Nothing here for this class.", UIStyle.S_BODY, UIStyle.MUTED), 640))
+		_grid.add_child(Ui.wrap(Ui.label("Every armour piece you find teaches you its look. None yet." if _kind == "pieces" else "Nothing here for this class.", Ui.S_BODY, Ui.MUTED), 420))
+	_grid.columns = 6 if not list.is_empty() else 1
 	_scroll.set_deferred("scroll_vertical", keep)
 	var total := 0
-	for id in DB.COSMETICS:
-		if Game.cos_owned(id):
+	for i in DB.COSMETICS:
+		if Game.cos_owned(i):
 			total += 1
-	_count.text = "Collection  %d / %d" % [total, DB.COSMETICS.size()]
+	_count.text = "Collection %d / %d" % [total, DB.COSMETICS.size()]
 	_detail()
 	_preview()
 
 
-func _select(id: String) -> void:
-	var e := _entry(id)
-	_sel = id
+func _select(i: String) -> void:
+	var e := _entry(i)
+	_sel = i
 	if not in_stock(e):
 		_try.erase(e.kind)
 	elif e.kind == "pieces":
 		_try_parts[e.slot] = e.model
 		_try.outfit = "" # a whole outfit would cover the piece
 	else:
-		_try[e.kind] = id
+		_try[e.kind] = i
 		if e.kind == "outfit":
 			_try_parts.clear()
 	refresh()
 
 
-func _double(id: String) -> void:
-	_select(id)
-	if Game.cos_owned(id):
+func _double(i: String) -> void:
+	_select(i)
+	if Game.cos_owned(i):
 		_action()
 
 
@@ -248,22 +229,17 @@ func _detail() -> void:
 	_clear.disabled = _try.is_empty() and _try_parts.is_empty()
 	if e.is_empty():
 		_name.text = "Pick something to try on"
-		_name.add_theme_color_override("font_color", UIStyle.MUTED)
-		_desc.text = "Trying on is free. Drag the figure to turn it, wheel to zoom."
+		_name.add_theme_color_override("font_color", Ui.MUTED)
+		_desc.text = "Trying on is free."
 		_act.text = "Buy" if shop else "Wear"
 		_act.disabled = true
 		return
 	_name.text = e.name
-	_name.add_theme_color_override("font_color", CosCard.rarity(int(e.rarity)).lightened(0.15))
+	_name.add_theme_color_override("font_color", Ui.RARITY[clampi(int(e.rarity), 0, 3)])
 	var own: bool = Game.cos_owned(e.id)
-	var bits := []
-	if e.kind != "pieces":
-		bits.append(DB.RARITY_NAMES[int(e.rarity)])
-	if not own and e.currency == "none":
-		bits.append(String(e.source))
-	_desc.text = String(e.desc) + ("\n" if String(e.desc) != "" and not bits.is_empty() else "") + ". ".join(PackedStringArray(bits))
+	_desc.text = String(e.desc) + (("\n" if String(e.desc) != "" else "") + String(e.source) if not own and e.currency == "none" else "")
 	if not in_stock(e) and not _worn(e):
-		_act.text = "Still being sewn" if e.kind in ["outfit", "pieces"] else "Not in stock yet"
+		_act.text = "Not in stock yet"
 		_act.disabled = true
 	elif own:
 		_act.text = "Take off" if _worn(e) else "Wear"
@@ -272,9 +248,8 @@ func _detail() -> void:
 		_act.text = "Not found yet"
 		_act.disabled = true
 	else:
-		var can: bool = int(Game.char[e.currency]) >= int(e.price)
-		_act.text = "Buy for %s %s" % [UIStyle.num(e.price), "gold" if e.currency == "gold" else "Stardust"]
-		_act.disabled = not can
+		_act.text = "Buy for %s %s" % [Ui.num(e.price), "gold" if e.currency == "gold" else "Stardust"]
+		_act.disabled = int(Game.char[e.currency]) < int(e.price)
 
 
 func _action() -> void:
@@ -289,137 +264,93 @@ func _action() -> void:
 			if e.kind == "pieces" and Game.char.cos.worn.has("outfit"):
 				Game.cos_remove("outfit")
 			Game.cos_wear(e.id)
-			_plate.view.face("happy")
-			_plate.color = CosCard.rarity(int(e.rarity))
 	elif Game.cos_buy(e.id):
 		Game.cos_wear(e.id)
-		_plate.view.face("happy")
-		_plate.color = CosCard.rarity(int(e.rarity))
 	refresh()
 
 
 func _preview() -> void:
-	var over := _try.duplicate()
-	var a: Dictionary = Game.cos_try(over)
+	var a: Dictionary = Game.cos_try(_try.duplicate())
 	if _kind in ["hair", "haircolor", "eyes"]: # nothing may cover what is being chosen
-		var hd: Dictionary = a.equipment.get("head", {})
-		if not bool(hd.get("keep_hair", true)) or _kind == "eyes":
-			a.equipment.erase("head")
+		a.equipment.erase("head")
 	for s in _try_parts:
 		a.equipment[s] = DB.ITEMS[_try_parts[s]].duplicate()
-	var sig := str(a.look, a.equipment.keys(), a.equipment.values().map(func(i: Dictionary) -> String: return str(i.get("model", ""), i.get("dye", ""))), a.cosmetics, _kind, _try.get("pet", ""), _try.get("mount", ""), Game.char.cos.worn.get("pet", ""), Game.char.cos.worn.get("mount", ""))
+	var sig := str(a.look, a.equipment.values().map(func(i: Dictionary) -> String: return str(i.get("model", ""), i.get("dye", ""))), a.cosmetics, _kind, _try.get("pet", ""), _try.get("mount", ""), Game.char.cos.worn.get("pet", ""), Game.char.cos.worn.get("mount", ""))
 	if sig == _view_sig:
 		return
 	_view_sig = sig
-	var v := _plate.view
-	v.clear_prop()
-	var had := v.model != null
-	v.show_look(a)
-	_plate.color = _color(_entry(_sel))
-	if not had:
-		v.set_yaw(0.3, true)
-	var ti: String = _try.get("title", Game.char.cos.worn.get("title", ""))
-	_tag.put(String(DB.COSMETICS.get(ti, {}).get("name", "")) if _kind == "title" else "", UIStyle.CORAL)
+	_doll.show_look(a)
 	if _kind in ["pet", "mount"]:
-		var id: String = _try.get(_kind, Game.char.cos.worn.get(_kind, ""))
-		if id != "":
-			var m: String = DB.COSMETICS[id].model
-			v.show_prop("res://assets/models/%ss/%s.glb" % [_kind, m])
-	_plate.pose("cast_loop" if _kind == "weapon" else "idle")
+		var i: String = _try.get(_kind, Game.char.cos.worn.get(_kind, ""))
+		if i != "":
+			_doll.show_prop("res://assets/models/%ss/%s.glb" % [_kind, DB.COSMETICS[i].model])
 	if _kind in FACE_KINDS:
-		v.set_zoom(2.35)
+		_doll.set_zoom(2.6)
 	elif _was_face:
-		v.set_zoom(1.0)
+		_doll.set_zoom(1.0)
 	_was_face = _kind in FACE_KINDS
 	if _kind == "back":
-		v.set_yaw(PI + 0.5)
-	elif absf(wrapf(v._yaw, -PI, PI)) > 2.0:
-		v.set_yaw(0.3)
+		_doll.set_yaw(PI + 0.5)
+	elif absf(wrapf(_doll.yaw(), -PI, PI)) > 2.0:
+		_doll.set_yaw(0.32)
 
 
-func _color(e: Dictionary) -> Color:
-	if e.is_empty():
-		return DB.CLASSES[Game.char.cls].color
-	if e.has("color") and e.kind != "eyes":
-		var c := Color(String(e.color))
-		return Color.from_hsv(c.h, clampf(c.s, 0.25, 0.8), clampf(c.v, 0.55, 0.95))
-	return CosCard.rarity(int(e.rarity)).lerp(UIStyle.PINK, 0.35)
-
-
-## Side tab with icon, name and owned count.
-class TabSlab extends Control:
-	var _i := ""
-	var _t := ""
-	var _n := 0
-	var _m := 0
-	var _on := false
+## One look: icon in its frame, name on hover, owned and price underneath.
+class LookCard extends Control:
+	var e := {}
+	var _own := false
+	var _worn := false
+	var _sel := false
 	var _h := false
 	var _cb: Callable
+	var _cb2: Callable
 
-	func _init(icon: String, t: String, n: int, m: int, on: bool, cb: Callable) -> void:
-		_i = icon
-		_t = t
-		_n = n
-		_m = m
-		_on = on
+	func _init(d: Dictionary, own: bool, worn: bool, sel: bool, cb: Callable, cb2: Callable) -> void:
+		e = d
+		_own = own
+		_worn = worn
+		_sel = sel
 		_cb = cb
-		custom_minimum_size = Vector2(204, 46)
+		_cb2 = cb2
+		custom_minimum_size = Vector2(68, 90)
+		mouse_filter = MOUSE_FILTER_PASS
 		texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
-		mouse_entered.connect(func() -> void: _h = true; UIStyle.sfx("ui_hover"); queue_redraw())
-		mouse_exited.connect(func() -> void: _h = false; queue_redraw())
-
-	func _gui_input(e: InputEvent) -> void:
-		if e is InputEventMouseButton and e.pressed and e.button_index == MOUSE_BUTTON_LEFT:
-			accept_event()
-			UIStyle.sfx("ui_click")
-			_cb.call_deferred()
-
-	func _draw() -> void:
-		var o := 8.0 if _on else (4.0 if _h else 0.0)
-		var p := LacquerBox.slab(Rect2(o, 2, size.x - 10, size.y - 4), 10)
-		draw_polyline(LacquerBox.closed(p), UIStyle.INK, 6.0, true)
-		draw_colored_polygon(p, Color("ffd666") if _on else (Color("4d40a0") if _h else Color("2b2260")))
-		draw_colored_polygon(LacquerBox.below(p, size.y * 0.62), Color("ffbb42") if _on else (Color("3d3188") if _h else Color("221a50")))
-		draw_polyline(LacquerBox.closed(p), UIStyle.PAPER if _on else Color("7f70c4"), 2.0, true)
-		Icons.draw(self, _i, Rect2(o + 14, 7, 33, 33))
-		var f := UIStyle.font(700, true)
-		draw_string(f, Vector2(o + 55, 31), _t, HORIZONTAL_ALIGNMENT_LEFT, -1, 19, UIStyle.INK if _on else UIStyle.PAPER)
-		var g := UIStyle.font(700)
-		var s := "%d/%d" % [_n, _m]
-		var w := g.get_string_size(s, HORIZONTAL_ALIGNMENT_LEFT, -1, 13).x
-		draw_string(g, Vector2(size.x - 18 - w, 30), s, HORIZONTAL_ALIGNMENT_LEFT, -1, 13, Color(UIStyle.INK, 0.75) if _on else UIStyle.FAINT)
-
-
-class CheckSlab extends Control:
-	var _t := ""
-	var _on := false
-	var _h := false
-	var _cb: Callable
-
-	func _init(t: String, cb: Callable) -> void:
-		_t = t
-		_cb = cb
-		custom_minimum_size = Vector2(UIStyle.font(700, true).get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, 20).x + 64, 42)
-		mouse_entered.connect(func() -> void: _h = true; queue_redraw())
-		mouse_exited.connect(func() -> void: _h = false; queue_redraw())
-
-	func set_on(v: bool) -> void:
-		_on = v
-		queue_redraw()
-
-	func _gui_input(e: InputEvent) -> void:
-		if e is InputEventMouseButton and e.pressed and e.button_index == MOUSE_BUTTON_LEFT:
-			accept_event()
-			UIStyle.sfx("ui_click")
-			_on = not _on
+		mouse_entered.connect(func() -> void:
+			_h = true
 			queue_redraw()
-			_cb.call(_on)
+			UITip.show_text(self, e.name, ("Worn" if _worn else ("Owned" if _own else ("" if String(e.get("currency", "none")) != "none" else String(e.get("source", "")))))))
+		mouse_exited.connect(func() -> void: _h = false; queue_redraw(); UITip.hide_for(self))
+
+	func _gui_input(ev: InputEvent) -> void:
+		if ev is InputEventMouseButton and ev.pressed and ev.button_index == MOUSE_BUTTON_LEFT:
+			accept_event()
+			Ui.sfx("ui_click")
+			(_cb2 if ev.double_click else _cb).call_deferred(e.id)
 
 	func _draw() -> void:
-		var r := LacquerBox.slab(Rect2(2, 7, 36, 28), 8)
-		draw_polyline(LacquerBox.closed(r), UIStyle.INK, 6.0, true)
-		draw_colored_polygon(r, UIStyle.CORAL if _on else Color("201848"))
-		draw_polyline(LacquerBox.closed(r), UIStyle.BRONZE_HI if _h else UIStyle.PAPER, 2.0, true)
-		if _on:
-			draw_polyline(PackedVector2Array([Vector2(12, 21), Vector2(18, 28), Vector2(30, 13)]), UIStyle.PAPER, 4.0, true)
-		draw_string(UIStyle.font(700, true), Vector2(48, 28), _t, HORIZONTAL_ALIGNMENT_LEFT, -1, 20, UIStyle.PAPER)
+		var r := Rect2(1, 1, 66, 66)
+		var col: Color = Ui.RARITY[clampi(int(e.get("rarity", 0)), 0, 3)]
+		draw_rect(r.grow(-2), Color(0.04, 0.045, 0.05))
+		if int(e.get("rarity", 0)) > 0:
+			draw_texture_rect(Ui.tex("soft"), r.grow(8), false, Color(col, 0.5))
+		Icons.draw(self, String(e.get("icon", "")), r.grow(-1.5), Color.WHITE if _own or String(e.get("currency", "none")) != "none" else Color(0.45, 0.46, 0.5))
+		Ui.patch(self, "slot_hover" if _h else "slot_over", r)
+		if int(e.get("rarity", 0)) > 0:
+			Ui.patch(self, "slot_rim", r, Color(col, 0.85))
+		if _sel:
+			Ui.patch(self, "slot_rim", r.grow(2), Ui.GOLD)
+		var c := Vector2(34, 84)
+		if _worn:
+			Ui.text(self, c, "Worn", 13, Ui.GOLD, 500, 0)
+		elif not WardrobeWindow.in_stock(e):
+			Ui.text(self, c, "Soon", 13, Ui.FAINT, 400, 0)
+		elif _own:
+			Ui.text(self, c, "Owned", 13, Ui.GOOD, 400, 0)
+		elif String(e.get("currency", "none")) != "none":
+			var s := Ui.num(e.price)
+			var w := Ui.width(s, 15, 400, true)
+			var can := int(Game.char.get(e.currency, 0)) >= int(e.price)
+			Ui.text(self, c + Vector2(-9 - w * 0.5, 1), s, 15, (Ui.COIN if e.currency == "gold" else Ui.DUST) if can else Ui.BAD, 400, -1, true)
+			Icons.draw(self, e.currency, Rect2(c.x - 6 + w * 0.5, 71, 15, 15))
+		else:
+			Icons.draw(self, "glyph_lock", Rect2(27, 71, 14, 14), Ui.FAINT)

@@ -12,7 +12,7 @@ func _init() -> void:
 	mouse_filter = MOUSE_FILTER_IGNORE
 	z_index = 100
 	set_anchors_preset(PRESET_FULL_RECT)
-	theme = UIStyle.theme()
+	theme = Ui.theme()
 
 
 func _enter_tree() -> void:
@@ -58,6 +58,9 @@ func _place() -> void:
 		p = Vector2(o.get_center().x - s.x * 0.5, o.position.y - s.y - 12)
 	elif p.x + s.x > area.x - 8:
 		p.x = o.position.x - s.x - 10
+		if _row.get_child_count() > 1 and not _row.has_meta("turned"): # keep the thing itself next to the pointer, the comparison outside
+			_row.set_meta("turned", true)
+			_row.move_child(_row.get_child(0), -1)
 	_row.position = p.clamp(Vector2(8, 8), (area - s - Vector2(8, 8)).max(Vector2(8, 8))).round()
 
 
@@ -66,7 +69,7 @@ static func _show(owner_c: Control, panels: Array) -> void:
 		return
 	inst._close()
 	inst._owner = owner_c
-	inst._row = UIStyle.hbox(8)
+	inst._row = Ui.hbox(6)
 	for p in panels:
 		(p as Control).size_flags_vertical = Control.SIZE_SHRINK_BEGIN
 		(p as Control).mouse_filter = MOUSE_FILTER_IGNORE
@@ -77,48 +80,58 @@ static func _show(owner_c: Control, panels: Array) -> void:
 	inst._place()
 
 
-static func _shell(width := 360.0) -> Array:
-	var p := UIStyle.panel("tip")
-	var v := UIStyle.vbox(6)
+static func _shell(width := 300.0) -> Array:
+	var p := Ui.panel("tip", 14, 11)
+	var v := Ui.vbox(5)
 	v.custom_minimum_size.x = width
 	p.add_child(v)
 	return [p, v]
 
 
-static func _head(v: Control, icon_id: String, title: String, col: Color, sub: String) -> void:
-	var h := UIStyle.hbox(12)
-	h.add_child(Icons.rect(icon_id, 54))
-	var t := UIStyle.vbox(0)
+static func _head(v: Control, icon_id: String, title: String, col: Color, sub: String, rim := Color.TRANSPARENT, w := 230.0) -> void:
+	var h := Ui.hbox(11)
+	h.add_child(Framed.new(icon_id, 46, rim))
+	var t := Ui.vbox(0)
 	t.size_flags_horizontal = SIZE_EXPAND_FILL
 	t.alignment = BoxContainer.ALIGNMENT_CENTER
-	var l := UIStyle.wrap(UIStyle.label(title, UIStyle.S_LEAD, col, 700), 280)
-	t.add_child(l)
+	t.add_child(Ui.wrap(Ui.label(title, 18, col, 500), w))
 	if sub != "":
-		t.add_child(UIStyle.label(sub, UIStyle.S_SMALL, UIStyle.MUTED))
+		t.add_child(Ui.label(sub, Ui.S_SMALL, Ui.MUTED))
 	h.add_child(t)
 	v.add_child(h)
+
+
+static func _line(v: Control) -> void:
+	v.add_child(Line.new())
 
 
 static func _facts(v: Control, facts: Array) -> void:
 	if facts.is_empty():
 		return
-	var f := HFlowContainer.new()
-	f.add_theme_constant_override("h_separation", 20)
-	f.add_theme_constant_override("v_separation", 2)
-	f.mouse_filter = MOUSE_FILTER_IGNORE
+	_line(v)
+	var g := GridContainer.new()
+	g.columns = 4
+	g.add_theme_constant_override("h_separation", 12)
+	g.add_theme_constant_override("v_separation", 1)
+	g.mouse_filter = MOUSE_FILTER_IGNORE
 	for x in facts:
-		var h := UIStyle.hbox(6)
-		h.add_child(UIStyle.label(x[0], UIStyle.S_SMALL, UIStyle.MUTED))
-		h.add_child(UIStyle.label(x[1], UIStyle.S_SMALL, UIStyle.IVORY, 700))
-		f.add_child(h)
-	v.add_child(f)
+		g.add_child(Ui.label(x[0], Ui.S_SMALL, Ui.MUTED))
+		var l := Ui.label(x[1], Ui.S_SMALL, Ui.IVORY, 500)
+		l.custom_minimum_size.x = 64
+		g.add_child(l)
+	v.add_child(g)
 
 
-static func show_text(c: Control, title: String, text: String) -> void:
-	var s := _shell(300)
-	s[1].add_child(UIStyle.label(title, UIStyle.S_LEAD, UIStyle.BRONZE_HI, 700))
+static func show_text(c: Control, title: String, text: String, key := "") -> void:
+	var s := _shell(0)
+	var h := Ui.hbox(10)
+	h.add_child(Ui.label(title, Ui.S_BODY, Ui.IVORY, 500))
+	if key != "":
+		h.add_child(Ui.label("[%s]" % key, Ui.S_SMALL, Ui.BRONZE_HI))
+	s[1].add_child(h)
 	if text != "":
-		s[1].add_child(UIStyle.wrap(UIStyle.label(text), 300))
+		s[1].add_child(Ui.wrap(Ui.label(text, Ui.S_SMALL, Ui.MUTED), 260))
+	(s[0] as PanelContainer).add_theme_stylebox_override("panel", Ui.box("tip", 12, 7))
 	_show(c, [s[0]])
 
 
@@ -135,7 +148,7 @@ static func ability_facts(a: Dictionary) -> Array:
 	if float(a.get("radius", 0.0)) > 0.0:
 		f.append(["Radius", "%d m" % int(a.radius)])
 	if int(a.get("mp", 0)) > 0:
-		f.append(["MP", UIStyle.num(a.mp)])
+		f.append(["MP", Ui.num(a.mp)])
 	if int(a.get("combo_potency", 0)) > 0:
 		f.append(["Potency", "%d (combo %d)" % [int(a.potency), int(a.combo_potency)]])
 	elif int(a.get("potency", 0)) > 0:
@@ -144,14 +157,14 @@ static func ability_facts(a: Dictionary) -> Array:
 
 
 static func show_ability(c: Control, a: Dictionary) -> void:
-	var s := _shell(380)
+	var s := _shell(320)
 	var lv := int(a.get("level", 1))
-	var sub := "Off the global cooldown" if not bool(a.get("gcd", true)) else "Ability"
-	_head(s[1], String(a.get("icon", a.get("id", ""))), String(a.get("name", "?")), UIStyle.IVORY, sub)
-	s[1].add_child(UIStyle.wrap(UIStyle.label(String(a.get("desc", ""))), 380))
+	var sub := "Ability" if not bool(a.get("gcd", true)) else ("Spell" if float(a.get("cast", 0.0)) > 0.0 else "Weaponskill")
+	_head(s[1], String(a.get("icon", a.get("id", ""))), String(a.get("name", "?")), Ui.IVORY, sub)
+	s[1].add_child(Ui.wrap(Ui.label(String(a.get("desc", ""))), 320))
 	_facts(s[1], ability_facts(a))
 	if lv > int(Game.char.get("level", 1)):
-		s[1].add_child(UIStyle.label("Unlocks at level %d" % lv, UIStyle.S_SMALL, UIStyle.BAD, 700))
+		s[1].add_child(Ui.label("Unlocks at level %d" % lv, Ui.S_SMALL, Ui.BAD, 500))
 	_show(c, [s[0]])
 
 
@@ -159,12 +172,12 @@ static func show_status(c: Control, st: Dictionary) -> void:
 	var key := "%s" % st.get("id", "")
 	if inst and inst._owner == c and inst._row and inst._row.get_meta("key", "") == key:
 		return
-	var s := _shell(300)
+	var s := _shell(260)
 	var good := bool(st.get("good", true))
-	_head(s[1], String(st.get("icon", "")), String(st.get("name", "?")), UIStyle.GOOD if good else UIStyle.BAD, "")
+	_head(s[1], String(st.get("icon", "")), String(st.get("name", "?")), Ui.GOOD if good else Ui.BAD, "")
 	var lines := status_lines(DB.STATUSES.get(String(st.get("id", "")), {}))
 	if not lines.is_empty():
-		s[1].add_child(UIStyle.wrap(UIStyle.label("\n".join(lines)), 300))
+		s[1].add_child(Ui.wrap(Ui.label("\n".join(lines), Ui.S_SMALL), 260))
 	_show(c, [s[0]])
 	if inst and inst._row:
 		inst._row.set_meta("key", key)
@@ -208,24 +221,31 @@ static func item_color(it: Dictionary) -> Color:
 
 
 static func _item_panel(it: Dictionary, other: Dictionary, tag: String, hint: String, price_label: String, price: int) -> Control:
-	var s := _shell(340)
+	var s := _shell(310)
 	var v: Control = s[1]
 	var slot := String(it.get("slot", ""))
 	var gear := slot in DB.SLOTS
 	if tag != "":
-		v.add_child(UIStyle.label(tag, UIStyle.S_SMALL, UIStyle.TEAL, 700))
-	var rar: String = DB.RARITY_NAMES[clampi(int(it.get("rarity", 0)), 0, 3)]
-	_head(v, String(it.get("icon", "")), String(it.get("name", "?")), item_color(it), ("%s %s" % [rar, String(SLOT_NAMES.get(slot, slot)).to_lower()]) if gear else String(SLOT_NAMES.get(slot, slot)))
+		v.add_child(Ui.label(tag, Ui.S_TINY, Ui.SKY, 500))
+	var rare := int(it.get("rarity", 0))
+	_head(v, String(it.get("icon", "")), String(it.get("name", "?")), item_color(it), String(SLOT_NAMES.get(slot, slot)), item_color(it) if rare > 0 else Color.TRANSPARENT)
 	if gear:
 		var d := int(it.get("ilvl", 0)) - int(other.get("ilvl", 0))
-		var h := UIStyle.hbox(8)
-		h.add_child(UIStyle.label("Item level %d" % int(it.get("ilvl", 0)), UIStyle.S_BODY, UIStyle.IVORY, 700))
+		var h := Ui.hbox(8)
+		h.add_child(Ui.label("Item level", Ui.S_SMALL, Ui.MUTED))
+		h.add_child(Ui.label(str(int(it.get("ilvl", 0))), 22, Ui.IVORY, 400, true))
 		if not other.is_empty() and d != 0:
-			h.add_child(UIStyle.label("%+d" % d, UIStyle.S_BODY, UIStyle.GOOD if d > 0 else UIStyle.BAD, 700))
+			h.add_child(Ui.label("%+d" % d, Ui.S_SMALL, Ui.GOOD if d > 0 else Ui.BAD, 500))
+		h.add_child(Ui.spacer())
+		h.add_child(Ui.label(DB.RARITY_NAMES[clampi(rare, 0, 3)], Ui.S_SMALL, item_color(it)))
 		v.add_child(h)
+		var cl: Array = it.get("classes", [])
+		var mine := cl.is_empty() or String(Game.char.get("cls", "")) in cl
+		v.add_child(Ui.wrap(Ui.label("All classes" if cl.is_empty() else class_names(cl), Ui.S_SMALL, Ui.GOOD if mine else Ui.BAD), 310))
+		_line(v)
 		var g := GridContainer.new()
 		g.columns = 3
-		g.add_theme_constant_override("h_separation", 16)
+		g.add_theme_constant_override("h_separation", 14)
 		g.add_theme_constant_override("v_separation", 0)
 		g.mouse_filter = MOUSE_FILTER_IGNORE
 		var a: Dictionary = it.get("stats", {})
@@ -235,24 +255,27 @@ static func _item_panel(it: Dictionary, other: Dictionary, tag: String, hint: St
 			var y := int(b.get(k, 0))
 			if x == 0 and (y == 0 or other.is_empty()):
 				continue
-			g.add_child(UIStyle.label(STAT_NAMES[k], UIStyle.S_BODY, UIStyle.MUTED))
-			g.add_child(UIStyle.label("+%d" % x, UIStyle.S_BODY, UIStyle.IVORY, 700))
+			var nm := Ui.label(STAT_NAMES[k], Ui.S_BODY, Ui.MUTED)
+			nm.custom_minimum_size.x = 100
+			g.add_child(nm)
+			g.add_child(Ui.label("+%d" % x, Ui.S_BODY, Ui.IVORY, 500))
 			var df := x - y
-			g.add_child(UIStyle.label("" if other.is_empty() or df == 0 else "(%+d)" % df, UIStyle.S_BODY, UIStyle.GOOD if df > 0 else UIStyle.BAD, 700))
+			g.add_child(Ui.label("" if other.is_empty() or df == 0 else "%+d" % df, Ui.S_BODY, Ui.GOOD if df > 0 else Ui.BAD, 500))
 		v.add_child(g)
-		var cl: Array = it.get("classes", [])
-		var mine := cl.is_empty() or String(Game.char.get("cls", "")) in cl
-		v.add_child(UIStyle.wrap(UIStyle.label("Any class" if cl.is_empty() else class_names(cl), UIStyle.S_SMALL, UIStyle.MUTED if mine else UIStyle.BAD), 340))
 	if String(it.get("desc", "")) != "":
-		v.add_child(UIStyle.wrap(UIStyle.label(it.desc, UIStyle.S_BODY, Color("d8c9a6")), 340))
-	if price >= 0:
-		var h2 := UIStyle.hbox(6)
-		h2.add_child(UIStyle.label(price_label, UIStyle.S_SMALL, UIStyle.MUTED))
-		h2.add_child(Icons.rect("gold", 20))
-		h2.add_child(UIStyle.label(UIStyle.num(price), UIStyle.S_SMALL, UIStyle.GOLD, 700))
+		_line(v)
+		v.add_child(Ui.wrap(Ui.label(it.desc, Ui.S_SMALL, Color("cfc4a4")), 310))
+	if price >= 0 or hint != "":
+		_line(v)
+		var h2 := Ui.hbox(6)
+		if price >= 0:
+			h2.add_child(Ui.label(price_label, Ui.S_SMALL, Ui.MUTED))
+			h2.add_child(Ui.label(Ui.num(price), Ui.S_SMALL, Ui.COIN, 500))
+			h2.add_child(Icons.rect("gold", 16))
+		h2.add_child(Ui.spacer())
+		if hint != "":
+			h2.add_child(Ui.label(hint, Ui.S_SMALL, Ui.SKY))
 		v.add_child(h2)
-	if hint != "":
-		v.add_child(UIStyle.label(hint, UIStyle.S_SMALL, UIStyle.TEAL))
 	return s[0]
 
 
@@ -271,3 +294,34 @@ static func show_item(c: Control, it: Dictionary, hint := "", buying := false) -
 	if not worn.is_empty():
 		panels.append(_item_panel(worn, {}, "Currently worn", "", "", -1))
 	_show(c, panels)
+
+
+## Hairline between the parts of a tooltip.
+class Line extends Control:
+	func _init() -> void:
+		custom_minimum_size = Vector2(0, 7)
+		mouse_filter = MOUSE_FILTER_IGNORE
+
+	func _draw() -> void:
+		Ui.rule(self, Vector2(size.x * 0.5, 3.5), size.x * 0.5, Color(Ui.BRONZE, 0.65))
+
+
+## Icon in the bevelled slot frame, with a rarity rim.
+class Framed extends Control:
+	var _i := ""
+	var _rim := Color.TRANSPARENT
+
+	func _init(icon: String, px: float, rim := Color.TRANSPARENT) -> void:
+		_i = icon
+		_rim = rim
+		custom_minimum_size = Vector2(px, px)
+		size_flags_vertical = SIZE_SHRINK_CENTER
+		mouse_filter = MOUSE_FILTER_IGNORE
+		texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+
+	func _draw() -> void:
+		var r := Rect2(Vector2.ZERO, custom_minimum_size)
+		Icons.draw(self, _i, r.grow(-1.5))
+		Ui.patch(self, "slot_over", r)
+		if _rim.a > 0.0:
+			Ui.patch(self, "slot_rim", r, _rim)

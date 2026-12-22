@@ -1,0 +1,121 @@
+"""python3 tools/creatures/tex3.py [name ...] : textures shared by the creatures -> assets/models/monsters/tex/<name>_{col,nrm,orm}.
+Painted here in numpy, or made from CC0 Poly Haven scans (see ph_get.py). Colour maps are bright greys / near neutrals, the creature multiplies its own colours in."""
+import numpy as np, cv2, os, sys
+from scipy.ndimage import gaussian_filter as gf, gaussian_filter1d as gf1
+OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'assets', 'models', 'monsters', 'tex') + '/'; PH = '/home/claude/src/creatures/ph/'
+R = np.random.RandomState(5)
+def ss(a, b, x): t = np.clip((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t)
+def n1(n, f, rs=R, wrap=False):
+    """smooth 1D noise in 0..1 with about f bumps"""
+    x = gf1(rs.rand(n), n / f / 3., mode='wrap'); return (x - x.min()) / max(np.ptp(x), 1e-9)
+def n2(h, w, f, rs=R, o=4, ax=(1, 1)):
+    """tiling 2D noise 0..1"""
+    s = 0
+    for k in range(o): x = gf(rs.rand(h, w), (h / f / 2 ** k / 3 * ax[0], w / f / 2 ** k / 3 * ax[1]), mode='wrap'); x = (x - x.mean()) / x.std(); s = s + x * .5 ** k
+    s = (s - s.min()) / np.ptp(s); return s
+def nrm(h, k):
+    """normal map (OpenGL, Y up) of a height field in pixels"""
+    dx = (np.roll(h, -1, 1) - np.roll(h, 1, 1)) * .5 * k; dy = (np.roll(h, -1, 0) - np.roll(h, 1, 0)) * .5 * k; n = np.dstack([-dx, dy, np.ones_like(h)]); n /= np.linalg.norm(n, axis=2, keepdims=True); return n * .5 + .5
+def u8(a): return np.clip(a * 255 + .5, 0, 255).astype(np.uint8)
+def save(name, col=None, n=None, orm=None, a=None, emi=None, q=90, p8=False):
+    if col is not None:
+        c = np.dstack([col] * 3) if col.ndim == 2 else col[..., ::-1]
+        if a is not None: cv2.imwrite(OUT + name + '_col.webp', np.dstack([u8(c), u8(a)]), [cv2.IMWRITE_WEBP_QUALITY, 92])
+        else: cv2.imwrite(OUT + name + '_col.jpg', u8(c), [1, q])
+    if n is not None: cv2.imwrite(OUT + name + '_nrm.jpg', u8(n[..., ::-1]), [1, q])
+    if orm is not None: cv2.imwrite(OUT + name + '_orm.jpg', u8(np.dstack(np.broadcast_arrays(*orm[::-1]))), [1, q])
+    if emi is not None: cv2.imwrite(OUT + name + '_emi.jpg', u8(emi[..., ::-1]), [1, q])
+def feather():
+    """8 feathers side by side, root at the top of the picture (v = 0). 0-3 flight feathers, 4-5 broad coverts, 6 ragged covert, 7 down tuft"""
+    W, H = 256, 1024; C, A, HG = [], [], []; t = np.linspace(0, 1, H)[:, None]; x = np.linspace(-1, 1, W)[None]
+    for i in range(8):
+        rs = np.random.RandomState(40 + i); fl = i < 4; dn = i == 7; asy = (.62 + .06 * i) if fl else .92
+        prof = ss(0, .10, t) * (1 - ss(.80 if fl else .55, 1.0, t) ** (1.6 if fl else 1.2)) * (.80 + .20 * np.sin(np.pi * t)); wr = .90 * prof; wl = wr * asy; xc = (.12 * (1 - asy) + (.10 * (t - .4) ** 2 - .02) * (1 if i % 2 else -1)); dx = x - xc; ad = np.abs(dx); w = np.where(dx > 0, wr, wl) + 1e-6
+        k = (.36 if fl else .55) * (.6 if dn else 1); t0 = np.clip(t - k * ad * .5 * (1 - .4 * ad), 0, 1); ix = (t0 * (H - 1)).astype(int); s = 0
+        for f, am in ((26, .30), (75, .40), (190, .55)): s = s + am * np.where(dx > 0, n1(H, f, rs)[ix], n1(H, f, rs)[ix])
+        s = (s - s.mean()) / s.std(); cut = np.where(dx > 0, n1(H, 60, rs)[ix], n1(H, 60, rs)[ix]); rag = .06 if fl else (.10 if i < 6 else .24 if i == 6 else .42); u = ad / w; edge = 1 - rag * cut ** 2
+        for side in (1, -1):
+            for _ in range(2 + rs.randint(4) + (6 if i == 6 else 0)): p = .25 + .7 * rs.rand(); wd = .004 + .010 * rs.rand(); dp = .25 + .55 * rs.rand(); edge = np.where((np.sign(dx) == side) & (np.abs(t0 - p) < wd * np.clip((u - dp) / (1 - dp) + .1, 0, 1)), dp, edge)
+        a = ss(1.03, .97, u / edge); rw = .030 * (1 - t) ** .6 + .006; ra = ss(rw * 1.3, rw * .7, ad) * (t < .985); fluff = ss(.17, .05, t) * (n2(H, W, 90, rs, 2, (3, .4)) > .52) * (ad < .5 * ss(0, .1, t) + .06); a = np.maximum(a, np.maximum(ra * (t > .004), fluff * .9 * (t > .01)))
+        c = .58 + .105 * s + .08 * ss(.1, .9, u) - .10 * ss(.30, 0, u) * (1 - ra) - .08 * ss(.5, 1, t); c = c * (.72 + .28 * ss(.0, .30, t)); c = np.where(ra > .5, .80 - .25 * t, c); c = c * (1 - .34 * ss(.80, 1.0, u / edge) * (1 - ra))
+        h = s * 1.1 + ra * 9 * (1 - .6 * t) + 10 * np.sqrt(np.clip(1 - (u * .92) ** 2, 0, 1)); C.append(np.broadcast_to(c, (H, W))); A.append(np.broadcast_to(a, (H, W)).copy()); HG.append(np.broadcast_to(h, (H, W)))
+    for a in A: a[:, :2] = 0; a[:, -2:] = 0; a[-2:] = 0
+    col, a, h = np.hstack(C), np.hstack(A), np.hstack(HG); m = (a > .5).astype(float); b = gf(col * m, 5) / np.maximum(gf(m, 5), 1e-3); col = np.where(a > .4, col, np.where(b > .1, b, .5)); n = nrm(h, .55); n = np.where(m[..., None] > 0, n, [.5, .5, 1.]); save('feather', col, n, None, a); 
+def strands(W, H, N, rs, clump=5, spread=.86, wild=.05, thick=2.2, curl=.0):
+    """fur lock: strands from the top edge running to a few points at the bottom. grey, alpha, height"""
+    S = 2; g = np.zeros((H * S, W * S), np.float32); a = np.zeros_like(g); hh = np.zeros_like(g); cx = np.sort(rs.rand(clump)) * spread + (1 - spread) / 2; cl = .60 + .38 * rs.rand(clump)
+    for i in range(N):
+        d = i / N; r = (rs.rand() - .5) * spread + .5; j = np.argmin(np.abs(cx - r) + rs.rand(clump) * .10); L = cl[j] * (.62 + .38 * rs.rand()) * (1 - .1 * d); t = np.linspace(0, 1, 14); pull = ss(.15, 1, t) * (.55 + .4 * rs.rand()); xx = r * (1 - pull) + cx[j] * pull + wild * (rs.rand() - .5) * t + curl * np.sin(t * 5 + j) * t * .2; yy = t * L; b = np.clip(.34 + .34 * d + .16 * rs.randn(), .12, 1)
+        for q in range(13): p0 = (int(xx[q] * W * S * 16), int(yy[q] * H * S * 16)); p1 = (int(xx[q + 1] * W * S * 16), int(yy[q + 1] * H * S * 16)); th = max(1, int(round(thick * S * (1 - t[q]) ** .7 * (.6 + .6 * rs.rand())))); v = b * (.62 + .5 * t[q]); cv2.line(g, p0, p1, float(v), th, cv2.LINE_AA, 4); cv2.line(a, p0, p1, 1., th, cv2.LINE_AA, 4); cv2.line(hh, p0, p1, float(d + .25 * rs.rand()), th, cv2.LINE_AA, 4)
+    f = lambda z: cv2.resize(z, (W, H), interpolation=cv2.INTER_AREA); return f(g), f(a), f(hh)
+def furcard():
+    """4 locks: 0 short dense, 1 long, 2 wispy, 3 mane"""
+    P = [strands(256, 512, 330, np.random.RandomState(1), 6, .80, .05, 2.4), strands(256, 512, 260, np.random.RandomState(2), 4, .74, .08, 2.6), strands(256, 512, 120, np.random.RandomState(3), 7, .84, .16, 1.8), strands(256, 512, 420, np.random.RandomState(4), 3, .70, .10, 2.8, .5)]
+    col, a, h = [np.hstack([p[k] for p in P]) for k in range(3)]; m = (a > .3).astype(float); b = gf(col, 4) / np.maximum(gf(a, 4), 1e-2); col = np.where(a > .25, col / np.maximum(a, .3), b); a[:, ::256] = 0; a[:, 255::256] = 0; col = np.clip(col * .62 / col[a > .4].mean(), 0, 1); n = nrm(gf(h, .7), 3.2); n = np.where((a > .3)[..., None], n, [.5, .5, 1]); save('furcard', col, n, None, np.clip(a * 1.25, 0, 1))
+def furtile():
+    """short coat, 1024 = about 0.5 m, hair runs down the picture"""
+    N = 1024; g = np.full((N, N), .35, np.float32); h = np.zeros((N, N), np.float32); rs = np.random.RandomState(9); drift = (n2(N, N, 5, rs, 2) - .5) * 1.3; tone = n2(N, N, 9, rs, 3)
+    for i in range(26000):
+        x, y = rs.rand(2) * N; L = 34 + 46 * rs.rand(); d = drift[int(y), int(x)] + .16 * rs.randn(); x1, y1 = x + np.sin(d) * L, y + np.cos(d) * L; mx, my = (x + x1) / 2 + 4 * rs.randn(), (y + y1) / 2; b = float(np.clip(.28 + .34 * i / 26000 + .12 * rs.randn() + .25 * (tone[int(y), int(x)] - .5), .1, 1)); hh = float(i / 26000 + .3 * rs.rand()); th = 1 + (rs.rand() < .55) + (rs.rand() < .15)
+        for ox in (0, -N, N) if (min(x, x1) < 8 or max(x, x1) > N - 8) else (0,):
+            for oy in (0, -N) if y1 > N - 2 else (0,): pts = np.array([[x + ox, y + oy], [mx + ox, my + oy], [x1 + ox, y1 + oy]]) * 16; cv2.polylines(g, [pts.astype(np.int32)], False, b, th, cv2.LINE_AA, 4); cv2.polylines(h, [pts.astype(np.int32)], False, hh, th, cv2.LINE_AA, 4)
+    g = g / g.mean() * .55; hs = gf(h, .8, mode='wrap'); save('fur', np.clip(g, 0, 1), nrm(hs, 2.6), (np.clip(.45 + .7 * gf(h, 2, mode='wrap'), 0, 1), .62 + .2 * (1 - hs), 0 * h))
+def scales(name='scales', n=14, asp=1.15, keel=1., rnd=2., seed=3, rough=.42, N=1024):
+    """overlapping scales, tips point down the picture"""
+    rs = np.random.RandomState(seed); cw = N / n; m = int(round(n / asp / .62 / 2)) * 2; ch = N / m; hgt = np.full((N, N), -9.); idv = np.zeros((N, N)); edge = np.zeros((N, N)); yy, xx = np.mgrid[0:N, 0:N].astype(float); L = ch * 1.9
+    for r in range(-2, m + 2):
+        for c in range(-1, n + 1):
+            cx = (c + .5 + .5 * (r % 2)) * cw + rs.randn() * 0; cy = r * ch; rr = np.random.RandomState(((r % m) * 97 + (c % n) * 13 + seed)); jx, js, jt = rr.randn() * .035 * cw, 1 + .07 * rr.randn(), rr.randn(); x0, x1 = int(max(0, cx - cw * .7)), int(min(N, cx + cw * .7)); y0, y1 = int(max(0, cy)), int(min(N, cy + L * 1.1))
+            if x0 >= x1 or y0 >= y1: continue
+            X = (xx[y0:y1, x0:x1] - cx - jx) / (cw * .60 * js); Y = (yy[y0:y1, x0:x1] - cy) / (L * js); wd = np.sqrt(np.clip(1 - np.clip((Y - .40) / .60, 0, 1) ** rnd, 0, 1)); q = np.abs(X) / np.maximum(wd, 1e-3); ins = (q < 1) & (Y < 1) & (Y >= 0); z = Y * 1.5 + .55 * np.sqrt(np.clip(1 - q ** 2, 0, 1)) * (1 - .5 * Y) + keel * .28 * np.exp(-(X / .10) ** 2) * ss(.1, .5, Y) * ss(1, .75, Y) + .04 * jt; s = hgt[y0:y1, x0:x1]; k = ins & (z > s); s[k] = z[k]; idv[y0:y1, x0:x1][k] = jt; edge[y0:y1, x0:x1][k] = np.minimum(1 - q, (1 - Y) * 1.4)[k]
+    h = gf(hgt, .9, mode='wrap'); dirt = n2(N, N, 7, rs, 4); cav = np.clip((h - gf(h, 9, mode='wrap')) * 2.2 + .5, 0, 1); fine = n2(N, N, 120, rs, 2); c = .54 + .055 * idv + .22 * (cav - .5) + .12 * (dirt - .5) + .07 * (fine - .5) + .10 * ss(.16, .04, edge) * (cav > .5); save(name, np.clip(c, .05, 1), nrm(h + fine * .10, cw * .16), (np.clip(.35 + .9 * cav, 0, 1), np.clip(rough + .22 * (1 - cav) + .12 * (dirt - .5) - .05 * idv, .1, 1), 0 * h))
+def load(i, k, fl=1): return cv2.imread(PH + i + '/' + k + '.jpg', fl).astype(float)[..., ::-1 if fl else slice(None)] / 255 if fl else cv2.imread(PH + i + '/' + k + '.jpg', 0).astype(float) / 255
+def vcrack(N, n, rs, width=1.6, keep=.5, warp=26):
+    """broken stone: warped Voronoi edges, faded out over large areas, tiling. 1 = in the crack"""
+    from scipy.spatial import cKDTree
+    p = rs.rand(n, 2) * N; q = np.concatenate([p + [i * N, j * N] for i in (-1, 0, 1) for j in (-1, 0, 1)]); y, x = np.mgrid[0:N, 0:N].astype(float); x = x + (n2(N, N, 9, rs, 4) - .5) * warp * 2; y = y + (n2(N, N, 9, rs, 4) - .5) * warp * 2
+    d, i = cKDTree(q).query(np.stack([x.ravel(), y.ravel()], 1), k=2); e = q[i[:, 0]] - q[i[:, 1]]; w = ((d[:, 1] ** 2 - d[:, 0] ** 2) / (2 * np.linalg.norm(e, axis=1).clip(1e-6))).reshape(N, N); m = n2(N, N, 5, rs, 2); w = w / np.clip((m - (1 - keep)) * 5, .02, 1.3); return np.clip(1.2 - w / width, 0, 1), (i[:, 0] % n).reshape(N, N)
+def marble():
+    """weathered statue marble, 1024 = 1 m: soft grey veins, pits, breaks, water stains, a little lichen"""
+    N = 1024; rs = np.random.RandomState(12); cr, idc = vcrack(N, 16, rs, 1.7, .52); fine, _ = vcrack(N, 70, rs, 1.0, .40, 18); pit = np.clip((n2(N, N, 90, rs, 3) - .68) * 7, 0, 1); big = n2(N, N, 4, rs, 5); mid = n2(N, N, 22, rs, 4); st = n2(N, N, 14, rs, 4, (6, .30)); chip = np.clip((n2(N, N, 26, rs, 4) - .60) * 6, 0, 1); v = 1 - np.abs(n2(N, N, 3, rs, 6) - .5) * 2; vein = ss(.90, 1., v) * .8 + ss(.6, 1, v) * .2; lv = rs.randn(16)[idc]
+    h = -gf(cr, .9, mode='wrap') * 5 - gf(fine, .7, mode='wrap') * 1.4 - gf(pit, 1, mode='wrap') * 2.0 + mid * 3.2 + big * 6 - chip * 2.2 + n2(N, N, 160, rs, 2) * .6 + gf(lv, 2, mode='wrap') * .6 * (gf(cr, 12, mode='wrap') > .02); soft = gf(cr, 6, mode='wrap')
+    g = (.66 * (.86 + .26 * big) * (1 - .12 * mid) * (1 - .16 * vein) * (1 - .62 * gf(cr, .7, mode='wrap')) * (1 - .25 * gf(fine, .7, mode='wrap')) * (1 - .25 * pit) * (1 - .8 * np.clip(soft, 0, .4)) * (1 + .06 * chip))[..., None] * np.array([.985, 1., .995])
+    lich = np.clip((n2(N, N, 11, rs, 5) - .60) * 5, 0, 1)[..., None]; stn = np.clip((st - .5) * 2.4, 0, 1)[..., None]; g = g * (1 - stn * .24 * np.array([.80, .95, 1.12])); g = g * (1 - lich * .34) + lich * .34 * np.array([.40, .39, .31]) * (.7 + .6 * mid[..., None]); save('marble', np.clip(g, 0, 1), nrm(h, .85), (np.clip(1 - gf(cr, 1.5, mode='wrap') * .7 - .3 * pit, 0, 1), np.clip(.50 + .25 * mid - .12 * big + .2 * lich[..., 0] + .2 * pit, .2, 1), 0 * h))
+def broken():
+    """fresh break in stone, 1024 = 0.6 m: sugary crystals, conchoidal ledges"""
+    N = 1024; rs = np.random.RandomState(14); a, i = vcrack(N, 60, rs, 3., .9, 30); b, j = vcrack(N, 300, rs, 2., .8, 14); led = rs.randn(60)[i] * 5 + rs.randn(300)[j] * 2.2; led = gf(led, 1.6, mode='wrap'); g = n2(N, N, 12, rs, 5); f = n2(N, N, 170, rs, 3); h = led + g * 16 + f * 3.2; cav = np.clip((h - gf(h, 14, mode='wrap')) * .10 + .5, 0, 1); c = (.60 * (.70 + .5 * cav) * (.86 + .28 * f))[..., None] * np.array([1.02, 1., .95]); save('broken', np.clip(c, 0, 1), nrm(h, .8), (.4 + .6 * cav, .62 + .25 * f, 0 * h))
+def patina():
+    """old bronze: brown metal worn bright on high spots, verdigris in the hollows"""
+    N = 1024; rs = np.random.RandomState(15); a = n2(N, N, 6, rs, 6); b = n2(N, N, 40, rs, 3); st = n2(N, N, 18, rs, 4, (5, .35)); v = np.clip((a * .7 + st * .35 + b * .15 - .60) * 6, 0, 1); d = n2(N, N, 110, rs, 2); br = np.array([.50, .335, .19]); gr = np.array([.27, .43, .36]); c = br * (.62 + .55 * n2(N, N, 24, rs, 4))[..., None] * (1 - v[..., None]) + gr * (.65 + .6 * d)[..., None] * v[..., None]; h = v * (2.5 + 2.5 * d) + b * 4 + n2(N, N, 14, rs, 3) * 8; pit = np.clip((n2(N, N, 70, rs, 2) - .70) * 8, 0, 1); save('patina', np.clip(c * (1 - .4 * pit[..., None]), 0, 1), nrm(gf(h - pit * 3, .7, mode='wrap'), .7), (1 - .5 * pit, np.clip(.34 + .5 * v + .15 * b, 0, 1), 1 - v))
+def molten():
+    """liquid gold under a broken crust, 1024 = 1 m. The emission map carries the light"""
+    N = 1024; rs = np.random.RandomState(16); a, i = vcrack(N, 90, rs, 7., 1., 40); b, _ = vcrack(N, 260, rs, 3., .8, 20); g = n2(N, N, 7, rs, 5); f = n2(N, N, 40, rs, 4); hot = np.clip(gf(a, 2.5, mode='wrap') * .9 + gf(b, 1.5, mode='wrap') * .4 + np.clip(g - .52, 0, 1) * 2.4, 0, 1); hot = hot ** 1.3; e = np.stack([hot, hot ** 1.9 * .62, hot ** 3.6 * .22], -1); crust = (.20 + .25 * f)[..., None] * np.array([.75, .52, .32]); save('molten', np.clip(crust * (1 - hot[..., None]) + e * .8, 0, 1), nrm(-hot * 10 + f * 9, .7), (1 - 0 * f, .55 + .3 * f - .3 * hot, 0 * f), emi=np.clip(e, 0, 1))
+def scan(name, src, sat=.6, gain=.55, k=1., size=1024, fn=None):
+    """a CC0 scan, colour evened out to a mean brightness"""
+    c = cv2.resize(load(src, 'Diffuse'), (size, size), interpolation=cv2.INTER_AREA); l = c.mean(2, keepdims=True); c = l + (c - l) * sat; c = np.clip(c / c.mean() * gain, 0, 1); n = cv2.resize(load(src, 'nor_gl'), (size, size), interpolation=cv2.INTER_AREA); n = (n - .5) * [k, k, 1] + .5; r = cv2.resize(load(src, 'Rough', 0), (size, size)); ao = cv2.resize(load(src, 'AO', 0), (size, size)) if os.path.exists(PH + src + '/AO.jpg') else np.ones((size, size)); c = fn(c) if fn else c; save(name, c, n, (ao, r, 0 * r))
+def bark(): scan('bark', 'pine_bark', .8, .50, 1.1)
+def moss(): scan('moss', 'moss_wood', 1.1, .42, 1.)
+def skin():
+    """wrinkled animal hide: scanned leather plus folds, 1024 = 0.6 m"""
+    N = 1024; rs = np.random.RandomState(21); c = cv2.resize(load('brown_leather', 'Diffuse'), (N, N), interpolation=cv2.INTER_AREA).mean(2); c = c / gf(c, 60, mode='wrap'); n0 = cv2.resize(load('brown_leather', 'nor_gl'), (N, N), interpolation=cv2.INTER_AREA); w = n2(N, N, 26, rs, 3, (.55, 1.9)); f = np.abs(w - .5) * 2; f2 = np.abs(n2(N, N, 60, rs, 2, (.6, 1.6)) - .5) * 2; h = np.clip(f, 0, .35) * 14 + np.clip(f2, 0, .4) * 5; big = n2(N, N, 5, rs, 4); cav = ss(0, .3, f); g = .56 * c ** .8 * (.72 + .28 * cav) * (.80 + .4 * big); n = nrm(gf(h, 1.1, mode='wrap'), .9); n[..., :2] = np.clip(n[..., :2] + (n0[..., :2] - .5) * .9, 0, 1); save('skin', np.clip(g, 0, 1), n, (.5 + .5 * cav, np.clip(.55 + .2 * (1 - cav) + .15 * (big - .5), 0, 1), 0 * g))
+def horn():
+    """growth rings and long fibres; v runs along the horn, 1024 = 0.5 m"""
+    N = 1024; rs = np.random.RandomState(31); ring = n1(N, 34, rs, True)[:, None]; wob = ((n2(N, N, 5, rs, 2) - .5) * 40).astype(int); ix = (np.arange(N)[:, None] + wob) % N; r = ring[ix, 0]; fib = n2(N, N, 60, rs, 3, (9, .25)); big = n2(N, N, 6, rs, 4); ck = ss(.60, .75, n2(N, N, 40, rs, 3, (6, .3))) * .5; h = np.abs(r - .5) * 12 + fib * 3 - ck * 3; g = .55 * (.75 + .35 * np.abs(r - .5) * 2 + .22 * (fib - .5) + .25 * (big - .5)) * (1 - .4 * ck); save('horn', np.clip(g, 0, 1), nrm(gf(h, .8, mode='wrap'), .8), (.8 + .2 * r, np.clip(.38 + .25 * fib + .1 * big, 0, 1), 0 * g))
+def eyes():
+    """4 irises in a row (amber round, pale slit, dark brown horizontal, ember), unit eyeballs seen from the front, 256 px each"""
+    N = 256; y, x = np.mgrid[-1:1:N * 1j, -1:1:N * 1j]; r = np.hypot(x, y); th = np.arctan2(y, x); P = []
+    for i, (ci, co, cw, R_, pr) in enumerate((((.95, .62, .12), (.30, .12, .02), (.14, .09, .06), .62, (1, 1)), ((.44, .56, .62), (.10, .17, .22), (.05, .05, .055), .66, (.24, 1.5)), ((.30, .16, .07), (.10, .05, .02), (.06, .04, .03), .80, (1.7, .8)), ((1., .42, .08), (.35, .05, .01), (.07, .04, .03), .66, (.26, 1.5)))):
+        rs = np.random.RandomState(i); fib = n1(720, 90, rs, True)[((th + np.pi) / (2 * np.pi) * 719).astype(int)]; q = np.clip(r / R_, 0, 1.5); c = np.array(ci) * (1 - ss(.35, 1, q))[..., None] + np.array(co) * ss(.35, 1, q)[..., None]; c = c * (.6 + .7 * fib)[..., None]; pu = ss(.42, .36, np.hypot(x / pr[0], y / pr[1]) / R_); c = c * (1 - pu)[..., None]; lim = ss(.88, 1.02, q)[..., None]; P.append(c * (1 - lim) + np.array(cw) * lim * (1.1 - .3 * r)[..., None])
+    save('eyes', np.clip(np.hstack(P), 0, 1) ** (1 / 1.6))
+def imports():
+    """import settings: mipmaps, VRAM compression, alpha coverage for the cards (Godot fills in the rest)"""
+    import glob
+    for f in glob.glob(OUT + '*.jpg') + glob.glob(OUT + '*.webp'):
+        if os.path.exists(f + '.import') and 'mipmaps/generate=true' in open(f + '.import').read(): continue
+        open(f + '.import', 'w').write('[remap]\n\nimporter="texture"\ntype="CompressedTexture2D"\n\n[params]\n\ncompress/mode=2\ncompress/high_quality=false\ncompress/normal_map=%d\nmipmaps/generate=true\nmipmaps/preserve_alpha_test_coverage=%s\nmipmaps/alpha_test_threshold=0.4\ndetect_3d/compress_to=0\n' % (1 if f.endswith('_nrm.jpg') else 2, 'true' if f.endswith('webp') else 'false'))
+ALL = [molten, broken, patina, feather, furcard, furtile, scales, marble, bark, moss, skin, horn, eyes]
+if __name__ == '__main__':
+    os.makedirs(OUT, exist_ok=True)
+    for f in ALL:
+        if len(sys.argv) < 2 or f.__name__ in sys.argv[1:]: f(); print(f.__name__, flush=True)
+    imports()
