@@ -35,8 +35,9 @@ func add(text: String, kind: String) -> void:
 	b.content_margin_right = 60
 	b.accent = Color(COLORS.get(kind, "fff8ea"))
 	b.accent_w = 5.0
-	b.top.a = 0.58
-	b.bottom.a = 0.58
+	b.top.a = 0.80
+	b.bottom.a = 0.80
+	b.fade = 0.22
 	p.add_theme_stylebox_override("panel", b)
 	p.mouse_filter = MOUSE_FILTER_IGNORE
 	p.size_flags_horizontal = SIZE_SHRINK_BEGIN

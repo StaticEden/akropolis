@@ -79,12 +79,4 @@ def song(name,bpm,root,mode,bars,dens,perc,drone,seed,prog):
     with wave.open(p,'wb') as w: w.setnchannels(2);w.setsampwidth(2);w.setframerate(SR);w.writeframes((x.T*32767).astype('<i2').tobytes())
     subprocess.run(['ffmpeg','-y','-loglevel','error','-i',p,'-c:a','libvorbis','-q:a','4',OUT+'music_%s.ogg'%name],check=True)
 dor=[0,2,3,5,7,9,10]; phr=[0,1,4,5,7,8,10]; lyd=[0,2,4,6,7,9,11]; aeo=[0,2,3,5,7,8,10]
-song('city',84,146.8,lyd,16,.55,.5,.16,3,[0,4,1,0,5,4,1,4])
-song('groves',96,130.8,dor,16,.6,.9,.12,11,[0,3,0,6,0,3,4,0])
-song('pass',62,110.,aeo,12,.35,0,.26,21,[0,5,3,4])
-song('boss',138,98.,phr,24,.8,2,.2,33,[0,1,0,6,0,1,5,1])
 
-pen=[0,2,4,7,9,12,14]
-song('sky',104,196.0,lyd,16,.7,.7,.14,17,[0,4,5,3,0,4,1,4])
-song('palace',72,92.5,phr,14,.45,.5,.28,29,[0,5,1,0,3,1,6])
-song('finale',150,110.0,aeo,24,.85,2,.22,41,[0,5,2,6,0,5,3,4])

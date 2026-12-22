@@ -29,7 +29,7 @@ func setup(mid: String, lv: int, at: Vector3, r: float) -> void:
 	display_name = data["name"]; level = lv; hostile = true
 	is_boss = data.get("boss", false)
 	radius = data["r"]; height = data["h"]
-	max_hp = (110.0 + lv * 110.0) * data["hp"]; hp = max_hp
+	max_hp = (110.0 + lv * 110.0) * (1.0 + maxf(0.0, lv - 10) * 0.075) * data["hp"]; hp = max_hp
 	home = at; roam = r
 	add_to_group("monster")
 	collision_layer = 4; collision_mask = 1
@@ -158,7 +158,7 @@ func engage() -> void:
 		Game.boss_engaged.emit(self); Sfx.music("finale" if id in ["mnemon", "aello"] else "boss")
 
 func damage() -> float:
-	return (8.0 + level * 6.0) * data["dmg"] * randf_range(0.92, 1.08) * mod("dmg")
+	return (8.0 + level * 6.0) * (1.0 + maxf(0.0, level - 10) * 0.05) * data["dmg"] * randf_range(0.92, 1.08) * mod("dmg")
 
 func _swing() -> void:
 	var p = Game.player

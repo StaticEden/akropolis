@@ -121,8 +121,10 @@ func _draw_back() -> void:
 	var col: Color = DB.CLASSES[Game.char.cls].color
 	var c := Vector2(8, 6)
 	# name ribbon running out from behind the portrait
-	_back.draw_colored_polygon(PackedVector2Array([c + Vector2(120, 22), c + Vector2(330, 22), c + Vector2(330, 62), c + Vector2(110, 62)]), Color(UIStyle.INK, 0.72))
-	_back.draw_polygon(PackedVector2Array([c + Vector2(330, 22), c + Vector2(430, 22), c + Vector2(418, 62), c + Vector2(330, 62)]), PackedColorArray([Color(UIStyle.INK, 0.72), Color(UIStyle.INK, 0), Color(UIStyle.INK, 0), Color(UIStyle.INK, 0.72)]))
+	for r: Array in [[22.0, 62.0, 330.0, 0.80], [62.0, 130.0, 300.0, 0.58]]:
+		var k := Color(UIStyle.INK, r[3])
+		_back.draw_colored_polygon(PackedVector2Array([c + Vector2(100, r[0]), c + Vector2(r[2], r[0]), c + Vector2(r[2], r[1]), c + Vector2(100, r[1])]), k)
+		_back.draw_polygon(PackedVector2Array([c + Vector2(r[2], r[0]), c + Vector2(r[2] + 90, r[0]), c + Vector2(r[2] + 78, r[1]), c + Vector2(r[2], r[1])]), PackedColorArray([k, Color(k, 0), Color(k, 0), k]))
 	_back.draw_polyline(LacquerBox.closed(plate(0)), UIStyle.INK, 13.0, true)
 	_back.draw_colored_polygon(plate(0), col.lightened(0.12) if _hurt <= 0.0 else UIStyle.CORAL)
 	# comic burst behind the head

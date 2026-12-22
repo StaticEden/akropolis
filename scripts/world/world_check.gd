@@ -48,7 +48,9 @@ func _walks() -> void:
 	for k in P:
 		var mx := 0.0; var pts: Array = P[k]; var nar := 99.0
 		for i in pts.size() - 1:
-			var a: Vector2 = pts[i]; var b: Vector2 = pts[i + 1]; var s := (b - a).normalized().orthogonal()
+			var a: Vector2 = pts[i]; var b: Vector2 = pts[i + 1]
+			if a.distance_to(b) < 0.3: continue
+			var s := (b - a).normalized().orthogonal()
 			for q in 4: var u := a.lerp(b, q / 4.0); var v := a.lerp(b, (q + 1) / 4.0); mx = maxf(mx, rad_to_deg(atan(absf(w.ground_height(u.x, u.y) - w.ground_height(v.x, v.y)) / u.distance_to(v))))
 			var c := a.lerp(b, 0.5); var y: float = w.ground_height(c.x, c.y); var wd := 0.0
 			for sg in [-1.0, 1.0]:
@@ -116,6 +118,8 @@ func _reach() -> void:   # flood the walkable grid from the spawn, then every ma
 			if h < w.void_y + 1.0 or absf(h - m) > G * 0.55 or absf(m - y) > G * 0.55 or _blocked(Vector3(x, h, z)) or _blocked(Vector3((x + c.x * G) * 0.5, m, (z + c.y * G) * 0.5)): continue
 			reach[e] = h; open.append(e); n += 1
 			if n % 4000 == 0: await physics_frame
+	if OS.get_cmdline_user_args().has("ascii"):
+		for j in range(int(-250 / G), int(250 / G), 2): print("".join(range(int(-170 / G), int(180 / G), 1).map(func(i): return "#" if reach.has(Vector2i(i, j)) else ("." if w.ground_height(i * G, j * G) > w.void_y + 1.0 else " "))))
 	print("  reachable ground %.0f m2" % (reach.size() * G * G))
 	for g in ["npc_spawn", "monster_spawn", "object_spawn", "chest_spawn", "map_entry", "portal", "landmark", "aetherstone"]:
 		for k: Node3D in get_nodes_in_group(g):
@@ -124,7 +128,8 @@ func _reach() -> void:   # flood the walkable grid from the spawn, then every ma
 				for j in range(-r, r + 1):
 					var e := Vector2i(roundi(p.x / G) + i, roundi(p.z / G) + j)
 					if reach.has(e) and absf(reach[e] - p.y) < 2.0: hit = true
-			ok(hit, "%s can be reached" % k.name)
+			if k.get_meta("jump", false): print("  (%s is a jump and glide reward)" % k.name)
+			else: ok(hit, "%s can be reached" % k.name)
 func _areas() -> void:
 	for n: Node3D in get_nodes_in_group("monster_spawn"):
 		var r: float = n.get_meta("radius"); var c := _v2(n); var good := 0

@@ -150,6 +150,22 @@ func _entries(kind: String) -> Array:
 	return out
 
 
+## False while the 3D model of an entry is not in the project: such things are shown, never sold or put on.
+static func in_stock(e: Dictionary) -> bool:
+	var m := String(e.get("model", ""))
+	match String(e.get("kind", "")):
+		"outfit", "pieces":
+			var id := m if e.kind == "pieces" else m + "_body"
+			return ResourceLoader.exists("res://assets/models/gear/%s.glb" % id)
+		"head", "back":
+			return m == "" or ResourceLoader.exists("res://assets/models/cosmetics/%s.glb" % m)
+		"weapon":
+			return ResourceLoader.exists("res://assets/models/weapons/%s.glb" % m)
+		"pet", "mount":
+			return ResourceLoader.exists("res://assets/models/%ss/%s.glb" % [e.kind, m])
+	return true
+
+
 func _worn(e: Dictionary) -> bool:
 	if e.kind == "pieces":
 		return Game.char.cos.outfit_parts.get(e.slot, "") == e.model
@@ -209,7 +225,9 @@ func refresh() -> void:
 func _select(id: String) -> void:
 	var e := _entry(id)
 	_sel = id
-	if e.kind == "pieces":
+	if not in_stock(e):
+		_try.erase(e.kind)
+	elif e.kind == "pieces":
 		_try_parts[e.slot] = e.model
 		_try.outfit = "" # a whole outfit would cover the piece
 	else:
@@ -244,9 +262,12 @@ func _detail() -> void:
 	if not own and e.currency == "none":
 		bits.append(String(e.source))
 	_desc.text = String(e.desc) + ("\n" if String(e.desc) != "" and not bits.is_empty() else "") + ". ".join(PackedStringArray(bits))
-	if own:
+	if not in_stock(e) and not _worn(e):
+		_act.text = "Still being sewn" if e.kind in ["outfit", "pieces"] else "Not in stock yet"
+		_act.disabled = true
+	elif own:
 		_act.text = "Take off" if _worn(e) else "Wear"
-		_act.disabled = _worn(e) and e.kind == "weapon" and false
+		_act.disabled = false
 	elif e.currency == "none":
 		_act.text = "Not found yet"
 		_act.disabled = true
@@ -258,7 +279,7 @@ func _detail() -> void:
 
 func _action() -> void:
 	var e := _entry(_sel)
-	if e.is_empty():
+	if e.is_empty() or not in_stock(e) and not _worn(e):
 		return
 	if Game.cos_owned(e.id):
 		if _worn(e):
@@ -294,7 +315,6 @@ func _preview() -> void:
 	v.clear_prop()
 	var had := v.model != null
 	v.show_look(a)
-	_plate.aura(String(a.cosmetics.get("aura", "")))
 	_plate.color = _color(_entry(_sel))
 	if not had:
 		v.set_yaw(0.3, true)
@@ -304,8 +324,7 @@ func _preview() -> void:
 		var id: String = _try.get(_kind, Game.char.cos.worn.get(_kind, ""))
 		if id != "":
 			var m: String = DB.COSMETICS[id].model
-			if v.show_prop("res://assets/models/%ss/%s.glb" % [_kind, m]):
-				_plate.aura("")
+			v.show_prop("res://assets/models/%ss/%s.glb" % [_kind, m])
 	_plate.pose("cast_loop" if _kind == "weapon" else "idle")
 	if _kind in FACE_KINDS:
 		v.set_zoom(2.35)

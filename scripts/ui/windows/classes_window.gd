@@ -264,14 +264,14 @@ class Card extends Control:
 			if fr > 0.02:
 				draw_colored_polygon(LacquerBox.slab(Rect2(tx + 1, c.y + 10.5, 8 + 190 * fr, 10), 4), UIStyle.XP)
 			draw_polyline(LacquerBox.closed(b), Color(UIStyle.PAPER, 0.8), 1.5, true)
-			if cap:
-				draw_string(UIStyle.font(700, true), Vector2(tx + 212, c.y + 23), "MAX", HORIZONTAL_ALIGNMENT_LEFT, -1, 17, UIStyle.BRONZE_HI)
 			var lv := str(int(i.level))
 			var w := f.get_string_size(lv, HORIZONTAL_ALIGNMENT_LEFT, -1, 44).x
 			draw_string_outline(f, Vector2(r.end.x - w - 28, c.y + 16), lv, HORIZONTAL_ALIGNMENT_LEFT, -1, 44, 11, UIStyle.INK)
 			draw_string(f, Vector2(r.end.x - w - 28, c.y + 16), lv, HORIZONTAL_ALIGNMENT_LEFT, -1, 44, UIStyle.BRONZE_HI)
-			draw_string_outline(g, Vector2(r.end.x - w - 54, c.y + 14), "Lv", HORIZONTAL_ALIGNMENT_LEFT, -1, 17, 7, UIStyle.INK)
-			draw_string(g, Vector2(r.end.x - w - 54, c.y + 14), "Lv", HORIZONTAL_ALIGNMENT_LEFT, -1, 17, UIStyle.PAPER)
+			var lt := "Max" if cap else "Lv"
+			var lx: float = r.end.x - w - 34 - g.get_string_size(lt, HORIZONTAL_ALIGNMENT_LEFT, -1, 17).x
+			draw_string_outline(g, Vector2(lx, c.y + 14), lt, HORIZONTAL_ALIGNMENT_LEFT, -1, 17, 7, UIStyle.INK)
+			draw_string(g, Vector2(lx, c.y + 14), lt, HORIZONTAL_ALIGNMENT_LEFT, -1, 17, UIStyle.PAPER)
 		draw_polyline(LacquerBox.closed(p), UIStyle.BRONZE_HI if sel else (UIStyle.PAPER if _h or active else Color("8f80cc")), 4.0 if sel else 2.0, true)
 		if active:
 			var t := LacquerBox.slab(Rect2(o + 14, -1, 74, 22), 7)

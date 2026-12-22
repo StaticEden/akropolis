@@ -74,10 +74,13 @@ class Map:
         """point on island a's rim looking at island b"""
         A,Bb=s.isl[a],s.isl[b]; th=math.atan2(Bb['z']-A['z'],Bb['x']-A['x']); q=float(A['rim'](th))-inset; return A['x']+math.cos(th)*q,A['z']+math.sin(th)*q
     def bridge(s,a,b,w=6.0,arch=2.2,pa=None,pb=None,kit='bridge_seg',soft=7):
-        x0,z0=pa or s.rimpt(a,b); x1,z1=pb or s.rimpt(b,a); y0,y1=s.isl[a]['y'],s.isl[b]['y']; s.level(x0,z0,5,y0,soft); s.level(x1,z1,5,y1,soft); L=math.hypot(x1-x0,z1-z0); yaw=math.atan2(x1-x0,z1-z0); arch=round(max(.25,min(arch,(.58*L-abs(y1-y0))/4)),3)
-        s.bridges.append([round(v,3) for v in (x0,z0,y0,x1,z1,y1,w,arch)]); s.DECK.append([round((x0+x1)/2,3),round((z0+z1)/2,3),w/2,round(L/2+.4,3),round(yaw,5),y0,y1,arch]); n=max(2,round(L/2.0)); f=lambda t:y0+(y1-y0)*t+arch*(1-(2*t-1)**2)
-        for i in range(n):
-            t0,t1=i/n,(i+1)/n; h0,h1=f(t0),f(t1); t=(t0+t1)/2; l=math.hypot(L/n,h1-h0); s.put(kit,x0+(x1-x0)*t,z0+(z1-z0)*t,yaw+pi/2,1.0,y=(h0+h1)/2,sx=l/2.0*1.02) if False else s.put(kit,x0+(x1-x0)*t,z0+(z1-z0)*t,yaw,1.0,y=(h0+h1)/2,sx=1.0,pitch=-math.atan2(h1-h0,L/n))
+        x0,z0=pa or s.rimpt(a,b); x1,z1=pb or s.rimpt(b,a); y0,y1=s.isl[a]['y'],s.isl[b]['y']; s.level(x0,z0,5,y0,soft); s.level(x1,z1,5,y1,soft); L=math.hypot(x1-x0,z1-z0); yaw=math.atan2(x1-x0,z1-z0); ux,uz=(x1-x0)/L,(z1-z0)/L; m=3.6; l=L-2*m; arch=round(max(.2,min(arch,(.60*l-abs(y1-y0))/4)),3); print('bridge',a,b,'length %.0f rise %.0f steepest %.0f deg'%(L,y1-y0,math.degrees(math.atan((abs(y1-y0)+4*arch)/l))))
+        # flat landings on both rims, the climb only between them
+        s.bridges.append([round(v,3) for v in (x0+ux*m,z0+uz*m,y0,x1-ux*m,z1-uz*m,y1,w,arch,m)]); s.DECK.append([round((x0+x1)/2,3),round((z0+z1)/2,3),w/2,round(l/2,3),round(yaw,5),y0,y1,arch]); s.DECK.append([round(x0+ux*m/2,3),round(z0+uz*m/2,3),w/2,m/2+.3,round(yaw,5),y0,y0]); s.DECK.append([round(x1-ux*m/2,3),round(z1-uz*m/2,3),w/2,m/2+.3,round(yaw,5),y1,y1])
+        def f(d):
+            t=min(1,max(0,(d-m)/l)); return y0+(y1-y0)*t+arch*(1-(2*t-1)**2)
+        d=2.4
+        while d<L-2.0: e=min(2.0,L-2.0-d+.5); h0,h1=f(d),f(d+2.0); s.put(kit,x0+ux*(d+1),z0+uz*(d+1),yaw,1.0,y=(h0+h1)/2,sx=1.0,pitch=-math.atan2(h1-h0,2.0)); d+=2.0
         s.OB.append(((x0+x1)/2,(z0+z1)/2,w/2+.5,L/2+4,yaw)); s.roads[f'{a}_{b}']=dict(p=np.array([[x0,z0],[x1,z1]]),w=w); return (x0,z0),(x1,z1)
     def pond(s,x,z,r,isle,ang,width=3.4,drop=60,out=5.0):
         """a pond, a brook to the rim and a fall into nothing"""

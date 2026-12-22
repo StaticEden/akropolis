@@ -207,7 +207,7 @@ def piece(st, slot):
 PAL = {}
 def gear_mats(st):
     base_mats(); 
-    for k, a in PAL[st].items(): mat(k, *a[0], **a[1])
+    for k, a in PAL[st].items(): mat(k, *a[0], **{q: v for q, v in a[1].items() if not (q == 'detail' and v in ('weave', 'leather', 'hammer', 'scratch', 'fur', 'rock', 'marble', 'denim'))})      # anime: flat colour instead of surface noise
 def m_(c, rough=.8, metal=0., **k): return ((c, rough, metal), k)
 BUDGET = dict(body=16000, head=7000, hands=4200, legs=5200, feet=4400)
 def build_piece(st, slot, ao=True):

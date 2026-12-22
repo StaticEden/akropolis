@@ -7,6 +7,7 @@ extends Node3D
 const DIR := "res://assets/models/"
 const HIDES := {"body": ["Torso", "Arms"], "hands": ["Hands"], "legs": ["Legs"], "feet": ["Feet"]}
 const OWN_GLOW := ["grill", "eclipse", "skylander", "kolossus"]      # sets whose glow colour is part of the design, others glow in the rarity colour
+const TUCK := ["ragged_head", "tweaker_head"]      # real hats: only the hair below the brim shows
 const LOOPS := ["idle", "walk", "run", "combat_idle", "combat_run", "cast_loop", "fall", "sit", "talk", "twitch_idle", "glide", "ride", "swim", "dance_1", "dance_2", "dance_3", "dance_4", "dance_5", "dance_6"]
 const HEAD_SCALE := 1.18
 const SIZE := 0.955       # the figure is modelled 1.9 m tall with its long legs
@@ -142,7 +143,7 @@ func _paint(n: Node, colors: Dictionary) -> void:
 				if key == "Face": continue
 				var tone: Color = colors.get(key, m.albedo_color)
 				var glow := Color.BLACK
-				if key == "Glow": glow = tone
+				if key == "Glow": glow = tone if colors.has("Glow") else tone * 0.3; glow.a = 1.0
 				elif key == "Accent": glow = tone * float({"cindral": 0.6, "marmoreal": 0.35}.get(look.get("race", ""), 0.0)); glow.a = 1.0
 				n.set_surface_override_material(i, _toon(m, key, tone, glow))
 	for c in n.get_children(): _paint(c, colors)
@@ -226,7 +227,7 @@ func set_equipment(items: Dictionary) -> void:
 		gear_nodes[s] = got
 		if HIDES.has(s):
 			for h in HIDES[s]: _hidden[h] = true
-		if s == "head" and not it.get("keep_hair", false): _hidden["hair"] = true
+		if s == "head" and (not it.get("keep_hair", false) or String(it.get("model", "")) in TUCK): _hidden["hair"] = true
 	if not items.has("weapon"): _set_weapon({})
 	_refresh_visibility()
 

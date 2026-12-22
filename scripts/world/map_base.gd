@@ -479,10 +479,12 @@ func _make_colliders(d: Dictionary) -> void:
 ## One smooth walkable strip for an arched bridge [x0,z0,y0,x1,z1,y1,width,arch], plus railings.
 func _bridge_body(b: Array) -> void:
 	var p0 := Vector3(b[0], b[2], b[1]); var p1 := Vector3(b[3], b[5], b[4]); var flat := Vector3(p1.x - p0.x, 0, p1.z - p0.z); var ln := flat.length(); var side := flat.normalized().cross(Vector3.UP) * float(b[6]) * 0.5; var n := maxi(6, int(ln / 1.5)); var pts: Array[Vector3] = []; var f := PackedVector3Array()
-	var ext := 0.4 / ln
+	var land := (float(b[8]) if b.size() > 8 else 0.4) + 0.3
+	pts.append(p0 - flat.normalized() * land)
 	for i in n + 1:
-		var t := lerpf(-ext, 1.0 + ext, i / float(n)); var tc := clampf(t, 0.0, 1.0)
-		pts.append(p0 + flat * t + Vector3(0, (p1.y - p0.y) * tc + float(b[7]) * (1.0 - pow(2.0 * tc - 1.0, 2.0)), 0))
+		var t := i / float(n)
+		pts.append(p0 + flat * t + Vector3(0, (p1.y - p0.y) * t + float(b[7]) * (1.0 - pow(2.0 * t - 1.0, 2.0)), 0))
+	pts.append(Vector3(p1.x, p1.y, p1.z) + flat.normalized() * land); n += 2
 	for i in n:
 		var a := pts[i]; var c := pts[i + 1]
 		for t in [[a - side, a + side, c + side], [a - side, c + side, c - side]]: f.append_array(PackedVector3Array(t))

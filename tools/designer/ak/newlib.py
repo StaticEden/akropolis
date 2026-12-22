@@ -50,3 +50,32 @@ def on(ms, f, p, d=(0, 1, 0), lift=.0, up=UP):
     q, n = at(f, p, d); return [tw(placed(m, q + n * lift, n, up)) for m in (ms if isinstance(ms, list) else [ms])]
 def flat(name, c, metal=0.): return m_(c, .8, metal)
 def star5_(r, t=.006, mat='Trim'): a = np.arange(10) / 10 * 2 * np.pi + np.pi / 2; q = np.where(np.arange(10) % 2, r * .50, r); return plate(np.stack([np.cos(a) * q, np.sin(a) * q], 1), t, min(.0018, t * .3), mat, dome=t * .7, n_in=1)
+def rrect(w, h, r=.25, n=5):
+    r = min(w, h) * r; o = []
+    for cx, cy, a0 in ((w - r, h - r, 0), (-w + r, h - r, 90), (-w + r, -h + r, 180), (w - r, -h + r, 270)): o += [(cx + r * math.cos(math.radians(a0 + 90 * i / (n - 1))), cy + r * math.sin(math.radians(a0 + 90 * i / (n - 1)))) for i in range(n)]
+    return o
+def shirt(off=.007, mat='Primary', neck=(.03, .03, .0, 1.492, 1.6), sl=1.9, loose=.004, z=.985):
+    ms = [shell(off, [lambda P: arm_hole(P, .150, .085), neckline(*neck), lambda P: P[:, 2] - z], mat=mat, dec=.45), skin_torso(lambda c: c[:, 2] > 1.38)]
+    if sl: ms.append(sleeve(lambda P, t: off + loose * np.sin(np.clip(t / sl, 0, 1) * np.pi), -.1, sl, .003, mat, dec=.5, r=.12))
+    return ms
+def coat(off=.017, mat='Primary', gap=.034, vee=.10, slv=1.85, trim='Trim', z=1.045, r=.005, cuff=.0, top=1.505):
+    """open front coat body and sleeves with piping"""
+    op = lambda P: np.where(P[:, 1] < 0, np.abs(P[:, 0]) - (gap + vee * sstep(1.28, 1.50, P[:, 2])), .05); j = sheet(body, lambda P: off + .003 * fold(P, (.3, .1, 1), 9, 1, .5, 3), [op, lambda P: top - P[:, 2] + .4 * np.maximum(0, np.abs(P[:, 0]) - .08), lambda P: P[:, 2] - z, lambda P: .16 - np.where(isarm(P), armt(P), -1)], dec=.6)
+    ms = hems(j, r, trim, lambda P: (P[:, 1] < -.01) & (np.abs(P[:, 0]) < .15)) + [j.solidify(.005)]
+    if slv: ms.append(sleeve(lambda P, t: off * .75 + .010 * np.exp(-((t - .15) / .2) ** 2) + cuff * sstep(slv - .5, slv, t), .02, slv, .004, mat, r=.15, inner=False))
+    return ms
+def cuffs(t, h, off, mat, sr=1, prof='flat'):
+    g = lambda P: arm(sym(P)); c, d = (S_ + ADIR * t * LUA, ADIR) if t < 1 else (E_ + FD * (t - 1) * LLA, FD); return both(ringm(g, c, d, h, off, mat, 30, r=.14, prof=prof))
+def tails(z0, z1, a0, a1, off=.02, flare=.13, mat='Primary', trim='Trim', pleats=6, amp=.018, hem=None, lining=None, seed=2, r=.006, p=1.0, nu=64, nv=11):
+    sk = skirt(z0, z1, off, flare, pleats, amp, a0, a1, nu=nu, nv=nv, hem=hem, mat=mat, solid=False, seed=seed, p=p); ms = (hems(sk, r, trim) if trim else []) + [sk.solidify(.005)]
+    if lining: li = skirt(z0 - .01, z1 + .02, off - .008, flare - .012, pleats, amp, a0 + 1.5, a1 - 1.5, nu=nu // 2 + 4, nv=7, hem=hem, mat=lining, seed=seed, p=p); ms.append(li)
+    return ms
+def stick(L, **b): return [rigid(m, **b) for m in L]
+def feather(L, w, mat, bend=.12, tipm=None):
+    m = leaf(L, w, mat, bend=bend, fold_=.18, nx=9)
+    if tipm: m.mat[m.centers()[:, 1] > L * .66] = tipm
+    return m
+def longboot(top=.42, mat='Primary', solem='Secondary', heel=.016, off=.004, cuffm='Trim', toe=None):
+    f = lambda P: shoe(sym(P)) - off; b = sheet(f, .002, [lambda P: top + .02 * np.cos(np.arctan2(P[:, 0] - .107, -P[:, 1])) - P[:, 2], lambda P: P[:, 0] - .001], (axis(.02, .20, .0105), axis(-.25, .13, .0110), axis(.0, top + .05, .0130)), mat, .55); c = b.centers()
+    if toe: b.setmat(toe, (c[:, 1] < -.155) & (c[:, 2] < .09))
+    return hems(b, .0075, cuffm, lambda P: P[:, 2] > .1) + [b.solidify(.005), sole(heel, .008, solem)]

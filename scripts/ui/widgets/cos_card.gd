@@ -71,6 +71,8 @@ func _draw() -> void:
 	if _worn:
 		draw_colored_polygon(LacquerBox.slab(Rect2(22, y - 16, SZ.x - 44, 20), 7), UIStyle.CORAL)
 		HudParts.text_c(self, UIStyle.font(700, true), Vector2(SZ.x * 0.5, y), "Worn", 15, UIStyle.PAPER, 0)
+	elif not WardrobeWindow.in_stock(d):
+		HudParts.text_c(self, f, Vector2(SZ.x * 0.5, y), "Soon", 14, UIStyle.MUTED, 5)
 	elif _owned:
 		HudParts.text_c(self, f, Vector2(SZ.x * 0.5, y), "Owned", 14, UIStyle.GOOD, 5)
 	elif String(d.get("currency", "none")) != "none":

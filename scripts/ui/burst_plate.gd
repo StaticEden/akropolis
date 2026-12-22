@@ -14,8 +14,6 @@ var _t := 0.0
 var _kick := 0.0
 var _pose := ""
 var _pose_t := 0.0
-var _tag := ""
-var _aura: Node3D
 
 
 func _init(px := Vector2(460, 600), l := 46.0) -> void:
@@ -32,27 +30,12 @@ func _init(px := Vector2(460, 600), l := 46.0) -> void:
 	add_child(view)
 
 
-## Ribbon with text across the lower left corner ("" hides it).
-func tag(t: String) -> void:
-	_tag = t
-	queue_redraw()
-
-
 ## Plays a pose; one-shot moves are struck again every few seconds.
 func pose(anim: String) -> void:
 	_pose = anim
 	_pose_t = 0.0
 	if view.model:
 		view.model.play(anim, 1.0, 0.1)
-
-
-func aura(id: String) -> void:
-	if _aura:
-		_aura.queue_free()
-		_aura = null
-	if id != "" and DB.COSMETICS.has(id):
-		_aura = Fx.aura(id, Color(DB.COSMETICS[id].color))
-		view._pivot.add_child(_aura)
 
 
 func _process(dt: float) -> void:
@@ -104,10 +87,6 @@ func _draw_bg() -> void:
 		var q2 := Vector2(size.x * (0.14 + 0.145 * i), size.y * (0.95 - u * 0.9))
 		HudParts.star(_bg, q2, 11.0 * sin(u * PI), Color(1, 1, 0.92, 0.85), u * 1.5)
 	_bg.draw_polyline(LacquerBox.closed(p), UIStyle.PAPER, 4.0, true)
-
-
-func _draw() -> void:
-	pass
 
 
 ## Text ribbon drawn over the model.

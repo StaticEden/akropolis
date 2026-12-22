@@ -134,6 +134,10 @@ def both_sides(mk, c, up=(0, 0, 1), off=0.):
     return [placed(mk(), A(c, float) + v3(0, s * off, 0), (0, s, 0), up) for s in (-1, 1)]
 def ring2d(R0, w, a0=0., a1=360., mat='GoldF', c=(0, 0, 0), flat=.8, taper=False, n=40):
     a = np.radians(np.linspace(a0, a1, n + (a1 - a0 >= 359.9))[:n]); t = np.linspace(0, 1, n); r = w * (np.sin(np.pi * t) ** .7 * .95 + .05) if taper else w; return tube(A(c, float) + np.stack([np.cos(a) * R0, 0 * a, np.sin(a) * R0], 1), r, 8, mat, closed=a1 - a0 >= 359.9, flat=flat, up=v3(0, 1, 0) if a1 - a0 < 359.9 else None)
+def rrect(w, h, r=.25, n=5):
+    r = min(w, h) * r; o = []
+    for cx, cy, a0 in ((w - r, h - r, 0), (-w + r, h - r, 90), (-w + r, -h + r, 180), (w - r, -h + r, 270)): o += [(cx + r * math.cos(math.radians(a0 + 90 * i / (n - 1))), cy + r * math.sin(math.radians(a0 + 90 * i / (n - 1)))) for i in range(n)]
+    return o
 def bolt(L, w, mat, t=.008): return plate(outline([(-.10 * w, L * .5), (w * .9, L * .5), (w * .30, L * .12), (w * .95, L * .12), (-w * .35, -L * .5), (w * .02, -L * .06), (-w * .70, -L * .06)], 40), t, .002, mat, n_in=1)
 def wing(L, mat, n=4, sgn=1):
     o = []
@@ -165,7 +169,7 @@ def spatula(head, w, h, z0, L=-.42, handle='WoodF', metal='IronF', slots=4, slot
     ms = [ltube([(.0, L), (.017, L + .006), (.020, L + .022), (.017, L + .05), (.0165, .10), (.019, .13), (.013, .145)], handle, 14), wrapgrip(.0168, -.13, .10, 'Red', .016, .003), ltube([(.0195, L + .06), (.023, L + .066), (.023, L + .084), (.0195, L + .09)], metal, 14), ltube([(.0185, .125), (.024, .132), (.024, .152), (.012, .165)], metal, 14), ring2d(.018, .0045, mat=metal, c=(0, 0, L - .016))]
     ms.append(tube([v3(0, 0, .14), v3(0, .008, z0 * .6), v3(0, .010, z0 - .03), v3(0, 0, z0 + .02)], [.0125, .0110, .0125, .0170], 9, metal, n=16)); o = [(-w * .55, 0), (w * .55, 0), (w * .92, h * .16), (w, h * .88), (w * .88, h), (-w * .88, h), (-w, h * .88), (-w * .92, h * .16)]; pl_ = plate(outline(o, 56), .018, .005, head, n_in=2); ms.append(placed(pl_, v3(0, .009, z0), (0, -1, 0)))
     if rimm: ms.append(placed(plate(outline([(x * 1.06, (y - h * .5) * 1.05 + h * .5) for x, y in o], 56), .010, .003, rimm, n_in=1), v3(0, .005, z0), (0, -1, 0)))
-    for i in range(slots): x = (i - (slots - 1) / 2) * w * 1.55 / slots; ms += both_sides(lambda: plate(outline([(-w * .085, -h * .30), (w * .085, -h * .30), (w * .085, h * .30), (-w * .085, h * .30)], 20), .0035, .001, slotm, n_in=1), v3(x, 0, z0 + h * .52), off=.0085)
+    for i in range(slots): x = (i - (slots - 1) / 2) * w * 1.55 / slots; ms += both_sides(lambda: plate(rrect(w * .085, h * .30, .9), .0035, .001, slotm, n_in=1), v3(x, 0, z0 + h * .52), off=.0085)
     return ms
 @weapon('spatula_iron')
 def _(): return spatula('SteelF', .105, .27, .36)

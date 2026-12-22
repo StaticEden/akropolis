@@ -2,13 +2,13 @@
 from maplib import *
 M=Map('skylands',-200,-290,401,561,5); M.start(); R=M.R
 # ---------------- islands: name, x, z, top, radius
-for a in (('arrival',0,226,57,21,11,.5,1.3),('nephele',0,112,46,58,12,.5,.9),('falls',-112,58,54,36,13,1.3,1.0),('grove',114,46,43,41,14,1.4,.9),('meadow',2,-22,59,43,15,1.5,.95),('bells',-98,-72,70,33,16,.8,1.1),('foxes',100,-76,68,32,17,1.2,1.1),('backstage',0,-122,80,25,18,.5,1.2),('stage',0,-214,92,41,19,.0,.9),
-    ('i_shrine',-74,132,50,8.5,31,.2,1.5),('i_grove',164,2,47,8,32,.2,1.6),('i_bells',-146,-88,74,8,33,.2,1.7),('i_high',52,-118,76,7.5,34,.2,1.7)): M.island(*a[:6],amp=a[6],depth=a[7])
+for a in (('arrival',0,226,57,21,11,.5,1.3),('nephele',0,112,46,58,12,.5,.9),('falls',-112,58,54,36,13,1.3,1.0),('grove',114,46,43,41,14,1.4,.9),('meadow',2,-22,56,43,15,1.5,.95),('bells',-98,-72,66,33,16,.8,1.1),('foxes',100,-76,62,32,17,1.2,1.1),('backstage',0,-122,69,25,18,.5,1.2),('stage',0,-214,79,41,19,.0,.9),
+    ('i_shrine',-74,132,50,8.5,31,.2,1.5),('i_grove',164,2,47,8,32,.2,1.6),('i_bells',-146,-88,69,8,33,.2,1.7),('i_high',52,-118,66,7.5,34,.2,1.7)): M.island(*a[:6],amp=a[6],depth=a[7])
 M.sp[...,3]=1
 B=M.bridge
 b1=B('arrival','nephele',7,.6); b2=B('nephele','falls',6,2.0); b3=B('nephele','grove',6,2.4); b4=B('nephele','meadow',7,2.4); b5=B('falls','bells',6,2.4); b6=B('grove','foxes',6,2.6); b7=B('meadow','bells',6,2.2); b8=B('meadow','foxes',6,2.2); b9=B('meadow','backstage',7,1.6); b10=B('backstage','stage',8,1.4)
 # ---------------- paths
-I_=M.isl; M.level(0,-214,33,92,4); M.level(0,116,26,46.0,10)
+I_=M.isl; M.level(0,-214,33,79,4); M.level(0,116,26,46.0,10)
 M.road('r_arrival',[(0,236),(0,226),b1[0]],5); 
 def ring(cx,cz,r,a0,a1,n=9): return [(cx+math.cos(a0+(a1-a0)*i/n)*r,cz+math.sin(a0+(a1-a0)*i/n)*r) for i in range(n+1)]
 TX,TZ=0,100                                  # the great cherry tree
@@ -37,7 +37,7 @@ for n in ('r_village_w','r_village_e','r_village_n','r_village_n2','r_falls','r_
     p=M.roads[n]['p']
     for i in range(9,len(p)-8,14):
         t=p[min(i+1,len(p)-1)]-p[i]; t=t/(np.hypot(*t)+1e-6); sg=1 if (i//14)%2 else -1; x,z=p[i]+np.array([-t[1],t[0]])*sg*3.6
-        if M.free((x,z,.5,.5,0),.1) and M.at(M.edge,x,z)>1.5: M.put('sky_lamp',x,z,math.atan2(-t[1]*-sg,t[0]*-sg),ob=(1,1)); M.lamp(x,z,3.2,1.2,9,'w')
+        if M.free((x,z,.5,.5,0),.1) and M.at(M.edge,x,z)>1.5 and M.rd(x,z)>.7: M.put('sky_lamp',x,z,math.atan2(-t[1]*-sg,t[0]*-sg),ob=(1,1)); M.lamp(x,z,3.2,1.2,9,'w')
 # ---------------- arrival: the frame of the first picture
 M.put('sakura_1',-15,227,.4,1.15,ob=(4,4)); M.put('sakura_0',16,231,2.0,1.05,ob=(4,4)); M.put('ruin_column_c',12,217,1.0,.6,ob=(3,3)); M.put('ruin_column_b',-11,214,1.0,.9,ob=(3,3)); M.put('sign_sky',5.4,215,.25,ob=(2,1)); 
 # ---------------- the isles
@@ -45,13 +45,13 @@ M.put('great_bell',-108,-84,yawto(-108,-84,-94,-66),ob=(10,8)); M.put('tent_a',-
 for x,z,k,y in ((92,-92,'ruin_arch',.3),(112,-60,'ruin_column_b',1),(117,-86,'ruin_column_a',2),(84,-86,'ruin_fallen',.6),(-124,26,'ruin_column_b',.2),(-88,82,'ruin_column_a',1.0),(26,4,'ruin_wall',.7),(-30,-22,'ruin_column_a',.5),(16,-128,'ruin_column_b',.4),(-8,-138,'ruin_column_a',.9)): M.put(k,x,z,y,dy=-.1,ob=(5,4) if 'column' not in k else (3,3))
 for x,z,y in ((-22,-14,.4),(24,-20,1.4),(10,-52,2.2),(94,58,.3),(-92,40,.9)): M.put('pinwheel',x,z,y,ob=(1.4,1.4))
 # ---------------- the stage
-M.put('stage_aello',0,-240,0,y=92,ob=(40,14)); 
+M.put('stage_aello',0,-240,0,y=79,ob=(40,14)); 
 for i in range(9):
     a=math.radians(-8+i*24.5); x,z=math.cos(a)*35.2,-214+math.sin(a)*35.2
-    if abs(x)>7 or z<-214: M.put('speaker_tower' if i%2==0 else 'ruin_column_c',x,z,yawto(x,z,0,-214),1.0 if i%2==0 else .9,y=92,ob=(4,4)); M.lamp(x*.93,-214+(z+214)*.93,4,1.6,13,'v' if i%2 else 't')
+    if abs(x)>7 or z<-214: M.put('speaker_tower' if i%2==0 else 'ruin_column_c',x,z,yawto(x,z,0,-214),1.0 if i%2==0 else .9,y=79,ob=(4,4)); M.lamp(x*.93,-214+(z+214)*.93,4,1.6,13,'v' if i%2 else 't')
 for i in range(40):
     a=2*pi*i/40; x,z=math.cos(a)*33.6,-214+math.sin(a)*33.6
-    if not(z>-214 and abs(x)<4.6): M.walls.append([round(x,2),93,round(z,2),round(math.atan2(math.cos(a),math.sin(a)),4),6,5.5])
+    if not(z>-214 and abs(x)<4.6): M.walls.append([round(x,2),80,round(z,2),round(math.atan2(math.cos(a),math.sin(a)),4),6,5.5])
 # ---------------- monsters (kept clear of trees)
 SP=[('paper_wasp',-104,74,10,4,10),('paper_wasp',-118,46,9,4,10),('sakura_treant',122,42,12,3,11),('sakura_treant',98,64,10,2,11),('cloud_ray',18,-14,11,3,12),('cloud_ray',-16,-28,11,3,12),('paper_wasp',-104,-56,8,3,13),('storm_fox',108,-84,10,3,13),('storm_fox',94,-62,9,3,14),('storm_fox',7,-122,8,2,14),('aello',0,-216,1,1,15)]
 spd=lambda x,z:min(math.hypot(x-s[1],z-s[2])-s[3]*.8 for s in SP); near=lambda n,x,z:math.hypot(x-I_[n]['x'],z-I_[n]['z'])<I_[n]['r']*1.1
@@ -80,12 +80,12 @@ for k,x,z,tx,tz in (('elder_nimbus',-5.2,142.5,0,152),('trader_zephyra',10.6,140
 for i,(k,x,z,q,c,l) in enumerate(SP): N(f'Spawn_{i:02d}_{k}','monster_spawn',x,z,0 if k!='aello' else 0,dict(monster_id=k,count=c,radius=float(q),level=l))
 for k,(x,z,y) in S.items(): N('Stone_'+k,'aetherstone',x,z,y,dict(stone_id=k))
 for k,x,z,q in (('nephele_tree',0,125,12),('wind_shrine',-34,122,9),('aello_stage',0,-184,14),('great_bell',-100,-74,10),('waterfall',-108,62,10)): N('Landmark_'+k,'landmark',x,z,0,dict(landmark_id=k,radius=float(q)))
-M.spread('Bell','object_spawn',[(-34.5,129),(-94,30),(112,72),(28,2),(-112,-94)],lambda i:dict(object_id='wind_bell',count=1,radius=0.0)); M.spread('Shard','object_spawn',[(12,222),(-34,60),(140,30),(-26,-50),(118,-94),(52,-118,0,0)],lambda i:dict(object_id='star_shard',count=1,radius=0.0)); M.spread('Bento','object_spawn',[(36,60),(88,34),(-130,54),(-34,-8)],lambda i:dict(object_id='cherry_bento',count=1,radius=0.0))
+M.spread('Bell','object_spawn',[(-34.5,129),(-94,30),(112,72),(28,2),(-112,-94)],lambda i:dict(object_id='wind_bell',count=1,radius=0.0)); M.spread('Shard','object_spawn',[(12,222),(-34,60),(140,30),(-26,-50),(118,-94),(52,-118,0,0)],lambda i:dict(object_id='star_shard',count=1,radius=0.0,**(dict(jump=True) if i==5 else {}))); M.spread('Bento','object_spawn',[(36,60),(88,34),(-130,54),(-34,-8)],lambda i:dict(object_id='cherry_bento',count=1,radius=0.0))
 CH=[('tree',12,86,.4,0),('falls',-136,60,1.4,1),('grove',146,58,-1.6,0),('meadow',38,-34,-1.4,0),('i_shrine',-74,132,1.6,1),('i_grove',164,2,-2.0,2),('i_bells',-146,-88,1.2,2),('stage',21,-192,-2.6,2)]
 for k,x,z,y,t in CH:
     if not k.startswith('i_') and k!='stage': x,z=M.snap(x,z,.8)
     N('Chest_'+k,'chest_spawn',x,z,y,dict(chest_id='sky_'+k,tier=t,**(dict(jump=True) if k.startswith('i_') else {})))
-M.extra=dict(tree=[TX,TZ],stage=[0,-214,92],arena=[0,-214,26,1]); M.isle_meshes(); M.save('skylands.gd','skylands.tscn')
+M.extra=dict(tree=[TX,TZ],stage=[0,-214,79],arena=[0,-214,26,1]); M.isle_meshes(); M.save('skylands.gd','skylands.tscn')
 sh=np.where(M.H>VOID+1,1,0)[...,None]; C=np.array([150,190,230])*np.ones((M.NZ,M.NX,3)); 
 for i,cc in enumerate(((225,212,205),(200,170,130),(240,245,252),(130,190,90))): C=np.where(sh>0,C*(1-M.sp[...,i:i+1])+np.array(cc)*M.sp[...,i:i+1],C)
 im=Image.fromarray(np.clip(C,0,255).astype(np.uint8)).resize((M.NX*2,M.NZ*2)); from PIL import ImageDraw; d=ImageDraw.Draw(im); q=lambda x,z:(2*(x-M.X0),2*(z-M.Z0))

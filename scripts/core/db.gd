@@ -250,6 +250,7 @@ func _init() -> void:
 	NPCS.merge(Story.NPCS)
 	QUESTS.merge(Story.QUESTS)
 	SHOPS.merge(Story.SHOPS)
+	for q in QUESTS: if QUESTS[q]["level"] >= 10 and not QUESTS[q].get("tuned", false): QUESTS[q] = QUESTS[q].duplicate(); QUESTS[q]["xp"] = roundi(QUESTS[q]["xp"] * 0.58); QUESTS[q]["tuned"] = true
 	_items()
 	_abilities()
 	_abilities_high()

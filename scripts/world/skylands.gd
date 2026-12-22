@@ -63,13 +63,13 @@ func _extra() -> void:
 	_whale = Node3D.new(); add_child(_whale)
 	for m in _mesh_of("whale"): var mi := MeshInstance3D.new(); mi.mesh = m[1]; _whale.add_child(mi)
 	# the storm that stands around the stage
-	_storm = Node3D.new(); _storm.position = Vector3(0, 92, -222); add_child(_storm); _storm_mat = (_mats["Cloud"] as ShaderMaterial).duplicate(); _storm_mat.set_shader_parameter("violet", 0.85); _cloudy.append(_storm_mat)
+	_storm = Node3D.new(); _storm.position = Vector3(0, data["stage"][2], -222); add_child(_storm); _storm_mat = (_mats["Cloud"] as ShaderMaterial).duplicate(); _storm_mat.set_shader_parameter("violet", 0.85); _cloudy.append(_storm_mat)
 	for i in 26:
 		var a := TAU * i / 26.0; var r := 78.0 + 14.0 * sin(i * 2.3); var s := 1.7 + 0.7 * sin(i * 1.7)
 		for m in _mesh_of("cloud_%d" % (i % 3)):
 			var mi := MeshInstance3D.new(); mi.mesh = m[1]; mi.material_override = _storm_mat; mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; mi.transform = Transform3D(Basis(Vector3.UP, -a + PI * 0.5).scaled(Vector3.ONE * s), Vector3(cos(a) * r, -16.0 + 7.0 * sin(i * 3.1) + (0.0 if i % 2 else -8.0), sin(a) * r)); _storm.add_child(mi)
 	for i in 6:
-		var c := _light_cone(120.0, 0.5, 9.0, 0.35); c.position = Vector3((i - 2.5) * 11.0, 106.0, -238.0); (c.material_override as ShaderMaterial).set_shader_parameter("col", Color("7ff0ff") if i % 2 else Color("ff9ad8")); add_child(c); _spots.append(c)
+		var c := _light_cone(120.0, 0.5, 9.0, 0.35); c.position = Vector3((i - 2.5) * 11.0, data["stage"][2] + 14.0, -238.0); (c.material_override as ShaderMaterial).set_shader_parameter("col", Color("7ff0ff") if i % 2 else Color("ff9ad8")); add_child(c); _spots.append(c)
 	for i in 5:
 		var st := SurfaceTool.new(); st.begin(Mesh.PRIMITIVE_TRIANGLES); var p := Vector3(sin(i * 2.1) * 60.0, 150.0, -235.0 - 30.0 * absf(cos(i * 1.3))); var w := 1.1
 		for k in 7:
