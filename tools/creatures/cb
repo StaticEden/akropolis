@@ -1,0 +1,4 @@
+#!/bin/bash
+# cb <model or folder names...> : build creatures with Blender (one Blender at a time on the machine). No names = list
+cd "$(dirname "$0")/../.."; export PYTHONPATH="${AK_PY:-/home/claude/py312}" PYTHONDONTWRITEBYTECODE=1
+flock /tmp/bl.lock nice -n 3 blender -b --factory-startup --python-use-system-env --python-exit-code 1 --python tools/creatures/build.py -- "$@" 2>&1 | grep -vE "^(Blender 4|Blender quit|Read|$)|INFO|raco" | tail -${N:-30}

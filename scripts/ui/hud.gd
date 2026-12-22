@@ -4,8 +4,14 @@ extends CanvasLayer
 ## Mouse: only visible panels and buttons take events, everything else falls through to the camera.
 
 const SLOT_KEYS := [KEY_1, KEY_2, KEY_3, KEY_4, KEY_5, KEY_6, KEY_7, KEY_8, KEY_9, KEY_0]
-const MENU := [["inventory", "Inventory", "I"], ["character", "Character", "C"], ["abilities", "Abilities", "K"], ["journal", "Journal", "J"], ["map", "Map", "M"], ["pause", "Menu", "Esc"]]
+const DODGE_KEY := "Q"
+const DODGE_REFILL := 6.0
+## window id, name, key label, keycode
+const MENU := [["inventory", "Inventory", "I", KEY_I], ["character", "Character", "C", KEY_C], ["classes", "Classes", "L", KEY_L], ["abilities", "Abilities", "K", KEY_K], ["wardrobe", "Wardrobe", "O", KEY_O],
+	["journal", "Quest journal", "J", KEY_J], ["map", "Map", "M", KEY_M], ["bounties", "Bounties", "B", KEY_B], ["achievements", "Achievements", "H", KEY_H], ["pause", "Menu", "Esc", KEY_ESCAPE]]
 const MENU_ICONS := {"pause": "menu_settings"}
+const ZONE_SUB := {"akropolis": "City on the cliff", "southern_groves": "Levels 1 to 5", "northern_pass": "Levels 5 to 10", "kolossus_arena": "Level 10. Bring potions",
+	"nephele": "Village above the weather", "skylands": "Levels 10 to 15", "aello_stage": "Level 15. Standing room only", "palace_gate": "Levels 16 to 20", "ink_garden": "Mind the borders", "clock_hall": "You are late", "throne": "Level 20. Unfinished business"}
 
 var overlay: WorldOverlay
 var frame: PlayerFrame
@@ -19,9 +25,14 @@ var notes: Toasts
 var banner: Banner
 var dialogue: DialogueBox
 var death: DeathScreen
+var cinema: Cinema
+var card: HeroCard
+var combo: HudParts.ComboCounter
 var windows := {}
 
 var _root: Control
+var _play: Control ## everything that steps aside for dialogue
+var _entered := 0.0
 var _win_layer: Control
 var _shade: ColorRect
 var _hint: PanelContainer
@@ -42,35 +53,45 @@ func _ready() -> void:
 	_root.theme = UIStyle.theme()
 	add_child(_root)
 
+	_play = Control.new()
+	_play.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_play.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_root.add_child(_play)
 	overlay = WorldOverlay.new()
-	_root.add_child(overlay)
+	_play.add_child(overlay)
 	_vignette = Vignette.new()
 	_root.add_child(_vignette)
 	add_child(MapBaker.new())
 
 	frame = PlayerFrame.new()
-	_place(frame, Control.PRESET_CENTER_BOTTOM, Vector2(0, -14))
+	_place(frame, Control.PRESET_CENTER_BOTTOM, Vector2(0, -12))
+	card = HeroCard.new()
+	card.pressed.connect(toggle.bind("classes"))
+	_place(card, Control.PRESET_TOP_LEFT, Vector2(14, 12))
 	target = UnitFrame.new()
 	_place(target, Control.PRESET_CENTER_TOP, Vector2(0, 16))
 	boss = UnitFrame.new(true)
 	_place(boss, Control.PRESET_CENTER_TOP, Vector2(0, 14))
 	minimap = Minimap.new()
-	_place(minimap, Control.PRESET_TOP_RIGHT, Vector2(-18, 10))
+	_place(minimap, Control.PRESET_TOP_RIGHT, Vector2(-14, 8))
 	tracker = QuestTracker.new()
-	_place(tracker, Control.PRESET_TOP_RIGHT, Vector2(-26, 296))
+	_place(tracker, Control.PRESET_TOP_RIGHT, Vector2(0, 300))
+	combo = HudParts.ComboCounter.new()
+	combo.visible = false
+	_place(combo, Control.PRESET_CENTER_RIGHT, Vector2(-30, 40))
 	log_panel = LogPanel.new()
-	_place(log_panel, Control.PRESET_BOTTOM_LEFT, Vector2(16, -16))
+	_place(log_panel, Control.PRESET_BOTTOM_LEFT, Vector2(10, -14))
 	loot = Toasts.new()
-	_place(loot, Control.PRESET_BOTTOM_RIGHT, Vector2(-16, -84))
+	_place(loot, Control.PRESET_BOTTOM_RIGHT, Vector2(-16, -146))
 	notes = Toasts.new()
 	notes.centered = true
 	notes.limit = 3
 	notes.alignment = BoxContainer.ALIGNMENT_BEGIN
-	_place(notes, Control.PRESET_CENTER_TOP, Vector2(0, 178))
+	_place(notes, Control.PRESET_CENTER_TOP, Vector2(0, 150))
 	_build_menu()
 	_build_hint()
 	banner = Banner.new()
-	_root.add_child(banner)
+	_play.add_child(banner)
 	dialogue = DialogueBox.new()
 	_root.add_child(dialogue)
 
@@ -78,6 +99,8 @@ func _ready() -> void:
 	_win_layer.set_anchors_preset(Control.PRESET_FULL_RECT)
 	_win_layer.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_root.add_child(_win_layer)
+	cinema = Cinema.new()
+	_root.add_child(cinema)
 	death = DeathScreen.new()
 	_root.add_child(death)
 	_shade = ColorRect.new()
@@ -85,7 +108,7 @@ func _ready() -> void:
 	_shade.set_anchors_preset(Control.PRESET_FULL_RECT)
 	_shade.visible = false
 	_root.add_child(_shade)
-	for w: GameWindow in [InventoryWindow.new(), CharacterWindow.new(), JournalWindow.new(), MapWindow.new(), AbilitiesWindow.new(), ShopWindow.new()]:
+	for w: GameWindow in [InventoryWindow.new(), CharacterWindow.new(), JournalWindow.new(), MapWindow.new(), AbilitiesWindow.new(), ShopWindow.new(), ClassesWindow.new(), WardrobeWindow.new(), FountainWindow.new(), BountyWindow.new(), AchievementsWindow.new()]:
 		windows[w.id] = w
 		_win_layer.add_child(w)
 	var pw := PauseWindow.new()
@@ -104,9 +127,9 @@ func _ready() -> void:
 
 
 func _place(c: Control, preset: Control.LayoutPreset, off: Vector2) -> void:
-	_root.add_child(c)
+	_play.add_child(c)
 	c.set_anchors_and_offsets_preset(preset, Control.PRESET_MODE_MINSIZE)
-	var right := preset in [Control.PRESET_TOP_RIGHT, Control.PRESET_BOTTOM_RIGHT]
+	var right := preset in [Control.PRESET_TOP_RIGHT, Control.PRESET_BOTTOM_RIGHT, Control.PRESET_CENTER_RIGHT]
 	var mid := preset in [Control.PRESET_CENTER_TOP, Control.PRESET_CENTER_BOTTOM]
 	var low := preset in [Control.PRESET_BOTTOM_LEFT, Control.PRESET_BOTTOM_RIGHT, Control.PRESET_CENTER_BOTTOM]
 	c.grow_horizontal = Control.GROW_DIRECTION_BOTH if mid else (Control.GROW_DIRECTION_BEGIN if right else Control.GROW_DIRECTION_END)
@@ -114,11 +137,16 @@ func _place(c: Control, preset: Control.LayoutPreset, off: Vector2) -> void:
 	c.position += off
 
 
+## Two interlocking rows in the corner.
 func _build_menu() -> void:
-	var h := UIStyle.hbox(6)
-	for m: Array in MENU:
-		h.add_child(MenuButtonIcon.new(MENU_ICONS.get(m[0], "menu_" + m[0]), m[1], m[2], func() -> void: toggle(m[0])))
-	_place(h, Control.PRESET_BOTTOM_RIGHT, Vector2(-16, -16))
+	var v := UIStyle.vbox(5)
+	for row: Array in [MENU.slice(0, 5), MENU.slice(5)]:
+		var h := UIStyle.hbox(-3)
+		h.alignment = BoxContainer.ALIGNMENT_END
+		for m: Array in row:
+			h.add_child(MenuButtonIcon.new(MENU_ICONS.get(m[0], "menu_" + m[0]), m[1], m[2], func() -> void: toggle(m[0])))
+		v.add_child(h)
+	_place(v, Control.PRESET_BOTTOM_RIGHT, Vector2(-14, -12))
 
 
 func _build_hint() -> void:
@@ -127,10 +155,10 @@ func _build_hint() -> void:
 	(_hint.get_theme_stylebox("panel") as LacquerBox).set_margins(16, 7)
 	var h := UIStyle.hbox(12)
 	h.add_child(KeyCap.new("F"))
-	_hint_label = UIStyle.label("", UIStyle.S_BODY, UIStyle.IVORY, 700)
+	_hint_label = UIStyle.label("", 22, UIStyle.IVORY, 700, true)
 	h.add_child(_hint_label)
 	_hint.add_child(h)
-	_place(_hint, Control.PRESET_CENTER_BOTTOM, Vector2(0, -310))
+	_place(_hint, Control.PRESET_CENTER_BOTTOM, Vector2(0, -350))
 	_hint.visible = false
 
 
@@ -142,7 +170,7 @@ func _connect_game() -> void:
 	Game.quests_changed.connect(_on_quests)
 	Game.target_changed.connect(_on_target)
 	Game.log_line.connect(log_panel.add)
-	Game.toast.connect(func(t: String, s: String) -> void: notes.add("quest_main" if "uest" in t or "Return" in s else "xp", t, s, Color("ffdf94")))
+	Game.toast.connect(_on_toast)
 	Game.level_up.connect(_on_level)
 	Game.job_changed.connect(_on_job)
 	Game.damage_number.connect(overlay.add_number)
@@ -154,6 +182,16 @@ func _connect_game() -> void:
 	Game.player_respawned.connect(func() -> void: death.visible = false)
 	Game.cast_ended.connect(_on_cast_ended)
 	Game.boss_engaged.connect(_on_boss)
+	Game.class_switched.connect(_on_class)
+	Game.cosmetics_changed.connect(_on_cosmetics)
+	Game.stardust_changed.connect(_on_cosmetics)
+	Game.limit_cutin.connect(_on_cutin)
+	Game.combo_changed.connect(combo.hit)
+	Game.chapter_card.connect(func(t: String, s: String) -> void: cinema.chapter(t, s))
+	Game.achievement_unlocked.connect(_on_achievement)
+	Game.bounties_changed.connect(_on_quests)
+	Game.open_board.connect(func() -> void: (windows.bounties as GameWindow).open())
+	Game.open_boutique.connect(_on_boutique)
 	Game.boss_ended.connect(func() -> void: boss.set_unit(null); _on_target(_player_target()))
 
 
@@ -171,13 +209,62 @@ func _refresh_all() -> void:
 	_on_quests()
 
 
+func _on_toast(t: String, s: String) -> void:
+	if t.begins_with("Achievement"):
+		return # drawn by _on_achievement
+	var icon := "xp"
+	var col := Color("ffe39a")
+	if "uest" in t or "Return" in s or "ounty" in t:
+		icon = "quest_main"
+	elif "look" in t:
+		icon = "menu_wardrobe"
+		col = UIStyle.PINK.lightened(0.3)
+	elif "lasses" in t:
+		icon = "menu_classes"
+	notes.add(icon, t, s, col)
+
+
+func _on_class(c: String) -> void:
+	var d: Dictionary = DB.CLASSES[c]
+	card.dirty()
+	card.mood("happy", 2.0)
+	banner.push("job", String(d.get("short", d.name)), "Level %d. %s" % [int(Game.char.level), d.blurb], d.color, 1.7)
+	_refresh_all()
+	_dirty(["classes", "wardrobe"])
+
+
+func _on_cosmetics() -> void:
+	card.dirty()
+	_dirty(["wardrobe", "fountain", "classes", "shop", "character", "inventory"])
+
+
+func _on_cutin(_cls: String, move: String, shout: String, col: Color) -> void:
+	cinema.cutin(move, shout, col)
+
+
+func _on_achievement(id: String) -> void:
+	var a: Dictionary = DB.ACHIEVEMENTS.get(id, {})
+	notes.add("achievement", "Achievement: %s" % a.get("name", id), String(a.get("desc", "")), UIStyle.GOLD)
+	card.mood("smug", 2.5)
+	_dirty(["achievements"])
+
+
+func _on_boutique(page: String) -> void:
+	match page:
+		"classes": (windows.classes as GameWindow).open()
+		"fountain": (windows.fountain as GameWindow).open()
+		_:
+			(windows.wardrobe as WardrobeWindow).set_shop(true)
+			(windows.wardrobe as GameWindow).open()
+
+
 func _dirty(ids: Array) -> void:
 	for i in ids:
 		(windows[i] as GameWindow).mark_dirty()
 
 
 func _on_stats() -> void:
-	_dirty(["inventory", "character", "abilities", "shop"])
+	_dirty(["inventory", "character", "abilities", "shop", "classes"])
 
 
 ## Loot toasts come from comparing uids, so every source of items is covered.
@@ -200,7 +287,7 @@ func _on_inventory() -> void:
 
 func _on_quests() -> void:
 	tracker.refresh()
-	_dirty(["journal"])
+	_dirty(["journal", "bounties"])
 
 
 func _on_target(t: Variant) -> void:
@@ -209,6 +296,17 @@ func _on_target(t: Variant) -> void:
 
 
 func _on_boss(b: Node) -> void:
+	if b != boss.unit:
+		var id := String(b.get("id"))
+		var d: Dictionary = DB.MONSTERS.get(id, {})
+		var nm := String(d.get("name", b.get("display_name")))
+		var sub := String(d.get("title", ""))
+		if ", " in nm:
+			if sub == "":
+				sub = nm.get_slice(", ", 1)
+				sub = sub[0].to_upper() + sub.substr(1)
+			nm = nm.get_slice(", ", 0)
+		cinema.boss(id, nm, sub)
 	boss.set_unit(b)
 	_on_target(_player_target())
 
@@ -223,18 +321,19 @@ func _on_cast_ended(who: Object, ok: bool) -> void:
 
 
 func _on_level(lv: int) -> void:
-	banner.push("level", "Level %d" % lv, "HP and MP restored", UIStyle.GOLD)
+	banner.push("level", "Level %d!" % lv, "HP and MP restored", UIStyle.GOLD, 1.6)
+	card.mood("happy", 3.0)
 
 
 func _on_job(c: String) -> void:
 	var d: Dictionary = DB.CLASSES[c]
-	banner.push("job", "You are now a %s" % d.name, d.blurb, d.color, 4.2)
+	card.dirty()
+	banner.push("job", "You are now a %s" % d.get("short", d.name), d.blurb, d.color, 3.0)
 
 
 func _on_zone(z: String) -> void:
-	const SUB := {"akropolis": "City on the cliff", "southern_groves": "Levels 1 to 5", "northern_pass": "Levels 5 to 10", "kolossus_arena": "Level 10. Bring friends, or potions"}
 	if Game.ZONE_NAMES.has(z):
-		banner.push("zone", Game.ZONE_NAMES[z], SUB.get(z, ""), UIStyle.BRONZE_HI)
+		banner.push("zone", Game.ZONE_NAMES[z], ZONE_SUB.get(z, ""), UIStyle.CORAL if z in ["kolossus_arena", "aello_stage", "throne"] else UIStyle.TEAL)
 
 
 func _on_dialogue(npc: String, pages: Array, options: Array) -> void:
@@ -258,6 +357,8 @@ func _on_died() -> void:
 
 func toggle(id: String) -> void:
 	var w: GameWindow = windows[id]
+	if id == "wardrobe" and not w.visible:
+		(w as WardrobeWindow).set_shop(false)
 	if w.visible:
 		w.close()
 	elif not dialogue.visible and (not death.visible or id == "pause"):
@@ -309,24 +410,26 @@ func _unhandled_input(e: InputEvent) -> void:
 		if k in [KEY_ENTER, KEY_KP_ENTER, KEY_F]:
 			Game.respawn()
 	else:
-		used = true
-		match k:
-			KEY_I: toggle("inventory")
-			KEY_C: toggle("character")
-			KEY_J: toggle("journal")
-			KEY_M: toggle("map")
-			KEY_K: toggle("abilities")
-			_:
-				used = false
-				frame.press(SLOT_KEYS.find(k)) # feedback only, the player script acts on the key
+		used = false
+		for m: Array in MENU:
+			if m[3] == k and not e.shift_pressed:
+				toggle(m[0])
+				used = true
+		if not used:
+			frame.press(SLOT_KEYS.find(k), e.shift_pressed) # feedback only, the player script acts on the key
 	if used:
 		get_viewport().set_input_as_handled()
 
 
-func _process(_dt: float) -> void:
+func _process(dt: float) -> void:
+	_play.modulate.a = move_toward(_play.modulate.a, 0.0 if dialogue.visible else 1.0, dt * 6.0)
+	_play.visible = _play.modulate.a > 0.01
 	var p: Object = Game.player
 	if not is_instance_valid(p):
 		return
+	_entered += dt
+	if _entered > 1.0 and _entered - dt <= 1.0:
+		cinema.prepare()
 	var txt := ""
 	if p.has_method("interact_hint") and not Game.any_ui_open() and not death.visible:
 		txt = p.interact_hint()
@@ -380,20 +483,15 @@ class KeyCap extends Control:
 	func _init(k: String) -> void:
 		_k = k
 		mouse_filter = MOUSE_FILTER_IGNORE
-		custom_minimum_size = Vector2(30, 30)
+		custom_minimum_size = Vector2(32, 34)
 		size_flags_vertical = SIZE_SHRINK_CENTER
 
 	func _draw() -> void:
-		var pts := LacquerBox.outline(Rect2(Vector2.ONE, size - Vector2(2, 2)), 5)
-		draw_colored_polygon(pts, Color("f0e3c6"))
-		pts.append(pts[0])
-		draw_polyline(pts, UIStyle.BRONZE, 2.0, true)
-		var f := UIStyle.font(800)
-		var w := f.get_string_size(_k, HORIZONTAL_ALIGNMENT_LEFT, -1, 22).x
-		draw_string(f, Vector2((size.x - w) * 0.5, 22), _k, HORIZONTAL_ALIGNMENT_LEFT, -1, 22, Color("2a2030"))
+		HudParts.keycap(self, Rect2(1, 0, 30, 30), _k, 20)
 
 
 class MenuButtonIcon extends Control:
+	const S := 54.0
 	var _icon := ""
 	var _key := ""
 	var _hover := false
@@ -403,11 +501,15 @@ class MenuButtonIcon extends Control:
 		_icon = icon
 		_key = key
 		_cb = cb
-		custom_minimum_size = Vector2(54, 54)
+		custom_minimum_size = Vector2(S + 9, S)
 		mouse_filter = MOUSE_FILTER_PASS
 		texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 		mouse_entered.connect(func() -> void: _hover = true; queue_redraw(); UITip.show_text(self, "%s  (%s)" % [title, key], ""))
 		mouse_exited.connect(func() -> void: _hover = false; queue_redraw(); UITip.hide_for(self))
+
+	func _has_point(p: Vector2) -> bool:
+		var x := p.x - 9.0 * (1.0 - p.y / S)
+		return p.y >= 0.0 and p.y <= S and x >= 0.0 and x <= S
 
 	func _gui_input(e: InputEvent) -> void:
 		if e is InputEventMouseButton and e.button_index == MOUSE_BUTTON_LEFT:
@@ -417,12 +519,15 @@ class MenuButtonIcon extends Control:
 				_cb.call()
 
 	func _draw() -> void:
-		var pts := LacquerBox.outline(Rect2(Vector2.ONE, size - Vector2(2, 2)), 7)
-		draw_colored_polygon(pts, Color(UIStyle.LACQUER_HI if _hover else UIStyle.LACQUER, 0.85))
-		pts.append(pts[0])
-		draw_polyline(pts, UIStyle.BRONZE_HI if _hover else UIStyle.BRONZE, 1.5, true)
-		Icons.draw(self, _icon, Rect2(8, 4, 38, 38), Color.WHITE if _hover else Color(0.92, 0.9, 0.88))
+		var r := Rect2(1, 1, S + 7, S - 2)
+		var pts := LacquerBox.slab(r, 9)
+		draw_polyline(LacquerBox.closed(pts), UIStyle.INK, 6.0, true)
+		draw_colored_polygon(pts, UIStyle.BRONZE_HI if _hover else Color("3a2f7e", 0.94))
+		draw_colored_polygon(LacquerBox.below(pts, S * 0.6), Color("ffb53a") if _hover else Color("2a2160", 0.94))
+		draw_polyline(LacquerBox.closed(pts), UIStyle.PAPER, 2.0, true)
+		Icons.draw(self, _icon, Rect2(12, 4, 40, 40))
 		var f := UIStyle.font(800)
-		var w := f.get_string_size(_key, HORIZONTAL_ALIGNMENT_LEFT, -1, 16).x
-		draw_string_outline(f, Vector2(size.x - w - 5, size.y - 5), _key, HORIZONTAL_ALIGNMENT_LEFT, -1, 16, 6, UIStyle.INK)
-		draw_string(f, Vector2(size.x - w - 5, size.y - 5), _key, HORIZONTAL_ALIGNMENT_LEFT, -1, 16, UIStyle.IVORY)
+		var fs := 15
+		var w := f.get_string_size(_key, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
+		draw_string_outline(f, Vector2(S - w - 3, S - 6), _key, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, 8, UIStyle.INK)
+		draw_string(f, Vector2(S - w - 3, S - 6), _key, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, UIStyle.PAPER)

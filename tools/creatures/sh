@@ -1,0 +1,3 @@
+#!/bin/bash
+# sh key=value ... : contact sheet, see sheet.gd
+cd "$(dirname "$0")/../.."; export PATH=$PATH:/home/claude/bin; gl res://tools/creatures/sheet.tscn -- "$@" 2>&1 | grep -E "ERROR|SHEET|CANNOT|error|at:" | grep -vE "vsync|screen_space|materials_append" | head -20

@@ -1,10 +1,13 @@
 class_name Banner
 extends Control
-## Large centred announcements, queued: zone names, level ups, class change.
+## Announcements during play. Area names slide in at the left edge and leave the middle of the picture free.
+## Level-ups and class changes get one short slash across the upper third.
 
 var _q: Array = []
 var _cur := {}
 var _t := 0.0
+var _area := {}
+var _at := 0.0
 
 
 func _init() -> void:
@@ -12,61 +15,109 @@ func _init() -> void:
 	set_anchors_preset(PRESET_FULL_RECT)
 
 
-func push(kind: String, title: String, sub: String, col: Color, hold := 2.6) -> void:
-	if kind == "zone": # only the newest zone matters
-		_q = _q.filter(func(b: Dictionary) -> bool: return b.kind != "zone")
-		if _cur.get("kind", "") == "zone":
-			_cur = {}
+func push(kind: String, title: String, sub: String, col: Color, hold := 2.0) -> void:
+	if kind == "zone":
+		_area = {"title": title, "sub": sub, "col": col}
+		_at = 0.0
+		return
 	_q.append({"kind": kind, "title": title, "sub": sub, "col": col, "hold": hold})
 
 
-func _process(dt: float) -> void:
-	if _cur.is_empty():
-		if _q.is_empty():
-			return
-		_cur = _q.pop_front()
-		_t = 0.0
-	_t += dt
-	if _t > float(_cur.hold) + 0.5:
-		_cur = {}
+func clear() -> void:
+	_q.clear()
+	_cur = {}
+	_area = {}
 	queue_redraw()
 
 
+func _process(dt: float) -> void:
+	if not _area.is_empty():
+		_at += dt
+		if _at > 3.2:
+			_area = {}
+	if _cur.is_empty() and not _q.is_empty():
+		_cur = _q.pop_front()
+		_t = 0.0
+	elif not _cur.is_empty():
+		_t += dt
+		if _t > float(_cur.hold) + 0.35:
+			_cur = {}
+	queue_redraw()
+
+
+static func _out(x: float) -> float:
+	return 1.0 - pow(1.0 - clampf(x, 0.0, 1.0), 4.0)
+
+
 func _draw() -> void:
-	if _cur.is_empty():
-		return
+	if not _area.is_empty():
+		_draw_area()
+	if not _cur.is_empty():
+		_draw_slash()
+
+
+func _draw_area() -> void:
+	var f := UIStyle.font(800, true)
+	var fs := 46
+	var title: String = _area.title
+	while fs > 26 and f.get_string_size(title, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x > 560.0:
+		fs -= 2
+	var tw := f.get_string_size(title, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
+	var g := UIStyle.font(700)
+	var sw := g.get_string_size(_area.sub, HORIZONTAL_ALIGNMENT_LEFT, -1, 20).x
+	var w := maxf(tw, sw) + 120.0
+	var leave := pow(clampf((_at - 2.85) / 0.35, 0.0, 1.0), 2.0)
+	var y := 176.0
+	var x1 := -w - 60 + (w + 60) * _out(_at / 0.32) - leave * (w + 80)
+	var x2 := -w - 60 + (w + 60) * _out((_at - 0.07) / 0.34) - leave * (w + 80)
+	var col: Color = _area.col
+	draw_colored_polygon(LacquerBox.slab(Rect2(x1 - 60, y + 14, w + 66, 82), 30), col)
+	var p := LacquerBox.slab(Rect2(x2 - 60, y, w + 50, 84), 30)
+	draw_colored_polygon(p, Color(UIStyle.LACQUER, 0.96))
+	draw_polyline(PackedVector2Array([p[1], p[2]]), UIStyle.PAPER, 4.0, true)
+	draw_string(f, Vector2(x2 + 34, y + (50 if _area.sub != "" else 60)), title, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, UIStyle.PAPER)
+	draw_string(g, Vector2(x2 + 30, y + 74), _area.sub, HORIZONTAL_ALIGNMENT_LEFT, -1, 20, col.lightened(0.25))
+
+
+func _draw_slash() -> void:
 	var hold: float = _cur.hold
-	var a := clampf(_t / 0.22, 0, 1) * clampf((hold + 0.5 - _t) / 0.5, 0, 1)
-	var ease_in := 1.0 - pow(1.0 - clampf(_t / 0.25, 0, 1), 3)
-	var big: bool = _cur.kind != "zone"
-	var c := Vector2(size.x * 0.5, size.y * (0.29 if big else 0.25))
-	var f := UIStyle.font(700, true)
-	var fs := 64 if big else 56
+	var a := clampf((hold + 0.35 - _t) / 0.3, 0.0, 1.0)
+	var k := _out(_t / 0.26)
+	var c := Vector2(size.x * 0.5, size.y * 0.235)
+	var f := UIStyle.font(800, true)
+	var fs := 68
 	var col: Color = _cur.col
-	var tw := f.get_string_size(_cur.title, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
-	while tw > size.x * 0.8 and fs > 28:
-		fs -= 4
-		tw = f.get_string_size(_cur.title, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
-	var half := maxf(tw * 0.5 + 60.0, 330.0) * ease_in
-	# soft lacquer band that fades to the sides
-	var hh := 78.0
-	for s: float in [-1.0, 1.0]:
-		var x1 := c.x + s * (half + 220.0)
-		draw_polygon(PackedVector2Array([Vector2(c.x, c.y - hh), Vector2(x1, c.y - hh), Vector2(x1, c.y + hh), Vector2(c.x, c.y + hh)]),
-			PackedColorArray([Color(UIStyle.INK, 0.62 * a), Color(UIStyle.INK, 0), Color(UIStyle.INK, 0), Color(UIStyle.INK, 0.62 * a)]))
-	for y: float in [-hh, hh]:
-		draw_polyline_colors(PackedVector2Array([Vector2(c.x - half - 120, c.y + y), Vector2(c.x - half * 0.4, c.y + y), Vector2(c.x + half * 0.4, c.y + y), Vector2(c.x + half + 120, c.y + y)]),
-			PackedColorArray([Color(col, 0), Color(col, a), Color(col, a), Color(col, 0)]), 2.0, true)
-		var d := Vector2(c.x, c.y + y)
-		draw_colored_polygon(PackedVector2Array([d + Vector2(0, -8), d + Vector2(8, 0), d + Vector2(0, 8), d + Vector2(-8, 0)]), Color(col, a))
-	var has_sub: bool = _cur.sub != ""
-	var by := c.y + (6 if has_sub else 20)
-	var p := Vector2(c.x - tw * 0.5, by)
-	draw_string_outline(f, p, _cur.title, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, 10, Color(UIStyle.INK, 0.8 * a))
-	draw_string(f, p, _cur.title, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Color(UIStyle.IVORY, a))
-	if has_sub:
-		var g := UIStyle.font(700)
-		var sw := g.get_string_size(_cur.sub, HORIZONTAL_ALIGNMENT_LEFT, -1, 26).x
-		var sp := Vector2(c.x - sw * 0.5, c.y + 48)
-		draw_string_outline(g, sp, _cur.sub, HORIZONTAL_ALIGNMENT_LEFT, -1, 26, 8, Color(UIStyle.INK, 0.8 * a))
-		draw_string(g, sp, _cur.sub, HORIZONTAL_ALIGNMENT_LEFT, -1, 26, Color(col.lightened(0.25), a))
+	var title: String = _cur.title
+	while fs > 30 and f.get_string_size(title, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x > size.x * 0.62:
+		fs -= 3
+	var tw := f.get_string_size(title, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
+	var g := UIStyle.font(700)
+	var sub: String = _cur.sub
+	var ss := 23
+	while ss > 16 and g.get_string_size(sub, HORIZONTAL_ALIGNMENT_LEFT, -1, ss).x > size.x * 0.6:
+		ss -= 1
+	var sw := g.get_string_size(sub, HORIZONTAL_ALIGNMENT_LEFT, -1, ss).x
+	var half := (maxf(tw, sw) * 0.5 + 110.0) * k
+	var hh := 58.0
+	var close := 1.0 - (1.0 - a) * 0.9
+	# coloured slab, ink slab on top, both leaning like a sword stroke
+	draw_colored_polygon(_lean(c + Vector2(12, 10), half + 26, hh * close), Color(col, a))
+	draw_colored_polygon(_lean(c, half, hh * close), Color(UIStyle.LACQUER, 0.95 * a))
+	for i in 7: # sparks thrown off both ends
+		var s := 1.0 if i % 2 == 0 else -1.0
+		var u := clampf(_t * 1.6 - i * 0.05, 0.0, 1.0)
+		var q := c + Vector2(s * (half + 30 + u * (70 + i * 16)), -44 + i * 15 - u * 20)
+		HudParts.star(self, q, 16.0 * (1.0 - u) + 3.0, Color(col.lightened(0.5), a * (1.0 - u)), u * 2.0)
+	var pop := 1.0 + 0.5 * pow(1.0 - clampf(_t / 0.2, 0.0, 1.0), 2.0)
+	draw_set_transform(c, 0.0, Vector2(pop, pop))
+	var by := 10.0 if sub != "" else 24.0
+	draw_string_outline(f, Vector2(-tw * 0.5 + 4, by + 4), title, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, 4, Color(col, a))
+	draw_string(f, Vector2(-tw * 0.5 + 4, by + 4), title, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Color(col, a))
+	draw_string(f, Vector2(-tw * 0.5, by), title, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Color(UIStyle.PAPER, a))
+	draw_set_transform(Vector2.ZERO)
+	if sub != "":
+		draw_string(g, Vector2(c.x - sw * 0.5, c.y + 42), sub, HORIZONTAL_ALIGNMENT_LEFT, -1, ss, Color(col.lightened(0.55), a * clampf((_t - 0.12) / 0.15, 0.0, 1.0)))
+
+
+static func _lean(c: Vector2, half: float, hh: float) -> PackedVector2Array:
+	return PackedVector2Array([c + Vector2(-half + 24, -hh), c + Vector2(half + 24, -hh), c + Vector2(half - 24, hh), c + Vector2(-half - 24, hh)])

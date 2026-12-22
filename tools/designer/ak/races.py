@@ -1,10 +1,10 @@
 """The four playable races."""
 from .hair import *
 RACES = {
- 'akropolitan': dict(hp={}, skin='#d9a07c', hair='#5a3620', eyes='#4f8090', accent='#c9973f'),
- 'marmoreal': dict(hp=dict(nosel=.88, nosew=.9, cheek=1.02, jaw=.98, lip=.95, open=1.06, browr=1.1), skin='#e6dfd2', hair='#d8cfc0', eyes='#b98a3a', accent='#e0a93a'),
- 'fennari': dict(hp=dict(nosel=.66, nosew=.80, jaw=.92, cheek=1.06, open=1.22, tilt=.0021, chin=.88, eyex=.0335, noseup=.0015), skin='#c98f63', hair='#b4501f', eyes='#c7a326', accent='#f0e2c8'),
- 'cindral': dict(hp=dict(nosel=.86, nosew=1.06, jaw=1.06, cheek=1.12, browr=1.45, chin=1.16, open=1.0, tilt=.0012, lip=.9), skin='#5a4a4c', hair='#2a1c1e', eyes='#ff9a2e', accent='#ff6a1c')}
+ 'akropolitan': dict(hp=dict(), skin='#d9a07c', hair='#5a3620', eyes='#4f8090', accent='#c9973f'),
+ 'marmoreal': dict(hp=dict(jaw=.97, chin=.96, nose=1.05, browz=.1445), skin='#e6dfd2', hair='#d8cfc0', eyes='#b98a3a', accent='#e0a93a'),
+ 'fennari': dict(hp=dict(jaw=.93, chin=.84, cheek=1.02, nose=.72, eyes=1.05, eyex=.0392), skin='#c98f63', hair='#b4501f', eyes='#c7a326', accent='#f0e2c8'),
+ 'cindral': dict(hp=dict(jaw=1.05, chin=1.14, cheek=.99, nose=1.1, browz=.1415), skin='#5a4a4c', hair='#2a1c1e', eyes='#ff9a2e', accent='#ff6a1c')}
 def race_mats(r):
     d = RACES[r]; base_mats(); k = dict(MATS['Skin'])
     mat('Skin', d['skin'], .55, detail='skin', scale=.12); mat('Hair', d['hair'], .52, detail='hair', scale=.10); mat('Eyes', d['eyes'], .12); mat('Accent', d['accent'], .35, .9)
@@ -58,8 +58,8 @@ def spikes(f):
 _PARTS = {}
 def build_race(r, hairs=True):
     """returns {object name: M}"""
-    race_mats(r); hp = dict(HP0); hp.update(RACES[r]['hp']); f = lambda P: head(P, hp); p = body_parts(); p.pop('_torso_full', None); a, b, w = underwear(); hm = head_mesh(hp).remesh_decimate(.21); hm.sharp[:] = 180; Hd = [hm]; Ex = []; ey = eye_meshes(hp); br = brow_mesh(hp, f, thick=dict(cindral=1.35, marmoreal=.9).get(r, 1.05), arch=dict(fennari=.004).get(r, 0)); la = lash_mesh(hp); Hd += ey + [x.mirror() for x in ey] + [br, br.mirror(), la, la.mirror()]
-    if r != 'fennari': e = ear_mesh(); Hd += [e, e.mirror()]
+    race_mats(r); hp = dict(HP0); hp.update(RACES[r]['hp']); f = lambda P: head(P, hp); p = body_parts(); p.pop('_torso_full', None); a, b, w = underwear(); hm = head_mesh(hp); hm = hm.remesh_decimate(min(1, 3400 / hm.tris())); hm.sharp[:] = 180; hm.NN = head_normals(hm.V, hp); paint_head(hm, hp); Hd = [hm]; Ex = []
+    if r != 'fennari': e = ear_mesh().bind(head=1); Hd += [e, e.mirror()]
     a = a.remesh_decimate(.5); b = b.remesh_decimate(.5); [p.__setitem__(k_, p[k_].remesh_decimate(.76)) for k_ in ("Arms", "Hands", "Legs", "Feet", "Torso")]; [setattr(v_, "sharp", np.full(len(v_.F), 180.)) for v_ in p.values()]; p['Torso'] = p['Torso'].keep(np.array(((lambda c: (c[:, 2] > 1.385 + .5 * np.abs(c[:, 0]) - 1.1 * np.maximum(0, .045 - np.abs(c[:, 0]))) | (arm_hole(c) < .035) | (c[:, 2] < 1.0))(p['Torso'].centers()))))
     p['Legs'] = p['Legs'].keep(p['Legs'].centers()[:, 2] < .775); ex = {k: [] for k in ('Head', 'Torso', 'Arms', 'Legs')}
     if r == 'marmoreal':
@@ -78,16 +78,15 @@ def build_race(r, hairs=True):
         for k in ('Arms', 'Legs', 'Hands', 'Feet', 'Torso'): p[k].tint(lambda P: 1 - .22 * sstep(-.1, .5, noise(P, 26, 6))[:, None] * A([1, 1, 1]))
         H = R.hand_local(p['Hands'].V, 1); p['Hands'].tint(lambda P: 1 - .5 * np.maximum(sstep(.07, .15, R.hand_local(P, 1)[:, 0]) * (P[:, 0] > 0), sstep(.07, .15, R.hand_local(P, -1)[:, 0]) * (P[:, 0] < 0))[:, None]); h = horn(); Ex = [h, h.mirror()]; s = spikes(f); Ex += s + [x.mirror() for x in s]
     if r == 'fennari':
-        hm.tint(lambda P: 1 - (.45 * np.exp(-(((np.abs(P[:, 0]) - .036) / .017) ** 2 + ((P[:, 2] - CH[2] - .126) / .0085) ** 2)) * (P[:, 1] < -.03) + .6 * np.exp(-(np.linalg.norm(P - CH - v3(0, -.1035, .087), axis=1) / .009) ** 2))[:, None] * A([.8, .9, .95]))
-        hm.tint(lambda P: 1 + (.22 * np.exp(-(np.linalg.norm((sym(P) - CH - v3(.02, -.08, .035)) / v3(.035, .06, .035), axis=1)) ** 2))[:, None] * A([.6, .9, 1.2]))
+        0 and hm.tint(lambda P: 1 - (.45 * np.exp(-(((np.abs(P[:, 0]) - .036) / .017) ** 2 + ((P[:, 2] - CH[2] - .126) / .0085) ** 2)) * (P[:, 1] < -.03) + .6 * np.exp(-(np.linalg.norm(P - CH - v3(0, -.1035, .087), axis=1) / .009) ** 2))[:, None] * A([.8, .9, .95]))
+        0 and hm.tint(lambda P: 1 + (.22 * np.exp(-(np.linalg.norm((sym(P) - CH - v3(.02, -.08, .035)) / v3(.035, .06, .035), axis=1)) ** 2))[:, None] * A([.6, .9, 1.2]))
         e = fox_ear(); Ex = [e, e.mirror(), fox_tail()]
         q = root(f, [70, 78, 87, 96, 74, 84, 93], [-8, -4, -2, -4, -20, -18, -17]); s = [x.bind(head=1) for x in locks(f, q, lambda P: np.broadcast_to(v3(.35, .75, -.55), P.shape), .058, (.006, .016), .0115, .1, seed=4)]; Ex += s + [x.mirror() for x in s]
     P = {'Head': Hd + ex['Head'], 'Torso': [p['Torso'], a] + ex['Torso'], 'Arms': [p['Arms']] + ex['Arms'], 'Hands': [p['Hands']], 'Legs': [p['Legs'], b, w] + ex['Legs'], 'Feet': [p['Feet']]}
     if Ex: P['Extra'] = Ex
-    allm = [m for v in P.values() for m in v if set(m.mat) != {'Accent'}]; bake_ao(allm, rays=14); out = {k: join(v) for k, v in P.items()}
-    if hairs:
-        for i, s in enumerate(STYLES): h = s(f); h = h.remesh_decimate(min(1, 6200 / h.tris())) if h.tris() > 6200 else h; h.sharp[:] = 180; bake_ao([h], [hm], dist=.05, rays=12); out[f'Hair_{i + 1}'] = h
-    return out
+    fl = {id(p[k_]): body_neck if k_ == 'Torso' else body_foot if k_ == 'Legs' else body_hand if k_ == 'Arms' else None for k_ in p}      # clean shading normals straight from the anatomy field
+    for k_ in ('Torso', 'Legs', 'Arms'): p[k_].NN = unit(grad(body_neck if k_ == 'Torso' else body_foot if k_ == 'Legs' else body_hand, p[k_].V, 5e-3))
+    body_ = [m for k_, v in P.items() if k_ not in ('Head', 'Extra') for m in v if set(m.mat) != {'Accent'}]; bake_ao(body_, rays=12, strength=.35, floor=.72); out = {k: join(v) for k, v in P.items()}; out['Face'] = join(features(hp)); return out
 def torus_ring(c, n, R_, r, mat='Accent', seg=16): a = np.arange(seg) / seg * 2 * np.pi; B = basis(n); return tube(c + (np.cos(a)[:, None] * B[:, 0] + np.sin(a)[:, None] * B[:, 1]) * R_, r, 6, mat, closed=True)
 def crest(f):
     """gold star-shaped mend on the brow"""

@@ -6,8 +6,8 @@ var _m: Array[AudioStreamPlayer] = []
 var _mi := 0
 var _cur := ""
 var _last := {}
-const MUSIC := {"akropolis": "city", "southern_groves": "groves", "northern_pass": "pass", "kolossus_arena": "pass", "boss": "boss", "title": "city"}
-const ALIAS := {"petal": "slash", "moon": "whoosh", "note": "dance", "buff": "buff", "fire": "bolt", "coinrain": "coin", "drug": "drink", "dawn": "dawn"}
+const MUSIC := {"akropolis": "city", "southern_groves": "groves", "northern_pass": "pass", "kolossus_arena": "pass", "boss": "boss", "title": "city", "nephele": "sky", "skylands": "sky", "aello_stage": "sky", "palace_gate": "palace", "ink_garden": "palace", "clock_hall": "palace", "throne": "palace", "finale": "finale"}
+const ALIAS := {"petal": "slash", "moon": "whoosh", "note": "dance", "buff": "buff", "fire": "bolt", "coinrain": "coin", "drug": "drink", "dawn": "dawn", "star": "dance", "stars": "buff", "laser": "dawn", "firering": "burst", "transform": "level"}
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS

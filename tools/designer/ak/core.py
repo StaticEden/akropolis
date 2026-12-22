@@ -12,7 +12,7 @@ class M:
     def __init__(s, V, F, mat='Primary', C=None, W=None, mode='body', uv=None, N=None, sharp=None, tag=None):
         s.V = A(V, float); F = A(F, int); s.F = np.c_[F, -np.ones(len(F), int)] if F.shape[1] == 3 else F
         s.mat = np.array([mat] * len(s.F), object) if isinstance(mat, str) else A(mat, object)
-        s.C = np.ones((len(s.V), 3)) if C is None else np.broadcast_to(A(C, float), (len(s.V), 3)).copy(); s.W = W; s.mode = mode; s.uv = uv; s.sharp = np.full(len(s.F), 50. if sharp is None else sharp); s.B = None; s.stiff = None
+        s.C = np.ones((len(s.V), 3)) if C is None else np.broadcast_to(A(C, float), (len(s.V), 3)).copy(); s.W = W; s.mode = mode; s.uv = uv; s.sharp = np.full(len(s.F), 50. if sharp is None else sharp); s.B = None; s.NN = None; s.CA = None
     def copy(s): import copy; return copy.deepcopy(s)
     def w(s):
         if s.W is None: s.W = R.weights(s.V, s.mode)
@@ -57,6 +57,8 @@ class M:
         u = np.unique(s.F[s.F >= 0]); m = np.full(len(s.V), -1); m[u] = np.arange(len(u)); s.F = np.where(s.F >= 0, m[s.F], -1); s.V = s.V[u]; s.C = s.C[u]
         if s.W is not None: s.W = s.W[u]
         if s.B is not None: s.B = s.B[u]
+        if getattr(s, 'NN', None) is not None: s.NN = s.NN[u]
+        if getattr(s, 'CA', None) is not None: s.CA = s.CA[u]
         return s
     def cut(s, f, smooth=True):
         """keep faces with f(center) > 0; boundary verts are slid onto f = 0 (clean hems)"""
@@ -111,6 +113,8 @@ def join(ms):
     for m in ms: Fs.append(m.F + np.where(m.F >= 0, off, 0)); off += len(m.V)
     o = M(np.concatenate([m.V for m in ms]), np.concatenate(Fs), 'x', np.concatenate([m.C for m in ms]), np.concatenate([m.w() for m in ms])); o.mat = np.concatenate([m.mat for m in ms]); o.sharp = np.concatenate([m.sharp for m in ms])
     if any(m.uv is not None for m in ms): o.uv = np.concatenate([cube_uv(m) if m.uv is None else m.uv for m in ms])
+    if any(getattr(m, 'NN', None) is not None for m in ms): o.NN = np.concatenate([m.NN if getattr(m, 'NN', None) is not None else m.normals()[0] for m in ms])
+    if any(getattr(m, 'CA', None) is not None for m in ms): o.CA = np.concatenate([m.CA if getattr(m, 'CA', None) is not None else np.ones(len(m.V)) for m in ms])
     if any(m.B is not None for m in ms): o.B = np.concatenate([m.B if m.B is not None else R.build_deform(m.V, m.W) for m in ms])
     return o
 
@@ -164,11 +168,13 @@ def srgb(h):
     if isinstance(h, str): h = [int(h.lstrip('#')[i:i + 2], 16) / 255 for i in (0, 2, 4)]
     h = A(h, float); return np.where(h < .04045, h / 12.92, ((h + .055) / 1.055) ** 2.4)
 MATS = {}
+SMOOTH = False      # True: one area weighted normal per vertex, so toon outlines never split at hard edges (characters, gear and weapons)
+MORPHN = True
 def mat(name, color, rough=.7, metal=0., detail=None, scale=.25, nstr=1., emit=None, estr=0., alpha=1., two=False):
     MATS[name] = dict(color=srgb(color), rough=rough, metal=metal, detail=detail, scale=scale, nstr=nstr, emit=None if emit is None else srgb(emit), estr=estr, alpha=alpha, two=two)
 def base_mats():
     MATS.clear(); mat('Skin', '#d9a07c', .55, detail='skin', scale=.12); mat('Hair', '#5a3620', .52, detail='hair', scale=.10); mat('Eyes', '#4f7f8c', .12); mat('Accent', '#c9973f', .35, .9); mat('Cloth', '#cdbfa6', .85, detail='weave', scale=.14)
-    mat('EyeWhite', '#efe9e0', .15); mat('Pupil', '#0b0a0c', .06); mat('Lash', '#1c1210', .8)
+    mat('EyeWhite', '#efe9e0', .15); mat('Pupil', '#0b0a0c', .06); mat('Lash', '#1c1210', .8); mat('Face', '#ffffff', .8); mat('HairTip', '#5a3620', .52)
 def get_mat(name):
     m = bpy.data.materials.get(name)
     if m: return m
@@ -221,10 +227,13 @@ def to_obj(name, m, arm, build=None, plain=False, bnames=None, weights=True):
     names = list(dict.fromkeys(m.mat)); 
     for n in names: me.materials.append(get_mat(n) if not plain else (bpy.data.materials.get(n) or (get_mat(n) if n in MATS else bpy.data.materials.new(n))))
     ix = {n: i for i, n in enumerate(names)}; me.polygons.foreach_set('material_index', [ix[x] for x in m.mat]); me.polygons.foreach_set('use_smooth', np.ones(len(m.F), bool)); me.update(calc_edges=True); me.validate(clean_customdata=False)
-    ca = me.color_attributes.new('Col', 'FLOAT_COLOR', 'POINT'); ca.data.foreach_set('color', np.c_[m.C, np.ones(len(m.V))].ravel()); me.color_attributes.active_color = ca; me.color_attributes.render_color_index = 0
+    ca = me.color_attributes.new('Col', 'FLOAT_COLOR', 'POINT'); ca.data.foreach_set('color', np.c_[m.C, np.ones(len(m.V)) if getattr(m, 'CA', None) is None else m.CA].ravel()); me.color_attributes.active_color = ca; me.color_attributes.render_color_index = 0
     if not plain:
         uv = cube_uv(m) if m.uv is None else m.uv; ul = me.uv_layers.new(name='UVMap'); ul.data.foreach_set('uv', uv[m.F >= 0].ravel())
-        if m.sharp.min() < 180:
+        nn = getattr(m, 'NN', None)
+        if nn is None and SMOOTH: nn = m.normals()[0]
+        if nn is not None: me.use_auto_smooth = True; me.auto_smooth_angle = math.pi; me.normals_split_custom_set_from_vertices(nn.tolist())
+        elif m.sharp.min() < 180:
             me.use_auto_smooth = True; me.auto_smooth_angle = math.radians(float(m.sharp.min()) if np.ptp(m.sharp) == 0 else 50)
     ob = bpy.data.objects.new(name, me); bpy.context.collection.objects.link(ob); bn = bnames or R.NAMES
     if m.W is not None or not plain and weights:
@@ -242,7 +251,7 @@ def skinned(name, m, arm):
     b = m.B if m.B is not None else R.build_deform(m.V, m.w()); return to_obj(name, m, arm, b)
 def export(path, anims=False):
     path = path if path.startswith('/') else os.path.join(OUT, path); os.makedirs(os.path.dirname(path), exist_ok=True); bpy.ops.object.select_all(action='SELECT')
-    bpy.ops.export_scene.gltf(filepath=path, export_format='GLB', use_selection=True, export_yup=True, export_apply=False, export_skins=True, export_morph=True, export_morph_normal=True, export_colors=True, export_animations=anims,
+    bpy.ops.export_scene.gltf(filepath=path, export_format='GLB', use_selection=True, export_yup=True, export_apply=False, export_skins=True, export_morph=True, export_morph_normal=MORPHN, export_colors=True, export_animations=anims,
         export_animation_mode='ACTIONS', export_force_sampling=True, export_frame_range=False, export_def_bones=False, export_influence_nb=4, export_all_influences=False, export_image_format='AUTO', export_jpeg_quality=88, export_tangents=False, export_optimize_animation_size=True, export_rest_position_armature=True, export_nla_strips=False)
     print('EXPORT', os.path.relpath(path, OUT), os.path.getsize(path) // 1024, 'KB', sum(sum(len(p.vertices) - 2 for p in o.data.polygons) for o in bpy.data.objects if o.type == 'MESH'), 'tris'); return path
 

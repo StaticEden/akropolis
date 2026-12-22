@@ -9,3 +9,4 @@ export_credentials.cfg
 Thumbs.db
 shots/
 *.blend1
+NEEDS_*.md

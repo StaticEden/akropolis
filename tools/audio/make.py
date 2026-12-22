@@ -43,6 +43,8 @@ t=T(.3); save('equip',hp(noise(len(t)),2000)*env(t,.002,.03)+.6*bell(900,t,.06),
 t=T(1.5); save('teleport',sweep(t,200,1400)*np.sin(np.pi*t/1.5)**2+.4*sweep(t,300,2100)*np.sin(np.pi*t/1.5)**2,.4)
 t=T(.08); save('click',bell(1500,t,.015),.25)
 t=T(.05); save('hover',bell(2200,t,.01),.12)
+t=T(2.2); save('bell',bell(523,t,.9)+.5*bell(784,t,.7),.45)
+t=T(1.6); save('limit',sweep(t,90,900,2.2)*np.minimum(1,t/1.2)**2*(t<1.25)+np.where(t>1.25,.8*bell(1047,np.maximum(0,t-1.25),.4),0)+.35*hp(noise(len(t)),3000)*np.minimum(1,t/1.25)**3*(t<1.25),.6)
 # ---- music: original generative lyre pieces in Greek-sounding modes, seamless loop by wrap-around tails
 def song(name,bpm,root,mode,bars,dens,perc,drone,seed,prog):
     r=np.random.default_rng(seed); beat=60/bpm; n=int(SR*beat*4*bars); L=np.zeros(n);R=np.zeros(n)
@@ -81,3 +83,8 @@ song('city',84,146.8,lyd,16,.55,.5,.16,3,[0,4,1,0,5,4,1,4])
 song('groves',96,130.8,dor,16,.6,.9,.12,11,[0,3,0,6,0,3,4,0])
 song('pass',62,110.,aeo,12,.35,0,.26,21,[0,5,3,4])
 song('boss',138,98.,phr,24,.8,2,.2,33,[0,1,0,6,0,1,5,1])
+
+pen=[0,2,4,7,9,12,14]
+song('sky',104,196.0,lyd,16,.7,.7,.14,17,[0,4,5,3,0,4,1,4])
+song('palace',72,92.5,phr,14,.45,.5,.28,29,[0,5,1,0,3,1,6])
+song('finale',150,110.0,aeo,24,.85,2,.22,41,[0,5,2,6,0,5,3,4])

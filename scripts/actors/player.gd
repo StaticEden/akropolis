@@ -13,6 +13,25 @@ var cooldowns := {}
 var resource := 0.0
 var resource_name := ""
 var hotbar: Array = []
+var hotbar2: Array = []
+var limit := 0.0
+var limit_active := 0.0
+var dodge_charges := 2
+var dodge_max := 2
+var dodge_t := 0.0
+var combo_hits := 0
+var combo_hits_left := 0.0
+var boss_hit := false
+var mounted := false
+var gliding := false
+var _jumps := 0
+var _dodge_dir := Vector3.ZERO
+var _dodge_time := 0.0
+var _air_time := 0.0
+var _mount_node: Node3D
+var _aura: Node3D
+var _slow_id := 0
+var _cam_over := 0.0
 var target = null
 var combo := ""
 var combo_left := 0.0
@@ -39,6 +58,7 @@ var _press := {}
 var _drag_total := 0.0
 var _warp_guard := 0.0
 var _safe := Vector3.ZERO
+var _look_key := ""
 
 func _ready() -> void:
 	id = "player"
@@ -63,7 +83,8 @@ func _ready() -> void:
 	arm.add_child(cam)
 	cam.make_current()
 	display_name = Game.char["name"]
-	model.setup(Game.char)
+	model.setup(Game.appearance()["look"])
+	_look_key = str(Game.appearance()["look"])
 	refresh_gear(true)
 	refresh_stats(true)
 	_safe = global_position
@@ -77,13 +98,26 @@ func refresh_stats(full := false) -> void:
 	if full: mp = max_mp
 	var c: Dictionary = DB.CLASSES[Game.char["cls"]]
 	hotbar = c["hotbar"].duplicate()
+	hotbar2 = c["hotbar2"].duplicate()
 	resource_name = c["resource"]
 	Game.stats_changed.emit()
 
 func refresh_gear(initial := false) -> void:
-	var eq := {}
-	for s in Game.char["equipment"]: eq[s] = Game.item(Game.char["equipment"][s])
-	model.set_equipment(eq)
+	var ap := Game.appearance()
+	var k := str(ap["look"])
+	if k != _look_key:   # hair, eyes or colours changed: rebuild the body, keep the pose
+		_look_key = k
+		var anim := model.current
+		model.setup(ap["look"])
+		model.play(anim if anim in CharacterModel.LOOPS else "idle")
+	model.set_equipment(ap["equipment"])
+	if model.has_method("set_cosmetics"): model.set_cosmetics(ap["cosmetics"])
+	if _aura: _aura.queue_free(); _aura = null
+	if ap["cosmetics"]["aura"] != "":
+		_aura = Fx.aura(ap["cosmetics"]["aura"], Color(DB.COSMETICS[ap["cosmetics"]["aura"]]["color"]))
+		add_child(_aura)
+	_refresh_mount()
+	get_tree().call_group("pet", "refresh")
 	if not initial: refresh_stats()
 
 func transform_job() -> void:
@@ -94,6 +128,13 @@ func transform_job() -> void:
 	_anim_lock = model.play("transform")
 	Fx.job_burst(self, DB.CLASSES[Game.char["cls"]]["color"])
 	shake(0.5)
+
+func on_class_switched() -> void:
+	statuses.clear(); cooldowns.clear(); steps.clear(); combo = ""; resource = 0.0; gcd_left = 0.0
+	refresh_gear(true)
+	refresh_stats(true)
+	_anim_lock = model.play("cheer")
+	Fx.class_burst(self, DB.CLASSES[Game.char["cls"]]["color"])
 
 func in_combat() -> bool: return _combat_t > 0.0
 func shake(a: float) -> void: _shake = maxf(_shake, a)
@@ -118,7 +159,11 @@ func _unhandled_input(e: InputEvent) -> void:
 	elif e is InputEventKey and e.pressed and not e.echo:
 		var k: int = e.physical_keycode
 		var i := SLOT_KEYS.find(k)
-		if i >= 0: use_slot(i)
+		if i >= 0: use_slot(i + (10 if e.shift_pressed else 0))
+		elif k == KEY_Q: dodge()
+		elif k == KEY_V: use_limit()
+		elif k == KEY_G: toggle_mount()
+		elif k == KEY_SPACE: _air_jump()
 		elif k == KEY_TAB: cycle_target()
 		elif k == KEY_F or k == KEY_E: interact()
 		elif k == KEY_R: autorun = not autorun
@@ -154,12 +199,15 @@ func interact() -> void:
 		if near_interact.global_position.distance_to(global_position) < 6.0:
 			set_target(near_interact)
 			near_interact.interact()
+	elif near_interact.has_method("interact"):
+		near_interact.interact()
 	elif near_interact is Node and near_interact.has_meta("stone_id"):
 		Game.discover(near_interact.get_meta("stone_id"))
 
 func interact_hint() -> String:
 	if near_interact == null or not is_instance_valid(near_interact): return ""
-	if near_interact is Npc: return "Talk to " + near_interact.display_name
+	if near_interact is Npc: return ("Read the " if DB.NPCS[near_interact.id].get("object", false) else "Talk to ") + near_interact.display_name
+	if near_interact.has_method("hint"): return near_interact.hint()
 	if near_interact.get_meta("stone_id") in Game.stones: return "Attuned. Open the map (M) to travel"
 	return "Attune to the Aetherstone"
 
@@ -174,7 +222,10 @@ func _physics_process(dt: float) -> void:
 		Game.set_zone(Game.world.zone_at(global_position))
 		Game.world.update_player(global_position)
 		var gy: float = Game.world.ground_height(global_position.x, global_position.z)
-		if global_position.y < gy - 6.0 or global_position.y < -30.0: warp(_safe)
+		if global_position.y < gy - 6.0 or global_position.y < -30.0:
+			warp(_safe)
+			Fx.poof(global_position + Vector3.UP, Color.WHITE)
+			if Game.map_id == "skylands": Game.stat("falls"); Game.log_line.emit("The clouds put you back. Politely.", "info")
 
 func _tick_timers(dt: float) -> void:
 	gcd_left = maxf(0.0, gcd_left - dt)
@@ -184,6 +235,12 @@ func _tick_timers(dt: float) -> void:
 	combo_left -= dt
 	if combo_left <= 0.0: combo = ""
 	_combat_t = maxf(0.0, _combat_t - dt)
+	combo_hits_left -= dt
+	if combo_hits > 0 and combo_hits_left <= 0.0: combo_hits = 0; Game.combo_changed.emit(0)
+	if dodge_charges < dodge_max:
+		dodge_t += dt
+		if dodge_t >= 6.0: dodge_t = 0.0; dodge_charges += 1
+	limit_active = maxf(0.0, limit_active - dt)
 	_anim_lock = maxf(0.0, _anim_lock - dt)
 	_queue_t -= dt
 	if _queued >= 0 and _queue_t > 0.0 and gcd_left <= 0.0 and casting.is_empty():
@@ -205,17 +262,27 @@ func _move(dt: float) -> void:
 	if inp.y != 0.0: autorun = false
 	if autorun or (_press.has(MOUSE_BUTTON_LEFT) and _press.has(MOUSE_BUTTON_RIGHT)): inp.y = 1.0
 	inp = inp.limit_length(1.0)
-	if dead or flag("stun") or Game._ui_open.has("dialogue"): inp = Vector2.ZERO
+	if dead or flag("stun") or Game._ui_open.has("dialogue") or limit_active > 0.0: inp = Vector2.ZERO
 	var dir := Basis(Vector3.UP, cam_yaw) * Vector3(inp.x, 0, -inp.y)
 	var sp := RUN * mod("speed") * (0.6 if inp.y < -0.5 and _press.has(MOUSE_BUTTON_RIGHT) else 1.0)
 	var hv := Vector3(velocity.x, 0, velocity.z).lerp(dir * sp, 1.0 - exp(-(14.0 if is_on_floor() else 3.0) * dt))
 	velocity.x = hv.x; velocity.z = hv.z
+	if _dodge_time > 0.0:
+		_dodge_time -= dt
+		velocity.x = _dodge_dir.x * 19.0; velocity.z = _dodge_dir.z * 19.0
+		if Engine.get_physics_frames() % 3 == 0: Fx.ghost(model, DB.CLASSES[Game.char["cls"]]["color"])
+	gliding = false
 	if is_on_floor():
+		_jumps = 0; _air_time = 0.0
 		if Input.is_physical_key_pressed(KEY_SPACE) and not dead and not flag("stun") and not Game.any_ui_open() and not (get_viewport().gui_get_focus_owner() is LineEdit):
 			velocity.y = JUMP
 			_interrupt()
 			model.play("jump")
-	else: velocity.y -= GRAV * dt
+	else:
+		_air_time += dt
+		velocity.y -= GRAV * dt * (0.0 if _dodge_time > 0.0 else 1.0)
+		if velocity.y < -2.2 and _air_time > 0.35 and Input.is_physical_key_pressed(KEY_SPACE) and not dead and not flag("stun") and not Game.any_ui_open():
+			velocity.y = lerpf(velocity.y, -2.2, 1.0 - exp(-8.0 * dt)); gliding = true
 	move_and_slide()
 	if is_on_floor() and Engine.get_physics_frames() % 60 == 0: _safe = global_position
 	var moving := dir.length() > 0.1
@@ -226,7 +293,11 @@ func _move(dt: float) -> void:
 	model.rotation.y = lerp_angle(model.rotation.y, facing, 1.0 - exp(-13.0 * dt))
 	if dead: return
 	var cls: String = Game.char["cls"]
-	if not is_on_floor() and absf(velocity.y) > 3.0 and _anim_lock <= 0.0: model.play("fall", 1.0, 0.25)
+	if limit_active > 0.0: pass
+	elif mounted: model.play("ride", 1.0, 0.2)
+	elif gliding: model.play("glide", 1.0, 0.2)
+	elif _dodge_time > 0.0: model.play("dash", 1.0, 0.05)
+	elif not is_on_floor() and _air_time > 0.3 and velocity.y < -3.0 and _anim_lock <= 0.0: model.play("fall", 1.0, 0.25)
 	elif moving and (_anim_lock <= 0.12 or _anim_lock < 0.45):
 		model.play("combat_run" if in_combat() else "run", hv.length() / RUN * 1.05)
 	elif _anim_lock <= 0.0:
@@ -237,14 +308,119 @@ func _move(dt: float) -> void:
 
 func _process(dt: float) -> void:
 	cam_pivot.global_position = cam_pivot.global_position.lerp(global_position + Vector3.UP * 1.55 * model.scale.y, 1.0 - exp(-18.0 * dt))
-	cam_pivot.rotation = Vector3(cam_pitch, cam_yaw, 0)
-	arm.spring_length = lerpf(arm.spring_length, cam_dist, 1.0 - exp(-10.0 * dt))
+	_cam_over = maxf(0.0, _cam_over - dt)
+	if _cam_over > 0.0:   # limit break: swing round to the face
+		var k := smoothstep(0.0, 0.25, _cam_over) * smoothstep(1.5, 1.2, _cam_over)
+		cam_pivot.rotation = Vector3(lerpf(cam_pitch, 0.05, k), lerp_angle(cam_yaw, facing + 0.35, k), 0)
+		arm.spring_length = lerpf(cam_dist, 2.6, k)
+	else: cam_pivot.rotation = Vector3(cam_pitch, cam_yaw, 0)
+	if _cam_over <= 0.0: arm.spring_length = lerpf(arm.spring_length, cam_dist + (2.0 if mounted else 0.0), 1.0 - exp(-10.0 * dt))
 	_shake = maxf(0.0, _shake - dt * 1.6)
-	cam.h_offset = randf_range(-1, 1) * _shake * 0.12
-	cam.v_offset = randf_range(-1, 1) * _shake * 0.12
-	var high := flag("invuln") or has_status("zoom") or has_status("glimmer")
+	cam.h_offset = randf_range(-1, 1) * _shake * 0.12 * float(Game.settings.get("shake", 1.0))
+	cam.v_offset = randf_range(-1, 1) * _shake * 0.12 * float(Game.settings.get("shake", 1.0))
+	var high := has_status("god") or has_status("gravy") or has_status("zoom") or has_status("glimmer")
 	var f := 62.0 + (sin(Time.get_ticks_msec() * 0.006) * 3.0 + 6.0 if high else 0.0)
 	cam.fov = lerpf(cam.fov, f, 1.0 - exp(-4.0 * dt))
+
+# ---------- anime movement ----------
+func _air_jump() -> void:
+	if dead or mounted or is_on_floor() or _jumps >= 1 or _air_time < 0.12 or flag("stun") or Game.any_ui_open(): return
+	_jumps += 1
+	velocity.y = JUMP * 1.15
+	_air_time = 0.0
+	_anim_lock = model.play("air_spin", 1.0, 0.05) * 0.8
+	Fx.ring(global_position + Vector3.UP * 0.1, Color.WHITE, 1.4, 0.35)
+	Sfx.play("whoosh", -6.0)
+
+func dodge() -> void:
+	if dead or dodge_charges <= 0 or _dodge_time > 0.0 or flag("stun") or limit_active > 0.0 or Game.any_ui_open(): return
+	if mounted: toggle_mount()
+	dodge_charges -= 1
+	_interrupt(true)
+	var d := Vector3(velocity.x, 0, velocity.z)
+	_dodge_dir = d.normalized() if d.length() > 1.0 else Vector3(sin(facing), 0, cos(facing))
+	facing = atan2(_dodge_dir.x, _dodge_dir.z); model.rotation.y = facing
+	_dodge_time = 0.26
+	velocity.y = maxf(velocity.y, 0.0)
+	add_status("dodge", 0.42)
+	Sfx.play("whoosh")
+
+func on_perfect_dodge() -> void:
+	remove_status("dodge"); add_status("dodge", 0.35)
+	limit = minf(100.0, limit + 10.0)
+	dodge_charges = mini(dodge_max, dodge_charges + 1)
+	Game.stat("perfect_dodges")
+	Game.log_line.emit("Perfect dodge.", "combat")
+	Game.damage_number.emit(center() + Vector3.UP, 0, "perfect")
+	Fx.ring(global_position + Vector3.UP, Color("9fe8ff"), 3.0, 0.5)
+	slowmo(0.35, 0.45)
+
+func slowmo(scale_to: float, real_secs: float) -> void:
+	if Game.bot: return
+	_slow_id += 1
+	var me := _slow_id
+	Engine.time_scale = scale_to
+	await get_tree().create_timer(real_secs, true, false, true).timeout
+	if me == _slow_id: Engine.time_scale = 1.0
+
+func _exit_tree() -> void:
+	if not Game.bot: Engine.time_scale = 1.0
+
+func toggle_mount() -> void:
+	if dead or (not mounted and (in_combat() or not casting.is_empty() or not is_on_floor())): return
+	if not mounted and not Game.char["cos"]["worn"].has("mount"):
+		for id in Game.char["cos"]["owned"]: if String(id).begins_with("mount_"): Game.char["cos"]["worn"]["mount"] = id
+		if not Game.char["cos"]["worn"].has("mount"): _err("You do not own a mount yet. Madame Chroma sells a stag."); return
+	mounted = not mounted
+	if mounted: add_status("mounted", 99999.0)
+	else: remove_status("mounted")
+	_refresh_mount()
+	Fx.poof(global_position + Vector3.UP * 0.6, Color.WHITE)
+	Sfx.play("equip")
+
+func _refresh_mount() -> void:
+	if _mount_node: _mount_node.queue_free(); _mount_node = null
+	model.position.y = 0.0
+	if not mounted: return
+	var path := "res://assets/models/mounts/%s.glb" % Game.char["cos"]["worn"].get("mount", "")
+	if not ResourceLoader.exists(path): return
+	_mount_node = (load(path) as PackedScene).instantiate()
+	Toon.toonify(_mount_node)
+	model.add_sibling(_mount_node)
+	var seat := _mount_node.find_child("Seat", true, false) as Node3D
+	model.position.y = (seat.position.y if seat else 0.9) - 0.85 * model.scale.y
+
+func use_limit() -> void:
+	if dead or limit < 100.0 or limit_active > 0.0 or flag("stun") or Game.any_ui_open(): return
+	if not (target is Monster) or target.dead: cycle_target()
+	if not (target is Monster) or target.dead or _dist(target) > 28.0: _err("Your moment needs an audience. Pick a target."); return
+	if mounted: toggle_mount()
+	var l: Array = DB.LIMITS[Game.char["cls"]]
+	var t = target
+	var c := Color(l[4])
+	limit = 0.0; limit_active = 2.1
+	casting = {}
+	_face(t)
+	add_status("dodge", 0.01)
+	statuses = statuses.filter(func(x): return x["id"] != "dodge")
+	add_status("thermostat", 2.6)
+	Game.stat("limits")
+	Game.limit_cutin.emit(Game.char["cls"], l[0], l[1], c)
+	Sfx.play("limit")
+	model.play("ultimate", 1.0, 0.08)
+	Fx.charge(self, c, 1.2)
+	_cam_over = 1.5
+	slowmo(0.45, 0.9)
+	await get_tree().create_timer(1.25, false, true).timeout
+	if dead: return
+	if not is_instance_valid(t) or t.dead: t = null
+	var at: Vector3 = t.global_position if t else global_position + Vector3(sin(facing), 0, cos(facing)) * 6.0
+	Fx.limit(self, at, c, l[3], l[5])
+	Sfx.play("drop"); Sfx.play("dawn")
+	shake(1.4)
+	var a := {"hits": 6, "color": c, "potency": l[2]}
+	_combat_t = 8.0
+	_land(a, l[2], _around(at, l[3]))
 
 func warp(p: Vector3) -> void:
 	_interrupt(true)
@@ -258,18 +434,20 @@ func _find_interact() -> void:
 	if Engine.get_physics_frames() % 8 != 0: return
 	near_interact = null
 	var best := 4.5
-	for n in get_tree().get_nodes_in_group("npc") + get_tree().get_nodes_in_group("aetherstone"):
+	for n in get_tree().get_nodes_in_group("npc") + get_tree().get_nodes_in_group("aetherstone") + get_tree().get_nodes_in_group("interact"):
+		if not n.is_visible_in_tree(): continue
 		var d: float = n.global_position.distance_to(global_position)
 		if d < best: best = d; near_interact = n
 
 # ---------- abilities ----------
 func use_slot(i: int) -> void:
-	if i < 0 or i >= hotbar.size() or hotbar[i] == "": return
-	var a: Dictionary = DB.ABILITIES[hotbar[i]]
+	var id_: String = (hotbar + hotbar2)[i] if i >= 0 and i < 20 else ""
+	if id_ == "": return
+	var a: Dictionary = DB.ABILITIES[id_]
 	if a["gcd"] and (gcd_left > 0.0 or not casting.is_empty()):
 		if gcd_left < 0.7: _queued = i; _queue_t = 0.75
 		return
-	use_ability_id(hotbar[i])
+	use_ability_id(id_)
 
 func ability_state(aid: String) -> Dictionary:
 	var a: Dictionary = DB.ABILITIES[aid]
@@ -289,7 +467,8 @@ func _err(t: String) -> bool:
 
 func use_ability_id(aid: String) -> bool:
 	var a: Dictionary = DB.ABILITIES[aid]
-	if dead or flag("stun"): return false
+	if dead or flag("stun") or limit_active > 0.0: return false
+	if mounted: toggle_mount()
 	if a["level"] > level: return _err("%s unlocks at level %d." % [a["name"], a["level"]])
 	if cooldowns.has(aid): return false
 	if a["gcd"] and (gcd_left > 0.0 or not casting.is_empty()): return false
@@ -364,6 +543,17 @@ func _execute(a: Dictionary, t) -> void:
 	if a["gcd"] and a["step"] == "" and a["shape"] in ["single"]: combo = a["id"]; combo_left = 12.0
 	resource = clampf(resource + a["res"], 0.0, 100.0)
 	if a["heal"] > 0.0: receive_heal(max_hp * a["heal"])
+	if a.has("hp_cost"): hp = maxf(1.0, hp - max_hp * a["hp_cost"])
+	if a.get("sober", false):
+		for x in ["comedown", "big_comedown", "crashed"]: remove_status(x)
+		resource = 0.0
+	if a.get("all_highs", false):
+		for x in [["glimmer", 15.0], ["zoom", 15.0], ["moonmilk", 15.0], ["rust", 15.0], ["gravy", 15.0]]: add_status(x[0], x[1])
+	if a.get("sets_combo", "") != "": combo = a["sets_combo"]; combo_left = 12.0
+	if a.get("through", false) and t: _dash(t, 2.4)
+	if a.get("pull", false) and t:
+		for m in _around(t.global_position, rad_of(a)):
+			if m != t and not m.is_boss: m.create_tween().tween_property(m, "global_position", m.global_position.lerp(t.global_position, 0.75) + Vector3.UP * 0.1, 0.3)
 	if a.has("self_status"): add_status(a["self_status"][0], a["self_status"][1])
 	if a["fx"] == "drug":
 		Fx.high(self, a["color"])
@@ -371,11 +561,13 @@ func _execute(a: Dictionary, t) -> void:
 			add_status("crashed", 4.0)
 			Game.log_line.emit("Too much. You meet the floor.", "hurt")
 			resource = 40.0
+			Game.stat("crashes")
 	if a.has("blink"): _blink(a["blink"])
 	if a.get("dash", false) and t: _dash(t)
 	var shape: String = a["shape"]
 	var rad: float = a["radius"]
 	if a["step"] != "":
+		Game.stat("dances")
 		steps.append(a["step"])
 		if steps.size() > 3: steps.pop_front()
 	if a.get("finisher", false):
@@ -414,12 +606,25 @@ func _land(a: Dictionary, pot: float, hits: Array) -> void:
 			var d: float = pot / a["hits"] / 100.0 * power_base() * randf_range(0.94, 1.06) * mod("dmg") * (1.55 if crit else 1.0)
 			if a.has("target_status"): m.add_status(a["target_status"][0], a["target_status"][1], a.get("dot", 0) / 100.0 * power_base())
 			var dealt: float = m.take_damage(d, self, "crit" if crit else "hit")
+			_on_hit(crit, pot)
 			if crit: shake(0.35)
 			var echo := add_mod("echo")
 			if echo > 0.0 and not m.dead: m.take_damage(dealt * echo, self, "hit")
 			if m.dead: break
 		Fx.impact(m.center(), a["color"], pot > 380)
 	if pot > 380 and not hits.is_empty(): shake(0.5)
+
+func _on_hit(crit: bool, pot: float) -> void:
+	combo_hits += 1; combo_hits_left = 4.0
+	Game.combo_changed.emit(combo_hits)
+	Game.stat_max("best_combo", combo_hits)
+	if limit_active <= 0.0: limit = minf(100.0, limit + (1.3 if crit else 0.9) * (1.0 + pot / 900.0))
+	if (crit or pot > 500) and not Game.bot and _slow_t < Time.get_ticks_msec():
+		_slow_t = Time.get_ticks_msec() + 260
+		slowmo(0.08, 0.045)
+var _slow_t := 0
+
+func rad_of(a: Dictionary) -> float: return a["radius"]
 
 func _blink(d: float) -> void:
 	var f := Vector3(sin(facing), 0, cos(facing)) * signf(d)
@@ -433,10 +638,11 @@ func _blink(d: float) -> void:
 	if Game.world: global_position.y = maxf(global_position.y, Game.world.ground_height(global_position.x, global_position.z) + 0.05)
 	Fx.poof(global_position + Vector3.UP * 0.9, DB.CLASSES[Game.char["cls"]]["color"])
 
-func _dash(t) -> void:
+func _dash(t, beyond := 0.0) -> void:
 	var v: Vector3 = t.global_position - global_position
 	v.y = 0
-	var l := maxf(0.0, v.length() - t.radius - 1.4)
+	var l: float = maxf(0.0, v.length() - t.radius - 1.4) if beyond == 0.0 else v.length() + t.radius + beyond
+	for i in 4: get_tree().create_timer(i * 0.035, false).timeout.connect(func(): Fx.ghost(model, DB.CLASSES[Game.char["cls"]]["color"]))
 	var col := KinematicCollision3D.new()
 	global_position += Vector3.UP * 0.4
 	var mot: Vector3 = v.normalized() * l
@@ -447,6 +653,13 @@ func _dash(t) -> void:
 
 func on_hurt(n: float, from) -> void:
 	_combat_t = 8.0
+	if from is Monster:
+		if from.is_boss: boss_hit = true
+		if mounted: toggle_mount()
+		limit = minf(100.0, limit + 2.5)
+		if Game.char["cls"] == "grill": resource = minf(100.0, resource + 4.0)
+		var th := add_mod("thorns")
+		if th > 0.0 and not from.dead: from.take_damage(power_base() * th, null, "hit")
 	if from != null:
 		if target == null and from is Monster: set_target(from)
 		Game.log_line.emit("%s hits you for %d." % [from.display_name, roundi(n)], "hurt")
@@ -457,6 +670,8 @@ func on_hurt(n: float, from) -> void:
 
 func on_death(_from) -> void:
 	_queued = -1
+	if mounted: toggle_mount()
+	limit_active = 0.0
 	model.play("die")
 	Sfx.play("die")
 	Game.player_died.emit()
@@ -468,6 +683,6 @@ func revive() -> void:
 	model.play("idle")
 	var best = null
 	for n in get_tree().get_nodes_in_group("aetherstone"):
-		if n.get_meta("stone_id") in Game.stones and (best == null or n.global_position.distance_to(global_position) < best.global_position.distance_to(global_position)): best = n
+		if (n.get_meta("stone_id") in Game.stones or best == null) and (best == null or n.global_position.distance_to(global_position) < best.global_position.distance_to(global_position)): best = n
 	if best: warp(best.global_position + best.global_basis.z.normalized() * 3.5)
 	Game.player_respawned.emit()

@@ -17,30 +17,32 @@ func _init(is_boss := false) -> void:
 	boss = is_boss
 	theme = UIStyle.theme()
 	mouse_filter = MOUSE_FILTER_IGNORE
-	var w := 780.0 if boss else 440.0
+	var w := 820.0 if boss else 460.0
 	if boss:
 		add_theme_stylebox_override("panel", StyleBoxEmpty.new())
 	else:
-		add_theme_stylebox_override("panel", UIStyle.box("hud"))
+		var b := UIStyle.box("hud")
+		b.set_margins(20, 8)
+		add_theme_stylebox_override("panel", b)
 	_v = UIStyle.vbox(5)
 	_v.custom_minimum_size.x = w
 	add_child(_v)
 	var h := UIStyle.hbox(10)
 	_v.add_child(h)
-	_lv = UIStyle.world_label("", UIStyle.S_BODY, UIStyle.BRONZE_HI, 800)
+	_lv = UIStyle.world_label("", UIStyle.S_BODY, UIStyle.BRONZE_HI, 800, true)
 	h.add_child(_lv)
-	_name = UIStyle.world_label("", 30 if boss else UIStyle.S_LEAD, UIStyle.IVORY, 700, boss)
+	_name = UIStyle.world_label("", 34 if boss else UIStyle.S_LEAD, UIStyle.IVORY, 800 if boss else 700, true)
 	h.add_child(UIStyle.ellipsis(_name))
 	_dist = UIStyle.world_label("", UIStyle.S_SMALL, UIStyle.MUTED, 700)
 	h.add_child(_dist)
-	_hp = Gauge.new(28.0 if boss else 24.0, UIStyle.FOE)
+	_hp = Gauge.new(32.0 if boss else 26.0, UIStyle.FOE)
 	_hp.segments = 10 if boss else 0
-	_hp.font_size = 20 if boss else 19
+	_hp.font_size = 20 if boss else 17
 	_v.add_child(_hp)
 	_status = StatusRow.new(32)
 	_status.custom_minimum_size.x = w
 	_v.add_child(_status)
-	_cast = CastBar.new(w, 34)
+	_cast = CastBar.new(w, 40)
 	_v.add_child(_cast)
 	visible = false
 

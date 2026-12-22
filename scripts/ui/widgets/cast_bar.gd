@@ -63,25 +63,29 @@ func _draw() -> void:
 		return
 	var a := 1.0 if _was else clampf(_end / 0.4, 0.0, 1.0)
 	var fs := 18 if compact else 20
-	var bar_h := 10.0 if compact else 12.0
-	var r := Rect2(0, size.y - bar_h, size.x, bar_h)
-	draw_rect(r, Color(UIStyle.INK, 0.9 * a))
+	var bar_h := 12.0 if compact else 15.0
+	var r := Rect2(0, size.y - bar_h - 2, size.x, bar_h)
+	var pts := LacquerBox.slab(r, 8)
+	draw_polyline(LacquerBox.closed(pts), Color(UIStyle.INK, a), 6.0, true)
+	draw_colored_polygon(pts, Color(Color("1d1640"), a))
 	var col := color
 	var fill := _f
 	if not _was:
-		col = Color("fff0cf") if _ok else UIStyle.FOE
+		col = Color("fff6da") if _ok else UIStyle.FOE
 		fill = 1.0 if _ok else _f
-	draw_rect(Rect2(r.position + Vector2(2, 2), Vector2((r.size.x - 4) * fill, bar_h - 4)), Color(col, a))
-	if _was:
-		var x := 2.0 + (r.size.x - 4) * fill
-		draw_rect(Rect2(x - 2, r.position.y - 2, 3, bar_h + 4), Color(1, 0.97, 0.85, a))
-	draw_rect(r, Color(UIStyle.BRONZE, a), false, 1.5)
-	var f := UIStyle.font(700)
+	if fill > 0.01:
+		var fr := Rect2(r.position + Vector2(2, 2), Vector2((r.size.x - 12) * fill + 8, bar_h - 4))
+		draw_colored_polygon(LacquerBox.slab(fr, 7), Color(col, a))
+		draw_colored_polygon(LacquerBox.slab(Rect2(fr.position + Vector2(3, 0), Vector2(fr.size.x - 5, 4)), 3), Color(col.lightened(0.5), a))
+		if _was: # hot leading edge
+			draw_colored_polygon(LacquerBox.slab(Rect2(fr.end.x - 9, r.position.y - 4, 12, bar_h + 8), 9), Color(1, 1, 1, a))
+	draw_polyline(LacquerBox.closed(pts), Color(UIStyle.PAPER, a), 2.0, true)
+	var f := UIStyle.font(700, true)
 	var base := r.position.y - 6.0
 	var right := "%.1f" % maxf(0.0, _total * (1.0 - _f)) if _was else ("" if _ok else "Interrupted")
 	var rw := f.get_string_size(right, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
 	var max_w := size.x - rw - 10.0
-	draw_string_outline(f, Vector2(1, base), _name, HORIZONTAL_ALIGNMENT_LEFT, max_w, fs, 6, Color(UIStyle.INK, 0.85 * a))
+	draw_string_outline(f, Vector2(1, base), _name, HORIZONTAL_ALIGNMENT_LEFT, max_w, fs, 8, Color(UIStyle.INK, 0.95 * a))
 	draw_string(f, Vector2(1, base), _name, HORIZONTAL_ALIGNMENT_LEFT, max_w, fs, Color(UIStyle.IVORY, a))
-	draw_string_outline(f, Vector2(size.x - rw, base), right, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, 6, Color(UIStyle.INK, 0.85 * a))
+	draw_string_outline(f, Vector2(size.x - rw, base), right, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, 8, Color(UIStyle.INK, 0.95 * a))
 	draw_string(f, Vector2(size.x - rw, base), right, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Color(UIStyle.IVORY if _was else UIStyle.BAD, a))

@@ -18,6 +18,11 @@ var _phase := 0
 var _aim := Vector3.ZERO
 var _hover := 0.0
 var _anims := {}
+var human: CharacterModel    # set for duels: a person instead of a creature
+var boss_time := 0.0
+var _meshes: Array = []
+var _last_move := ""
+var _repeat := 0
 
 func setup(mid: String, lv: int, at: Vector3, r: float) -> void:
 	id = mid; data = DB.MONSTERS[mid]
@@ -35,13 +40,20 @@ func setup(mid: String, lv: int, at: Vector3, r: float) -> void:
 	cs.shape = cap; cs.position.y = height * 0.5
 	add_child(cs)
 	var path := "res://assets/models/monsters/%s.glb" % mid
-	if ResourceLoader.exists(path): model = (load(path) as PackedScene).instantiate()
+	if data.has("npc"):
+		var d: Dictionary = DB.NPCS[data["npc"]]
+		human = CharacterModel.new(); model = human
+		human.setup(d["look"])
+		human.set_equipment(Npc.outfit(d))
+	elif ResourceLoader.exists(path): model = (load(path) as PackedScene).instantiate()
 	else:
 		model = MeshInstance3D.new()
 		var m := CapsuleMesh.new(); m.radius = radius; m.height = height
 		model.mesh = m; model.position.y = height * 0.5
+	if human == null: Toon.toonify(model)
 	add_child(model)
-	ap = CharacterModel.find_type(model, "AnimationPlayer")
+	_meshes = model.find_children("*", "MeshInstance3D", true, false)
+	ap = CharacterModel.find_type(model, "AnimationPlayer") if human == null else null
 	if ap:
 		for n in ap.get_animation_list():
 			_anims[String(n).get_file()] = n
@@ -51,7 +63,12 @@ func setup(mid: String, lv: int, at: Vector3, r: float) -> void:
 	_goal = at
 	_play("idle")
 
+const HUMAN_ANIMS := {"idle": "combat_idle", "walk": "combat_run", "attack": "attack_1", "enrage": "victory", "special": "attack_3"}
 func _play(a: String, sp := 1.0) -> float:
+	if human:
+		var n: String = HUMAN_ANIMS.get(a, a)
+		if a == "attack": n = ["attack_1", "attack_2", "attack_3"].pick_random()
+		return human.play(n, sp)
 	if ap == null or not _anims.has(a): return 0.6
 	ap.speed_scale = sp
 	if ap.current_animation != _anims[a] or not a in ["idle", "walk"]:
@@ -64,7 +81,7 @@ func _physics_process(dt: float) -> void:
 	if p == null: return
 	var d := global_position.distance_to(p.global_position)
 	if state == "idle" and d > 110.0:
-		visible = d < 170.0
+		visible = d < 170.0 or is_boss
 		if ap: ap.active = false
 		return
 	visible = true
@@ -92,7 +109,7 @@ func _physics_process(dt: float) -> void:
 			var reach: float = data["reach"] + 0.4
 			if not stunned and _lock <= 0.0:
 				if to.length() > 0.01: _yaw = lerp_angle(_yaw, atan2(to.x, to.z), 1.0 - exp(-8.0 * dt))
-				if _sp <= 0.0 and to.length() < data["special"]["size"] * 0.9 + radius: _begin_special()
+				if _sp <= 0.0 and (to.length() < (data["special"].get("size", 0.0) * 0.9 + radius) or (is_boss and to.length() < 22.0)): _begin_special()
 				elif to.length() > reach: want = to.normalized() * data["speed"]
 				elif _atk <= 0.0:
 					_atk = 2.4 / (1.0 + add_mod("haste"))
@@ -136,7 +153,9 @@ func engage() -> void:
 	state = "chase"
 	_sp = randf_range(3.0, 6.0); _atk = 0.8
 	Sfx.play("aggro")
-	if is_boss: Game.boss_engaged.emit(self); Sfx.music("boss")
+	if is_boss:
+		if Game.player: Game.player.boss_hit = false
+		Game.boss_engaged.emit(self); Sfx.music("finale" if id in ["mnemon", "aello"] else "boss")
 
 func damage() -> float:
 	return (8.0 + level * 6.0) * data["dmg"] * randf_range(0.92, 1.08) * mod("dmg")
@@ -146,62 +165,103 @@ func _swing() -> void:
 	if dead or p == null or p.dead or state != "chase": return
 	if _flat(p.global_position - global_position).length() <= data["reach"] + 1.6: p.take_damage(damage(), self, "hurt")
 
-func _begin_special() -> void:
-	var s: Dictionary = data["special"].duplicate()
-	if is_boss:
-		var k := randi() % (3 if _phase > 0 else 2)
-		if k == 1: s = {"name": "Architrave Sweep", "shape": "cone", "size": 14.0, "width": 120.0, "cast": 2.5, "mult": 2.2, "cd": 8.0, "anim": "sweep"}
-		elif k == 2: s = {"name": "Falling Pediment", "shape": "rain", "size": 4.5, "cast": 2.6, "mult": 2.0, "cd": 8.0, "anim": "special"}
-		else: s["anim"] = "slam"
+const KOLOSSUS_MOVES := [{"name": "Load-Bearing Slam", "shape": "circle", "size": 10.0, "cast": 3.0, "mult": 2.3, "cd": 9.0, "anim": "slam"}, {"name": "Architrave Sweep", "shape": "cone", "size": 14.0, "width": 120.0, "cast": 2.5, "mult": 2.2, "cd": 8.0, "anim": "sweep"}, {"name": "Falling Pediment", "shape": "rain", "size": 4.5, "count": 5, "cast": 2.6, "mult": 2.0, "cd": 8.0, "anim": "special", "phase": 1}]
+
+func _pick_move() -> Dictionary:
+	if not is_boss: return data["special"].duplicate()
+	var ms: Array = data.get("moves", KOLOSSUS_MOVES).filter(func(m): return m.get("phase", 0) <= _phase and m["name"] != _last_move)
+	var fresh := ms.filter(func(m): return m.get("phase", 0) == _phase)
+	return ((fresh if _phase > 0 and not fresh.is_empty() and randf() < 0.55 else ms).pick_random() as Dictionary).duplicate()
+
+func _begin_special(again := {}) -> void:
+	var s: Dictionary = again if not again.is_empty() else _pick_move()
+	_last_move = s["name"]
+	if again.is_empty(): _repeat = int(s.get("repeat", 1)) - 1
 	state = "cast"
 	velocity = Vector3.ZERO
+	var p: Vector3 = Game.player.global_position
+	var to := _flat(p - global_position)
+	if to.length() > 0.3: _yaw = atan2(to.x, to.z)
+	if human: model.rotation.y = _yaw
 	_aim = Vector3(sin(_yaw), 0, cos(_yaw))
-	var areas := []
 	var gp := global_position
-	if s["shape"] == "rain":
-		areas.append(Game.player.global_position)
-		for i in 5:
-			var a := randf() * TAU
-			areas.append(home + Vector3(cos(a), 0, sin(a)) * randf_range(4.0, 22.0))
-	else: areas = [gp]
-	casting = {"name": s["name"], "t": 0.0, "total": s["cast"], "spec": s, "areas": areas, "marks": []}
-	for a in areas:
-		var mk := Telegraph.spawn(get_parent(), a, _yaw, s)
+	var zones := []
+	var z := func(shape: String, at: Vector3, yaw: float): zones.append({"shape": shape, "at": at, "yaw": yaw, "size": s["size"], "width": s.get("width", 0.0), "inner": s.get("inner", 0.0), "cast": s["cast"]})
+	match s["shape"]:
+		"rain":
+			z.call("circle", p, 0.0)
+			for i in int(s.get("count", 5)):
+				var a := randf() * TAU
+				z.call("circle", home + Vector3(cos(a), 0, sin(a)) * randf_range(3.0, 23.0), 0.0)
+		"scatter":
+			z.call("circle", p, 0.0)
+			for i in 3:
+				var a := randf() * TAU
+				z.call("circle", p + Vector3(cos(a), 0, sin(a)) * randf_range(4.0, 8.0), 0.0)
+		"cross": for i in 4: z.call("line", gp, _yaw + PI * 0.5 * i + (PI * 0.25 if randf() < 0.0 else 0.0))
+		"fan": for i in int(s["count"]): z.call("cone", gp, _yaw + TAU * i / s["count"])
+		"circle": z.call("circle", p if s.get("leap", false) else gp, _yaw)
+		_: z.call(s["shape"], gp, _yaw)
+	casting = {"name": s["name"], "t": 0.0, "total": s["cast"], "spec": s, "zones": zones, "marks": []}
+	for q in zones:
+		var mk := Telegraph.spawn(get_parent(), q["at"], q["yaw"], q)
 		mk.set_meta("owner_id", get_instance_id())
 		casting["marks"].append(mk)
 	var an: String = s.get("anim", "special")
 	var ln := 1.2
-	if _anims.has(an): ln = ap.get_animation(_anims[an]).length
+	if human: ln = maxf(0.4, human.play(an))
+	elif _anims.has(an): ln = ap.get_animation(_anims[an]).length
 	_play(an, ln / (s["cast"] + 0.35))
 	_lock = s["cast"] + 0.4
 	Game.cast_started.emit(self, s["name"], s["cast"])
+
+static func in_zone(q: Dictionary, p: Vector3, pad := 0.0) -> bool:
+	var v := Vector3(p.x - q["at"].x, 0, p.z - q["at"].z)
+	var l := v.length()
+	match q["shape"]:
+		"circle": return l <= q["size"] + pad
+		"donut": return l >= q["inner"] - pad and l <= q["size"] + pad
+		"cone":
+			var a := absf(wrapf(atan2(v.x, v.z) - q["yaw"], -PI, PI))
+			return l <= q["size"] + pad and (a <= deg_to_rad(q["width"] * 0.5) + pad / maxf(l, 0.5) or l < 0.6)
+		"line":
+			var f := Vector3(sin(q["yaw"]), 0, cos(q["yaw"]))
+			var d := v.dot(f)
+			return d > -0.5 - pad and d < q["size"] + pad and absf(v.dot(f.cross(Vector3.UP))) < q["width"] * 0.5 + pad
+	return false
+
+func danger_at(p: Vector3, pad := 0.8) -> bool:
+	return casting.has("zones") and casting["zones"].any(func(q): return in_zone(q, p, pad))
 
 func _finish_special() -> void:
 	var c := casting
 	casting = {}
 	var s: Dictionary = c["spec"]
-	state = "chase"; _sp = s["cd"] * (0.75 if _phase > 0 else 1.0); _atk = 1.2
+	state = "chase"; _sp = s["cd"] * ([1.0, 0.75, 0.6][mini(_phase, 2)] if is_boss else 1.0); _atk = 1.2
 	Game.cast_ended.emit(self, true)
 	var p = Game.player
 	for m in c["marks"]: if is_instance_valid(m): m.finish()
-	Sfx.play("slam" if s["shape"] in ["circle", "rain"] else "whoosh")
-	var hit := false
-	for a in c["areas"]:
-		var v := _flat(p.global_position - a)
-		match s["shape"]:
-			"circle", "rain": hit = hit or v.length() <= s["size"]
-			"cone": hit = hit or (v.length() <= s["size"] and rad_to_deg(_aim.angle_to(v.normalized())) <= s["width"] * 0.5)
-			"line":
-				var f := v.dot(_aim)
-				hit = hit or (f > -0.5 and f < s["size"] and absf(v.dot(_aim.cross(Vector3.UP))) < s["width"] * 0.5)
-	if s["shape"] == "line":
-		var goal: Vector3 = global_position + _aim * (s["size"] - 1.0)
-		var col := KinematicCollision3D.new()
-		var mot: Vector3 = goal - global_position
-		if test_move(global_transform.translated(Vector3.UP * 0.5), mot, col): mot = col.get_travel()
-		create_tween().tween_property(self, "global_position", global_position + mot + Vector3.UP * 0.2, 0.22)
+	var big: bool = s["shape"] in ["circle", "rain", "scatter", "donut"]
+	Sfx.play("slam" if big else "whoosh")
+	var hit: bool = c["zones"].any(func(q): return in_zone(q, p.global_position))
+	var col := Color("ffb36b") if not is_boss else Color("ff7a4a")
+	for q in c["zones"]: Fx.zone_blast(q, col)
+	if s.get("leap", false):
+		global_position = c["zones"][0]["at"] + Vector3.UP * 0.4
+		Fx.strike(global_position, Color("8fe8ff"))
+	elif s["shape"] == "line" and (not is_boss or s.get("dash", false)):
+		var mot: Vector3 = _aim * (s["size"] - 1.0)
+		var kc := KinematicCollision3D.new()
+		if test_move(global_transform.translated(Vector3.UP * 0.5), mot, kc): mot = kc.get_travel()
+		if human: for i in 4: Fx.ghost(model, Color("dfe4f2"))
+		create_tween().tween_property(self, "global_position", global_position + mot + Vector3.UP * 0.2, 0.2)
 	if p.global_position.distance_to(global_position) < 30.0: p.shake(0.9 if is_boss else 0.3)
-	if hit and not p.dead: p.take_damage(damage() * s["mult"], self, "hurt")
+	if hit and not p.dead:
+		p.take_damage(damage() * s["mult"], self, "hurt")
+		if s.has("status") and not p.dead: p.add_status(s["status"][0], s["status"][1])
+	if _repeat > 0 and not p.dead and not dead:
+		_repeat -= 1
+		_begin_special(s)
 
 func _cancel() -> void:
 	if casting.is_empty(): return
@@ -212,17 +272,33 @@ func _cancel() -> void:
 
 func _reset() -> void:
 	_cancel()
-	state = "return"; _t = 12.0; statuses.clear(); _phase = 0
+	state = "return"; _t = 12.0; statuses.clear(); _phase = 0; _repeat = 0
 	if is_boss: Game.boss_ended.emit(); Sfx.music(Game.zone)
+
+const PHASE_LINES := {"kolossus": [["Kolossus loses its temper", "The ceiling is now part of the fight."]], "aello": [["The crowd goes wild", "There is no crowd. That is the worst part."]],
+	"mnemon": [["Mnemon turns to a new page", "All six hands are working now."], ["Mnemon starts over", "'No. No. Again. From the beginning.'"]], "kassandros": [["Kassandros stops posing", "This is his serious face. It is very similar."]]}
 
 func on_hurt(_n: float, from) -> void:
 	if from: engage()
-	if is_boss and hp < max_hp * 0.5 and _phase == 0 and hp > 0:
-		_phase = 1
-		add_status("enraged", 999.0)
-		if casting.is_empty(): _lock = _play("enrage")
-		Game.toast.emit("Kolossus loses its temper", "The ceiling is now part of the fight.")
-		Sfx.play("roar")
+	flash()
+	if is_boss and hp > 0:
+		var marks := [0.66, 0.33] if id == "mnemon" else [0.5]
+		if _phase < marks.size() and hp < max_hp * marks[_phase]:
+			_phase += 1
+			add_status("enraged", 999.0)
+			if casting.is_empty(): _lock = _play("enrage")
+			var l: Array = PHASE_LINES.get(id, [["", ""]])
+			Game.toast.emit(l[mini(_phase - 1, l.size() - 1)][0], l[mini(_phase - 1, l.size() - 1)][1])
+			Fx.ring(global_position + Vector3.UP * 0.3, Color("ffcf6b"), 12.0, 0.8)
+			Sfx.play("roar")
+			if Game.player: Game.player.shake(1.0)
+
+func flash() -> void:
+	for m in _meshes: if is_instance_valid(m): m.set_instance_shader_parameter("flash", 0.75)
+	get_tree().create_timer(0.07, false, true).timeout.connect(func(): for m in _meshes: if is_instance_valid(m): m.set_instance_shader_parameter("flash", 0.0))
+
+func _dissolve(v: float) -> void:
+	for m in _meshes: if is_instance_valid(m): m.set_instance_shader_parameter("dissolve", v)
 
 func on_death(_from) -> void:
 	for m in get_tree().get_nodes_in_group("telegraph"): if m.get_meta("owner_id", 0) == get_instance_id(): m.queue_free()
@@ -232,13 +308,19 @@ func on_death(_from) -> void:
 	Sfx.play("kill")
 	if is_boss: Game.boss_ended.emit(); Sfx.music(Game.zone)
 	Game.on_monster_killed(self)
-	await get_tree().create_timer(4.0, false).timeout
-	Fx.poof(global_position + Vector3.UP * 0.5, Color("d8c79a"))
+	if is_boss and Game.player: Game.player.slowmo(0.25, 1.4); Fx.boss_death(self)
+	await get_tree().create_timer(1.6 if not is_boss else 3.0, false).timeout
+	if data.get("duel", false):
+		Fx.poof(global_position + Vector3.UP, Color("dfe4f2")); queue_free(); return
+	create_tween().tween_method(_dissolve, 0.0, 1.0, 1.1)
+	Fx.particles(center(), Color("ffe9b0"), 40, 3.0, 0.16, 1.4, 2.5, Vector3.UP, 60, null, radius)
+	await get_tree().create_timer(1.2, false).timeout
 	visible = false
 	set_physics_process(false)
 	await get_tree().create_timer(120.0 if is_boss else 22.0, false).timeout
 	global_position = home + Vector3(randf_range(-1, 1), 0, randf_range(-1, 1)) * roam * 0.6
 	if Game.world: global_position.y = Game.world.ground_height(global_position.x, global_position.z) + 0.4
+	_dissolve(0.0)
 	hp = max_hp; dead = false; state = "idle"; _phase = 0; collision_layer = 4; visible = true
 	set_physics_process(true)
 	_play("idle")

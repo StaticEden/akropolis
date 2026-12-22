@@ -3,38 +3,43 @@ extends RefCounted
 ## Shared look of the interface: palette, fonts, the Theme and small factory helpers.
 ## Everything is laid out in the 1920x1080 design space (project stretch mode canvas_items).
 
-const INK := Color("0b0a11")
-const LACQUER := Color("14121c")
-const LACQUER_HI := Color("23202f")
-const WELL := Color("0d0c13")
-const BRONZE := Color("a87a45")
-const BRONZE_HI := Color("e2bd84")
-const BRONZE_LO := Color("5c4329")
-const IVORY := Color("f5ecd9")
-const MUTED := Color("bdb29d")
-const FAINT := Color("857b6c")
-const TEAL := Color("4cc2b8")
-const HP := Color("63bf78")
-const HP_LOW := Color("e0583f")
-const MP := Color("6a94ea")
-const FOE := Color("d2523f")
-const CAST := Color("e8b65c")
-const XP := Color("d9ab62")
-const GOLD := Color("f2cb6c")
-const GOOD := Color("86d68c")
-const BAD := Color("ef7a62")
+const INK := Color("0f0a22") ## violet ink, never pure black
+const LACQUER := Color("1a1538")
+const LACQUER_HI := Color("2e2566")
+const WELL := Color("110c26")
+const BRONZE := Color("d8983c")
+const BRONZE_HI := Color("ffd36e")
+const BRONZE_LO := Color("64508c")
+const PAPER := Color("fff3da")
+const IVORY := Color("fff8ea")
+const MUTED := Color("cbc2e2")
+const FAINT := Color("948ab8")
+const TEAL := Color("4fe6d4")
+const CORAL := Color("ff5a5f")
+const SKY := Color("5cc4ff")
+const PINK := Color("ff86c8")
+const HP := Color("4fd97f")
+const HP_LOW := Color("ff5148")
+const MP := Color("4f9dff")
+const FOE := Color("ff5a4a")
+const CAST := Color("ffc247")
+const XP := Color("ffc857")
+const GOLD := Color("ffd24d")
+const STARDUST := Color("9fd8ff")
+const GOOD := Color("7df0a0")
+const BAD := Color("ff7f74")
 
 const RARITY := {
-	"common": Color("d8d0c0"), "uncommon": Color("77cf83"), "rare": Color("62a8f2"),
-	"epic": Color("c084f5"), "legendary": Color("f5a94a"), "junk": Color("938b80"),
+	"common": Color("e2ddf0"), "uncommon": Color("6fe88a"), "rare": Color("58b4ff"),
+	"epic": Color("cf83ff"), "legendary": Color("ffb03a"), "junk": Color("a49dbd"),
 }
 
-const S_TINY := 17
-const S_SMALL := 19
-const S_BODY := 22
-const S_LEAD := 26
-const S_HEAD := 30
-const S_TITLE := 42
+const S_TINY := 16
+const S_SMALL := 18
+const S_BODY := 20
+const S_LEAD := 24
+const S_HEAD := 32
+const S_TITLE := 46
 
 static var _theme: Theme
 static var _fonts := {}
@@ -46,9 +51,9 @@ static func rarity_color(r: Variant) -> Color:
 	return RARITY.get(String(r).to_lower(), RARITY.common)
 
 
-## weight: 400, 500, 700, 800 for body; 500 or 700 for "display".
+## weight: 400, 500, 700, 800 for body (M PLUS Rounded); display is Kanit italic, 700 or 800.
 static func font(weight := 500, display := false) -> Font:
-	var key := ("Cinzel-%d" if display else "AlegreyaSans-%d") % weight
+	var key := "Kanit-%d" % maxi(weight, 700) if display else "MPlus-%d" % weight
 	if _fonts.has(key):
 		return _fonts[key]
 	var base: Font = load("res://assets/fonts/%s.ttf" % key) as Font
@@ -56,66 +61,99 @@ static func font(weight := 500, display := false) -> Font:
 		return ThemeDB.fallback_font
 	var fv := FontVariation.new()
 	fv.base_font = base
-	if not display:
-		# The family defaults to old-style figures; bars and stats need lining, tabular ones.
-		var ts := TextServerManager.get_primary_interface()
-		fv.opentype_features = {ts.name_to_tag("lnum"): 1, ts.name_to_tag("tnum"): 1}
-	var ext := load("res://assets/fonts/%s-ext.ttf" % key) as Font
-	if ext:
-		fv.fallbacks = [ext]
+	var fb: Array[Font] = []
+	for part in (["latin-ext"] if display else ["latin-ext", "greek", "cyrillic"]):
+		var ext := load("res://assets/fonts/%s-%s.ttf" % [key, part]) as Font
+		if ext:
+			fb.append(ext)
+	if display: # Kanit has no Greek or Cyrillic; names may
+		fb.append(font(800))
+	fv.fallbacks = fb
 	_fonts[key] = fv
 	return fv
 
 
 static func box(kind := "panel") -> LacquerBox:
 	var b := LacquerBox.new()
+	b.diagonal = true
 	match kind:
 		"panel":
+			b.ink = 2.0
 			b.set_margins(20, 16)
 		"window":
-			b.cut = 14.0
-			b.top = Color(LACQUER_HI, 0.98)
-			b.bottom = Color(LACQUER, 0.985)
-			b.inner = true
-			b.shadow = 26.0
-			b.set_margins(28, 22)
-		"hud":
-			b.top = Color(LACQUER_HI, 0.80)
-			b.bottom = Color(LACQUER, 0.86)
-			b.line = Color(BRONZE, 0.75)
-			b.cut = 8.0
-			b.set_margins(14, 10)
-		"tip":
-			b.top = Color("1c1925", 0.98)
-			b.bottom = Color("110f18", 0.98)
-			b.line = Color(BRONZE, 0.95)
-			b.cut = 7.0
+			b.cut = 34.0
+			b.top = Color("2b2260", 0.985)
+			b.bottom = Color("17122f", 0.99)
+			b.line = BRONZE_HI
+			b.line_width = 3.0
+			b.ink = 3.0
 			b.shadow = 12.0
-			b.set_margins(18, 14)
+			b.dots = Color(0.62, 0.45, 1.0, 0.10)
+			b.set_margins(28, 24)
+		"hud":
+			b.top = Color("2a2158", 0.86)
+			b.bottom = Color("15102e", 0.90)
+			b.line = Color(BRONZE_HI, 0.85)
+			b.ink = 1.5
+			b.cut = 14.0
+			b.set_margins(16, 10)
+		"tip":
+			b.top = Color("251d50", 0.985)
+			b.bottom = Color("140f2b", 0.985)
+			b.line = PAPER
+			b.ink = 2.5
+			b.cut = 16.0
+			b.shadow = 7.0
+			b.set_margins(20, 16)
 		"well":
-			b.top = Color(WELL, 0.75)
+			b.top = Color(WELL, 0.72)
 			b.bottom = Color(WELL, 0.55)
-			b.line = Color(BRONZE_LO, 0.7)
-			b.cut = 6.0
+			b.line = Color("5b4a9a", 0.75)
+			b.line_width = 1.5
+			b.cut = 16.0
 			b.set_margins(14, 12)
 		"row":
-			b.top = Color(1, 1, 1, 0.035)
-			b.bottom = Color(1, 1, 1, 0.02)
-			b.line = Color(BRONZE_LO, 0.55)
-			b.cut = 5.0
+			b.top = Color(1, 1, 1, 0.06)
+			b.bottom = Color(1, 1, 1, 0.035)
+			b.line = Color("6a58ad", 0.6)
+			b.line_width = 1.5
+			b.cut = 10.0
 			b.set_margins(14, 10)
+		"strip": # ink ribbon over the 3D picture, fades to the right
+			b.top = Color(INK, 0.66)
+			b.bottom = Color(INK, 0.66)
+			b.line = Color.TRANSPARENT
+			b.skew = 10.0
+			b.fade = 0.55
+			b.set_margins(18, 4)
+		"paper": # light plate with ink text
+			b.top = PAPER
+			b.bottom = Color("f3dcae")
+			b.cel = 0.62
+			b.line = INK
+			b.line_width = 3.0
+			b.skew = 14.0
+			b.set_margins(26, 4)
 	return b
 
 
-static func _btn(top: Color, bottom: Color, line: Color, w := 1.5) -> LacquerBox:
+static func _btn(top: Color, bottom: Color, line: Color, w := 2.0) -> LacquerBox:
 	var b := LacquerBox.new()
 	b.top = top
 	b.bottom = bottom
+	b.cel = 0.55
 	b.line = line
 	b.line_width = w
-	b.cut = 7.0
-	b.set_margins(24, 9)
+	b.ink = 2.0
+	b.skew = 12.0
+	b.set_margins(26, 7)
 	return b
+
+
+static func lef_cut(b: LacquerBox) -> void:
+	b.cut = 10.0
+	b.top.a = 0.95
+	b.bottom.a = 0.9
 
 
 static func theme() -> Theme:
@@ -129,29 +167,33 @@ static func theme() -> Theme:
 	t.set_stylebox("panel", "PanelContainer", box("panel"))
 	t.set_stylebox("panel", "Panel", box("panel"))
 
-	t.set_font("font", "Button", font(700))
+	t.set_font("font", "Button", font(700, true))
 	t.set_font_size("font_size", "Button", S_BODY)
 	t.set_color("font_color", "Button", IVORY)
-	t.set_color("font_hover_color", "Button", Color("fff8e8"))
-	t.set_color("font_pressed_color", "Button", BRONZE_HI)
-	t.set_color("font_hover_pressed_color", "Button", BRONZE_HI)
+	t.set_color("font_hover_color", "Button", INK)
+	t.set_color("font_pressed_color", "Button", INK)
+	t.set_color("font_hover_pressed_color", "Button", INK)
 	t.set_color("font_focus_color", "Button", IVORY)
-	t.set_color("font_disabled_color", "Button", Color(FAINT, 0.75))
-	t.set_stylebox("normal", "Button", _btn(Color("332c3b"), Color("211d29"), BRONZE))
-	t.set_stylebox("hover", "Button", _btn(Color("4a3d43"), Color("2f2730"), BRONZE_HI, 2.0))
-	t.set_stylebox("pressed", "Button", _btn(Color("1a1721"), Color("2a232b"), BRONZE_HI, 2.0))
-	t.set_stylebox("hover_pressed", "Button", _btn(Color("241f2a"), Color("352b32"), BRONZE_HI, 2.0))
-	t.set_stylebox("disabled", "Button", _btn(Color("1c1a23", 0.8), Color("17151d", 0.8), Color(BRONZE_LO, 0.5)))
+	t.set_color("font_disabled_color", "Button", Color(FAINT, 0.8))
+	t.set_stylebox("normal", "Button", _btn(Color("463a92"), Color("352a76"), BRONZE_HI))
+	t.set_stylebox("hover", "Button", _btn(Color("ffe08a"), Color("ffc34d"), PAPER, 2.5))
+	t.set_stylebox("pressed", "Button", _btn(Color("ffc34d"), Color("f5a52f"), PAPER, 2.5))
+	t.set_stylebox("hover_pressed", "Button", _btn(Color("ffd873"), Color("ffb73c"), PAPER, 2.5))
+	t.set_stylebox("disabled", "Button", _btn(Color("272146", 0.85), Color("211b3c", 0.85), Color(BRONZE_LO, 0.6)))
 	var focus := _btn(Color.TRANSPARENT, Color.TRANSPARENT, Color(IVORY, 0.65), 1.5)
-	focus.grow = 3.0
+	focus.ink = 0.0
+	focus.grow = 4.0
 	t.set_stylebox("focus", "Button", focus)
 
 	var le := box("well")
 	le.line = BRONZE
+	le.line_width = 2.0
+	lef_cut(le)
 	le.set_margins(16, 9)
 	var lef := box("well")
 	lef.line = BRONZE_HI
-	lef.line_width = 2.0
+	lef.line_width = 3.0
+	lef_cut(lef)
 	lef.set_margins(16, 9)
 	t.set_stylebox("normal", "LineEdit", le)
 	t.set_stylebox("focus", "LineEdit", lef)
@@ -162,21 +204,21 @@ static func theme() -> Theme:
 	t.set_font_size("font_size", "LineEdit", S_LEAD)
 
 	var track := StyleBoxFlat.new()
-	track.bg_color = Color(WELL, 0.9)
+	track.bg_color = WELL
 	track.border_color = BRONZE_LO
 	track.set_border_width_all(1)
 	track.set_corner_radius_all(4)
 	track.content_margin_top = 4
 	track.content_margin_bottom = 4
 	var area := track.duplicate() as StyleBoxFlat
-	area.bg_color = BRONZE
-	area.border_color = BRONZE_HI
+	area.bg_color = CORAL
+	area.border_color = Color("ff9a7a")
 	t.set_stylebox("slider", "HSlider", track)
 	t.set_stylebox("grabber_area", "HSlider", area)
 	t.set_stylebox("grabber_area_highlight", "HSlider", area)
-	t.set_icon("grabber", "HSlider", _diamond(24, BRONZE_HI))
-	t.set_icon("grabber_highlight", "HSlider", _diamond(24, IVORY))
-	t.set_icon("grabber_disabled", "HSlider", _diamond(24, FAINT))
+	t.set_icon("grabber", "HSlider", _diamond(28, BRONZE_HI))
+	t.set_icon("grabber_highlight", "HSlider", _diamond(28, IVORY))
+	t.set_icon("grabber_disabled", "HSlider", _diamond(28, FAINT))
 
 	var sb := StyleBoxFlat.new()
 	sb.bg_color = Color(0, 0, 0, 0.35)
@@ -184,7 +226,7 @@ static func theme() -> Theme:
 	sb.content_margin_left = 4
 	sb.content_margin_right = 4
 	var g := StyleBoxFlat.new()
-	g.bg_color = Color(BRONZE, 0.75)
+	g.bg_color = Color("7d69cf")
 	g.set_corner_radius_all(4)
 	var gh := g.duplicate() as StyleBoxFlat
 	gh.bg_color = BRONZE_HI
@@ -237,8 +279,8 @@ static func label(text := "", size := S_BODY, col := IVORY, weight := 500, displ
 ## Label that sits directly on the 3D picture: gets a dark outline.
 static func world_label(text := "", size := S_BODY, col := IVORY, weight := 700, display := false) -> Label:
 	var l := label(text, size, col, weight, display)
-	l.add_theme_constant_override("outline_size", 7)
-	l.add_theme_color_override("font_outline_color", Color(INK, 0.85))
+	l.add_theme_constant_override("outline_size", 9)
+	l.add_theme_color_override("font_outline_color", Color(INK, 0.95))
 	return l
 
 
@@ -297,13 +339,7 @@ static func spacer() -> Control:
 
 
 static func section(text: String, col := BRONZE_HI) -> Control:
-	var h := hbox(12)
-	h.add_child(label(text, S_LEAD, col, 700, true))
-	var r := MeanderRule.new()
-	r.plain = true
-	r.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	h.add_child(r)
-	return h
+	return SectionHead.new(text, col)
 
 
 static func scroll(child: Control) -> ScrollContainer:
@@ -344,3 +380,25 @@ static func sfx(id: String) -> void:
 	var n := tree.root.get_node_or_null("Sfx")
 	if n and n.has_method("play"):
 		n.call("play", id)
+
+
+## Section heading: two slashes, bold italic text and a rule that runs out to the right.
+class SectionHead extends Control:
+	var _t := ""
+	var _c := BRONZE_HI
+
+	func _init(text: String, col: Color) -> void:
+		_t = text
+		_c = col
+		mouse_filter = MOUSE_FILTER_IGNORE
+		custom_minimum_size = Vector2(font(700, true).get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, S_LEAD).x + 60, 34)
+
+	func _draw() -> void:
+		var h := size.y
+		draw_colored_polygon(LacquerBox.slab(Rect2(0, 6, 16, h - 12), 8), CORAL)
+		draw_colored_polygon(LacquerBox.slab(Rect2(12, 6, 13, h - 12), 8), _c)
+		var f := font(700, true)
+		draw_string(f, Vector2(32, h * 0.5 + 8), _t, HORIZONTAL_ALIGNMENT_LEFT, -1, S_LEAD, _c)
+		var x := 42 + f.get_string_size(_t, HORIZONTAL_ALIGNMENT_LEFT, -1, S_LEAD).x
+		if size.x > x + 20:
+			draw_polyline_colors(PackedVector2Array([Vector2(x, h * 0.5 + 2), Vector2(size.x, h * 0.5 + 2)]), PackedColorArray([Color(_c, 0.7), Color(_c, 0.0)]), 2.0, true)

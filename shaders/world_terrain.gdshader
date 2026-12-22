@@ -54,3 +54,4 @@ void fragment() {
 	vec3 N = normalize(n + vec3(nr.x, 0.0, nr.y) * 0.85 + side);
 	NORMAL = normalize((VIEW_MATRIX * vec4(N, 0.0)).xyz); ALBEDO = clamp(col, vec3(0.0), vec3(0.93)); ROUGHNESS = clamp(mix(nr.z, 0.35, wet), 0.2, 1.0); SPECULAR = 0.3;
 }
+void light() { float s = toon_ramp(dot(NORMAL, LIGHT), ATTENUATION, 0.08, 0.05, LIGHT_IS_DIRECTIONAL); DIFFUSE_LIGHT += LIGHT_COLOR / PI * s * 0.72; }

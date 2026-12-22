@@ -20,7 +20,7 @@ func _build(at: Vector3, yaw: float, s: Dictionary) -> void:
 	var sz: float = s["size"]
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	var n := 18
+	var n := 18 if sz < 14.0 else 28
 	var b := Basis(Vector3.UP, yaw)
 	var vs := []
 	for j in n + 1:
@@ -40,7 +40,8 @@ func _build(at: Vector3, yaw: float, s: Dictionary) -> void:
 	scale = Vector3(s["width"] if line else sz, 1, sz)
 	_mat = ShaderMaterial.new()
 	_mat.shader = load("res://shaders/telegraph.gdshader")
-	_mat.set_shader_parameter("shape", 2 if line else (1 if s["shape"] == "cone" else 0))
+	_mat.set_shader_parameter("shape", {"line": 2, "cone": 1, "donut": 3}.get(s["shape"], 0))
+	_mat.set_shader_parameter("inner", s.get("inner", 0.0) / sz)
 	if s["shape"] == "cone": _mat.set_shader_parameter("half_angle", deg_to_rad(s["width"] * 0.5))
 	material_override = _mat
 	cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF

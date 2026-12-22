@@ -22,22 +22,34 @@ func setup(npc_id: String) -> void:
 	cap.radius = 0.4; cap.height = 1.8
 	cs.shape = cap; cs.position.y = 0.9
 	add_child(cs)
+	if d.get("object", false):
+		model = null; return
 	model = CharacterModel.new()
 	add_child(model)
 	model.setup(d["look"])
+	model.set_equipment(outfit(d))
+	model.play(d.get("anim", "idle"))
+	_yaw = rotation.y
+
+static func outfit(d: Dictionary) -> Dictionary:
 	var eq := {}
 	for s in ["head", "body", "hands", "legs", "feet"]:
 		if s == "head" and d.get("no_head", false): continue
-		var it: Dictionary = DB.ITEMS["%s_%s" % [d["gear"], s]].duplicate()
+		var m := "%s_%s" % [d["gear"], s]
+		var it: Dictionary = DB.ITEMS[m].duplicate() if DB.ITEMS.has(m) else Game._piece(m, s, Game.COS_DYES.get(d["gear"], ["ffffff", "ffffff"]).map(func(x): return Color(x)))
 		if d.has("dye"): it["dye"] = d["dye"]
 		eq[s] = it
-	model.set_equipment(eq)
-	model.play(d.get("anim", "idle"))
-	_yaw = rotation.y
+	if d.has("weapon"): eq["weapon"] = DB.ITEMS[d["weapon"]]
+	return eq
 
 func _process(dt: float) -> void:
 	var p = Game.player
 	if p == null: return
+	if DB.NPCS[id].has("hide_until"):
+		var show: bool = Game.quest_done(DB.NPCS[id]["hide_until"])
+		collision_layer = 8 if show else 0
+		if not show: visible = false; return
+	if model == null: return
 	var near: bool = p.global_position.distance_to(global_position) < 5.0 and DB.NPCS[id].get("anim", "") != "sit"
 	var want := _yaw
 	if near:
@@ -50,6 +62,7 @@ func marker() -> String:
 	return Game.npc_marker(id)
 
 func interact() -> void:
+	if model == null: Game.talk(id); return
 	if DB.NPCS[id].get("anim", "") == "": model.play("talk")
 	Game.talk(id)
 	await Game.dialogue_closed

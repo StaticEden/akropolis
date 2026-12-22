@@ -1,5 +1,5 @@
 """Builds the shared body parts, split for the contract's mesh names."""
-from .body import *
+from .face import *
 SEAM_Z = 1.470
 def hem(m, t=.003, rim=None): return m.solidify(t, rim)
 def body_parts(underwear=True, hp=HP0, skin='Skin', tex_f=None):

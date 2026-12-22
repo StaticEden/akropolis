@@ -26,7 +26,7 @@ func _process(dt: float) -> void:
 	if is_instance_valid(unit):
 		var v: Variant = unit.get("statuses")
 		if v is Array:
-			l = (v as Array).duplicate()
+			l = (v as Array).filter(func(x: Dictionary) -> bool: return not bool(DB.STATUSES.get(x.get("id", ""), {}).get("hidden", false)))
 	l.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return bool(a.get("good", true)) and not bool(b.get("good", true)))
 	if l.is_empty() and _list.is_empty():
 		return
@@ -47,7 +47,7 @@ func _x(i: int) -> float:
 
 func _draw() -> void:
 	var n := _fit()
-	var f := UIStyle.font(700)
+	var f := UIStyle.font(800)
 	for i in mini(_list.size(), n):
 		var s: Dictionary = _list[i]
 		var r := Rect2(_x(i), 0, icon, icon)
@@ -58,7 +58,8 @@ func _draw() -> void:
 			_ctext(f, r.get_center() + Vector2(0, 7), "+%d" % (_list.size() - n + 1), 19, UIStyle.IVORY)
 			break
 		Icons.draw(self, String(s.get("icon", s.get("id", ""))), r)
-		draw_rect(r, UIStyle.GOOD if good else UIStyle.BAD, false, 2.0)
+		draw_rect(r, UIStyle.INK, false, 5.0)
+		draw_rect(r, UIStyle.GOOD if good else UIStyle.BAD, false, 2.5)
 		var stacks := int(s.get("stacks", 0))
 		if stacks > 1:
 			_ctext(f, Vector2(r.end.x - 7, r.position.y + 14), str(stacks), 18, UIStyle.IVORY)
@@ -70,7 +71,7 @@ func _draw() -> void:
 
 func _ctext(f: Font, p: Vector2, s: String, fs: int, c: Color) -> void:
 	var w := f.get_string_size(s, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
-	draw_string_outline(f, p - Vector2(w * 0.5, 0), s, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, 6, Color(UIStyle.INK, 0.9))
+	draw_string_outline(f, p - Vector2(w * 0.5, 0), s, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, 8, UIStyle.INK)
 	draw_string(f, p - Vector2(w * 0.5, 0), s, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, c)
 
 

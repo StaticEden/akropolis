@@ -1,8 +1,23 @@
-// Shared helpers for all Akropolis world shaders.
+// Shared helpers for all world shaders. Everything is lit by hand: a flat lit tone, a coloured shadow tone, a soft-edged brush line between them.
+#include "toon.gdshaderinc"
 uniform sampler2DArray tex_alb : filter_linear_mipmap_anisotropic, repeat_enable;
-uniform sampler2DArray tex_nrm : filter_linear_mipmap_anisotropic, repeat_enable;
+uniform float map_kind = 0.0;   // 0 Akropolis, 1 Skylands, 2 Eclipse Palace
 float hash21(vec2 p) { p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
 float vnoise(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(hash21(i), hash21(i + vec2(1, 0)), f.x), mix(hash21(i + vec2(0, 1)), hash21(i + vec2(1, 1)), f.x), f.y); }
 // how much snow lies on top of things at this place (north of the city, more with height)
-float snow_zone(vec3 w) { return clamp(smoothstep(-96.0, -165.0, w.z + (vnoise(w.xz * 0.05) - 0.5) * 30.0) + smoothstep(66.0, 88.0, w.y) * smoothstep(80.0, 20.0, w.z), 0.0, 1.0); }
+float snow_zone(vec3 w) { if (map_kind > 0.5) { return 0.0; } return clamp(smoothstep(-96.0, -165.0, w.z + (vnoise(w.xz * 0.05) - 0.5) * 30.0) + smoothstep(66.0, 88.0, w.y) * smoothstep(80.0, 20.0, w.z), 0.0, 1.0); }
 vec2 wind_at(vec3 w, float t) { float g = 0.55 + 0.45 * sin(t * 0.7 + w.x * 0.05 + w.z * 0.035) + 0.35 * sin(t * 1.9 + w.x * 0.21 - w.z * 0.16); return vec2(0.8, 0.35) * g; }
+// a bright gust rolling over the meadows, 0..1
+float gust(vec2 p, float t) { vec2 q = p - vec2(5.2, 2.3) * t; float a = vnoise(vec2(q.x * 0.055 + q.y * 0.02, q.y * 0.045 - q.x * 0.018)); float b = vnoise(q * 0.13 + 4.0); return smoothstep(0.60, 0.74, a * 0.8 + b * 0.32); }
+uniform vec3 grass_a : source_color = vec3(0.45, 0.76, 0.24);
+uniform vec3 grass_b : source_color = vec3(0.64, 0.86, 0.29);
+uniform vec3 grass_c : source_color = vec3(0.24, 0.63, 0.31);
+uniform vec3 grass_d : source_color = vec3(0.90, 0.87, 0.39);
+// meadow colour: a few large flat shapes, shared by the ground and every blade on it. j = brush jitter -0.5..0.5
+vec3 meadow(vec2 p, float j) {
+	float m = vnoise(p * 0.030) * 0.65 + vnoise(p * 0.085 + 5.0) * 0.35 + j * 0.10, n = vnoise(p * 0.055 + 19.0) + j * 0.12, q = vnoise(p * 0.022 + 41.0) * 0.7 + vnoise(p * 0.11 + 3.0) * 0.3 + j * 0.10;
+	vec3 c = mix(grass_a, grass_b, smoothstep(0.46, 0.54, m)); c = mix(c, grass_c, smoothstep(0.60, 0.66, n) * 0.85); return mix(c, grass_d, smoothstep(0.62, 0.68, q) * 0.60);
+}
+// shadow side light: violet from the side, sky from above, warm bounce from below; ao only ever tints, never blackens
+vec3 shade(vec3 n, float ao) { vec3 a = mix(toon_ambient.rgb, toon_sky.rgb, clamp(n.y * 0.5 + 0.5, 0.0, 1.0) * 0.45); a += vec3(0.05, 0.03, 0.0) * clamp(-n.y, 0.0, 1.0); return a * mix(vec3(0.66, 0.56, 0.74), vec3(1.0), ao); }
+const float LIT = 0.74;

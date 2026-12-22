@@ -22,39 +22,60 @@ const RACES := {
 		"skin": ["4a3b3f", "6a4a44", "3a3f4c", "7d5648", "8c8079", "2c2a30"], "bonus": {"power": 2}, "bonus_text": "+2 Power"},
 }
 
-const CLASSES := {
+var CLASSES := {
 	"vagabond": {"id": "vagabond", "name": "Vagabond", "starter": true, "color": Color("c9a66b"), "icon": "class_vagabond", "role": "Melee - becomes Samurai at level 10",
 		"blurb": "A stick, a road, and no fixed address.", "desc": "Chain staff strikes into combos and build Grit. At level 10 the road ends at a sword, and you become a Samurai.",
 		"resource": "Grit", "resource_desc": "Built by finishing combos. Spent on Second Wind and Road Dust.",
 		"hotbar": ["staff_crack", "low_sweep", "skull_knock", "sling_stone", "second_wind", "road_dust", "stubborn", "", "", "potion"],
+		"hotbar2": ["", "", "", "", "", "", "", "", "", ""],
 		"start_gear": {"weapon": "staff_branch", "body": "ragged_body", "legs": "ragged_legs", "feet": "ragged_feet"}},
 	"samurai": {"id": "samurai", "name": "Samurai", "starter": false, "color": Color("e4574b"), "icon": "class_samurai", "role": "Melee - burst",
 		"blurb": "The road was the training.", "desc": "Three-cut combos build Focus. Spend it on Dawn Draw, a single perfect cut.",
 		"resource": "Focus", "resource_desc": "Built by cuts and by Still Water. Dawn Draw spends 50.",
 		"hotbar": ["first_cut", "crosswind", "falling_petal", "dawn_draw", "wide_moon", "crane_step", "still_water", "second_wind", "sling_stone", "potion"],
+		"hotbar2": ["swallow_return", "petal_storm", "perfect_stance", "thousand_cuts", "", "", "", "", "", ""],
 		"start_gear": {"weapon": "katana_iron", "head": "ronin_head", "body": "ronin_body", "hands": "ronin_hands", "legs": "ronin_legs", "feet": "ronin_feet"}},
 	"crackhead": {"id": "crackhead", "name": "Crackhead", "starter": true, "color": Color("9be15d"), "icon": "class_crackhead", "role": "Melee - buffs with a price",
 		"blurb": "Five substances. Zero plans.", "desc": "Every few levels you find a new alchemical substance with a new power. Each high ends in a comedown, and too much Tweak at once puts you on the floor.",
 		"resource": "Tweak", "resource_desc": "Every substance adds Tweak. It fades slowly. Reach 100 and you crash: stunned for 4 seconds.",
 		"hotbar": ["pipe_smack", "nail_encore", "flail", "glimmer_rock", "pigeon_scream", "zoomdust", "moonmilk", "rust_nectar", "god_pebble", "potion"],
+		"hotbar2": ["cart_ram", "astral_gravy", "group_discount", "whole_bag", "", "", "", "", "", ""],
 		"start_gear": {"weapon": "pipe_glass", "body": "tweaker_body", "legs": "tweaker_legs", "feet": "tweaker_feet"}},
 	"dancer": {"id": "dancer", "name": "Default Dancer", "starter": true, "color": Color("4fd6e8"), "icon": "class_dancer", "role": "Ranged - spell chains",
 		"blurb": "Every move is a spell. Some are also a cry for help.", "desc": "Each dance casts a spell and adds a step. After three steps, Drop the Beat unleashes a finisher that depends on what you danced.",
 		"resource": "Hype", "resource_desc": "Built by dancing. At level 10, Encore spends 100 for the final dance.",
 		"hotbar": ["noodle_legs", "elbow_storm", "drop_the_beat", "moon_shuffle", "lobster_groove", "victory_lap", "stage_dive", "encore", "", "potion"],
+		"hotbar2": ["gravity_slide", "mosh_pit", "autotune", "festival_season", "", "", "", "", "", ""],
 		"start_gear": {"weapon": "boombox_small", "body": "hype_body", "legs": "hype_legs", "feet": "hype_feet"}},
 	"wizard": {"id": "wizard", "name": "Shadow Wizard Money Gang Affiliate", "short": "Shadow Wizard", "starter": true, "color": Color("a06bff"), "icon": "class_wizard", "role": "Ranged - heavy caster",
 		"blurb": "Loves casting spells. Provisional member.", "desc": "Dark Flame hits hard and burns through mana. Cold Cash brings it back. Swap between them and never stand in the fire you did not make.",
 		"resource": "Clout", "resource_desc": "Built by casting. Midnight Bankruptcy spends all 100.",
 		"hotbar": ["shadow_bolt", "dark_flame", "cold_cash", "overdraft_hex", "money_rain", "repo_step", "love_casting", "velvet_ward", "midnight_bankruptcy", "potion"],
+		"hotbar2": ["compound_interest", "shadow_loan", "umbral_audit", "hostile_takeover", "", "", "", "", "", ""],
 		"start_gear": {"weapon": "wand_bone", "head": "shadow_head", "body": "shadow_body", "legs": "shadow_legs", "feet": "shadow_feet"}},
+	"magical": {"id": "magical", "name": "Magical Intern", "starter": true, "color": Color("ff8fc0"), "icon": "class_magical", "role": "Ranged - bursts, heals, transforms",
+		"blurb": "Saves the world. Unpaid.", "desc": "Sparkle at things from a distance, bank Overtime, then transform and hit like a promotion. The best self-healing of any class.",
+		"resource": "Overtime", "resource_desc": "Built by working. Transformation Sequence spends all 100.",
+		"hotbar": ["star_memo", "sparkle_invoice", "glitter_sheet", "ribbon_binding", "coffee_break", "reply_all", "emergency_cape", "unpaid_overtime", "transformation", "potion"],
+		"hotbar2": ["heart_laser", "motivational_poster", "deadline", "quarterly_miracle", "", "", "", "", "", ""],
+		"start_gear": {"weapon": "wand_star", "body": "intern_body", "legs": "intern_legs", "feet": "intern_feet"}},
+	"grill": {"id": "grill", "name": "Grillmaster", "starter": true, "color": Color("ff7a3c"), "icon": "class_grill", "role": "Tank - counters and fire",
+		"blurb": "Nobody touches the thermostat.", "desc": "Takes a beating, answers with a spatula. Combos build Heat, and Heat becomes fire. The hardest class to put down.",
+		"resource": "Heat", "resource_desc": "Built by combos and by being hit. Spent on Grease Fire and Propane.",
+		"hotbar": ["spatula_slap", "flip_it", "medium_rare", "tongs_throw", "apron_authority", "grease_fire", "dad_joke", "cold_one", "propane", "potion"],
+		"hotbar2": ["charcoal_dash", "thermostat", "smoke_screen", "summer_cookout", "", "", "", "", "", ""],
+		"start_gear": {"weapon": "spatula_iron", "body": "grill_body", "legs": "grill_legs", "feet": "grill_feet"}},
 }
 
 var ABILITIES := {}
 var ITEMS := {}
+var COSMETICS := {}
+var OBJECTS := Story.OBJECTS
+var CHAPTERS := Story.CHAPTERS
+var ACHIEVEMENTS := Story.ACHIEVEMENTS
 
 ## status id -> icon,name,good and modifiers: dmg, taken, speed, haste, dot, hot (fraction of max hp per second), stun, invuln, instant, after (status applied on expiry)
-const STATUSES := {
+var STATUSES := {
 	"stubborn": {"name": "Stubborn", "icon": "stubborn", "good": true, "taken": 0.6},
 	"still_water": {"name": "Still Water", "icon": "still_water", "good": true, "taken": 0.3},
 	"glimmer": {"name": "Glimmer", "icon": "glimmer_rock", "good": true, "haste": 0.3, "after": ["comedown", 6.0]},
@@ -73,10 +94,24 @@ const STATUSES := {
 	"ward": {"name": "Velvet Ward", "icon": "velvet_ward", "good": true, "taken": 0.5},
 	"hyped": {"name": "Hyped", "icon": "victory_lap", "good": true, "dmg": 1.15, "hot": 0.015},
 	"enraged": {"name": "Enraged", "icon": "enraged", "good": true, "dmg": 1.35, "haste": 0.2},
+	"stance": {"name": "Perfect Stance", "icon": "perfect_stance", "good": true, "dmg": 1.25, "haste": 0.1},
+	"gravy": {"name": "Astral Gravy", "icon": "astral_gravy", "good": true, "echo": 0.6, "after": ["comedown", 6.0]},
+	"autotune": {"name": "Autotuned", "icon": "autotune", "good": true, "haste": 0.4},
+	"audit": {"name": "Audited", "icon": "umbral_audit", "good": false, "taken": 1.2},
+	"overtime": {"name": "Unpaid Overtime", "icon": "unpaid_overtime", "good": true, "haste": 0.25},
+	"transformed": {"name": "Transformed", "icon": "transformation", "good": true, "dmg": 1.55, "haste": 0.25, "hot": 0.03, "speed": 1.15},
+	"motivated": {"name": "Motivated", "icon": "motivational_poster", "good": true, "dmg": 1.2, "taken": 0.85},
+	"deadline": {"name": "Deadline", "icon": "deadline", "good": false, "dot_flat": true, "taken": 1.1},
+	"apron": {"name": "Apron of Authority", "icon": "apron_authority", "good": true, "taken": 0.5, "thorns": 0.6},
+	"thermostat": {"name": "Do Not Touch", "icon": "thermostat", "good": true, "invuln": true},
+	"burning": {"name": "Grease Fire", "icon": "grease_fire", "good": false, "dot_flat": true},
+	"dodge": {"name": "Dodge", "icon": "dodge", "good": true, "invuln": true, "hidden": true},
+	"mounted": {"name": "Riding", "icon": "mount", "good": true, "speed": 1.75, "hidden": true},
+	"inked": {"name": "Inked", "icon": "inked", "good": false, "speed": 0.7, "dot": 0.012},
 	"mark": {"name": "Broke", "icon": "you_got_change", "good": false, "taken": 1.15},
 }
 
-const MONSTERS := {
+var MONSTERS := {
 	"grove_boar": {"id": "grove_boar", "name": "Grove Boar", "hp": 1.0, "dmg": 1.0, "speed": 4.6, "r": 0.6, "h": 1.0, "reach": 1.6, "aggro": 0.0,
 		"special": {"name": "Olive Rush", "shape": "line", "size": 9.0, "width": 2.4, "cast": 1.8, "mult": 2.2, "cd": 11.0}, "drops": ["grove", "junk_tusk"]},
 	"amphora_crab": {"id": "amphora_crab", "name": "Amphora Crab", "hp": 1.15, "dmg": 0.9, "speed": 3.4, "r": 0.6, "h": 1.0, "reach": 1.6, "aggro": 0.0,
@@ -91,9 +126,32 @@ const MONSTERS := {
 		"special": {"name": "Pose Dramatically", "shape": "circle", "size": 6.5, "cast": 2.6, "mult": 2.8, "cd": 12.0}, "drops": ["frost", "hoplite", "junk_marble"]},
 	"kolossus": {"id": "kolossus", "name": "Kolossus, the Unfinished", "boss": true, "hp": 11.0, "dmg": 1.7, "speed": 3.8, "r": 2.2, "h": 7.0, "reach": 5.0, "aggro": 16.0,
 		"special": {"name": "Load-Bearing Slam", "shape": "circle", "size": 10.0, "cast": 3.0, "mult": 2.3, "cd": 9.0}, "drops": ["kolossus"]},
+	"cloud_ray": {"id": "cloud_ray", "name": "Cloud Ray", "hp": 1.05, "dmg": 1.0, "speed": 6.0, "r": 0.9, "h": 1.6, "reach": 2.4, "aggro": 0.0,
+		"special": {"name": "Free Ride", "shape": "line", "size": 14.0, "width": 3.4, "cast": 1.7, "mult": 2.3, "cd": 9.0}, "drops": ["skylander"]},
+	"paper_wasp": {"id": "paper_wasp", "name": "Paper Wasp", "hp": 0.8, "dmg": 1.15, "speed": 6.4, "r": 0.5, "h": 1.5, "reach": 2.0, "aggro": 10.0,
+		"special": {"name": "Paper Cut", "shape": "cone", "size": 7.0, "width": 70.0, "cast": 1.4, "mult": 2.0, "cd": 8.0}, "drops": ["skylander"]},
+	"sakura_treant": {"id": "sakura_treant", "name": "Sakura Treant", "hp": 1.6, "dmg": 1.2, "speed": 3.4, "r": 1.1, "h": 3.0, "reach": 3.0, "aggro": 0.0,
+		"special": {"name": "Falling Season", "shape": "scatter", "size": 3.6, "cast": 2.2, "mult": 2.1, "cd": 10.0}, "drops": ["skylander"]},
+	"storm_fox": {"id": "storm_fox", "name": "Storm Fox", "hp": 1.1, "dmg": 1.25, "speed": 7.2, "r": 0.7, "h": 1.4, "reach": 2.2, "aggro": 12.0,
+		"special": {"name": "Arrives As Lightning", "shape": "circle", "size": 5.5, "cast": 1.6, "mult": 2.2, "cd": 8.0, "leap": true}, "drops": ["skylander"]},
+	"eclipse_knight": {"id": "eclipse_knight", "name": "Eclipse Knight", "hp": 1.5, "dmg": 1.3, "speed": 4.6, "r": 0.9, "h": 2.4, "reach": 3.0, "aggro": 11.0,
+		"special": {"name": "Unfinished Business", "shape": "cone", "size": 9.0, "width": 110.0, "cast": 1.9, "mult": 2.4, "cd": 9.0}, "drops": ["eclipse", "skylander"]},
+	"clock_jester": {"id": "clock_jester", "name": "Clock Jester", "hp": 1.1, "dmg": 1.3, "speed": 6.2, "r": 0.6, "h": 1.8, "reach": 2.2, "aggro": 11.0,
+		"special": {"name": "Any Second Now", "shape": "donut", "size": 9.0, "inner": 3.2, "cast": 2.0, "mult": 2.4, "cd": 9.0}, "drops": ["eclipse", "skylander"]},
+	"ink_wraith": {"id": "ink_wraith", "name": "Ink Wraith", "hp": 1.2, "dmg": 1.2, "speed": 5.0, "r": 0.7, "h": 2.0, "reach": 2.6, "aggro": 12.0,
+		"special": {"name": "Spilled", "shape": "scatter", "size": 3.8, "cast": 1.9, "mult": 1.9, "cd": 8.0, "status": ["inked", 8.0]}, "drops": ["eclipse", "skylander"]},
+	"kassandros": {"id": "kassandros", "name": "Kassandros", "boss": true, "duel": true, "npc": "rival_kassandros", "hp": 4.6, "dmg": 1.15, "speed": 6.6, "r": 0.5, "h": 1.8, "reach": 2.6, "aggro": 30.0, "title": "The Better One, He Says",
+		"moves": [{"name": "Silver Line", "shape": "line", "size": 15.0, "width": 2.6, "cast": 1.3, "mult": 1.9, "cd": 5.0, "anim": "iaijutsu", "dash": true}, {"name": "Crescent Boast", "shape": "cone", "size": 8.0, "width": 130.0, "cast": 1.5, "mult": 1.8, "cd": 5.0, "anim": "attack_3"}, {"name": "Everyone Look At Me", "shape": "circle", "size": 8.0, "cast": 2.0, "mult": 2.0, "cd": 5.0, "anim": "ultimate", "phase": 1}],
+		"special": {}, "drops": ["skylander"]},
+	"aello": {"id": "aello", "name": "Aello, the Storm Idol", "boss": true, "hp": 9.5, "dmg": 1.55, "speed": 5.0, "r": 1.6, "h": 4.0, "reach": 4.4, "aggro": 17.0, "title": "She Cannot Stop Singing",
+		"moves": [{"name": "Drop the Bass", "shape": "circle", "size": 11.0, "cast": 2.6, "mult": 2.2, "cd": 7.0, "anim": "slam"}, {"name": "High Note", "shape": "line", "size": 26.0, "width": 5.0, "cast": 2.0, "mult": 2.1, "cd": 6.0, "anim": "attack"}, {"name": "Crowd Work", "shape": "donut", "size": 18.0, "inner": 5.0, "cast": 2.6, "mult": 2.2, "cd": 7.0, "anim": "sweep"}, {"name": "Lightning Show", "shape": "rain", "size": 4.2, "count": 8, "cast": 2.0, "mult": 1.9, "cd": 6.0, "anim": "special", "phase": 1}, {"name": "Key Change", "shape": "cross", "size": 24.0, "width": 5.0, "cast": 2.4, "mult": 2.2, "cd": 6.0, "anim": "special", "phase": 1}],
+		"special": {}, "drops": ["skylander"]},
+	"mnemon": {"id": "mnemon", "name": "Mnemon, the Sculptor", "boss": true, "hp": 13.0, "dmg": 1.6, "speed": 2.6, "r": 2.2, "h": 6.0, "reach": 6.0, "aggro": 19.0, "title": "Who Never Finishes",
+		"moves": [{"name": "First Draft", "shape": "circle", "size": 11.0, "cast": 2.4, "mult": 2.1, "cd": 6.0, "anim": "slam"}, {"name": "Six Hands", "shape": "fan", "size": 26.0, "width": 24.0, "count": 6, "cast": 2.4, "mult": 2.1, "cd": 6.0, "anim": "sweep"}, {"name": "Negative Space", "shape": "donut", "size": 24.0, "inner": 6.0, "cast": 2.6, "mult": 2.3, "cd": 6.0, "anim": "special"}, {"name": "Revisions", "shape": "rain", "size": 4.6, "count": 10, "cast": 1.9, "mult": 1.8, "cd": 5.0, "anim": "chisel", "phase": 1, "repeat": 2}, {"name": "Cross It All Out", "shape": "cross", "size": 32.0, "width": 6.0, "cast": 2.2, "mult": 2.3, "cd": 5.0, "anim": "chisel", "phase": 1}, {"name": "Start Over", "shape": "circle", "size": 17.0, "cast": 3.4, "mult": 3.2, "cd": 8.0, "anim": "slam", "phase": 2}],
+		"special": {}, "drops": ["eclipse"]},
 }
 
-const NPCS := {
+var NPCS := {
 	"captain_ione": {"id": "captain_ione", "name": "Captain Ione", "title": "City Watch", "look": {"race": "akropolitan", "build": 0.4, "height": 1.02, "hair": 2, "skin": "b57a4e", "hair_color": "2b1c18", "eye_color": "6b8f5a", "accent": "b8893c"}, "gear": "hoplite", "no_head": true,
 		"lines": ["Eyes open, stranger. Akropolis has stood a thousand years, mostly by not looking down."]},
 	"merchant_pallas": {"id": "merchant_pallas", "name": "Pallas", "title": "Merchant", "shop": "pallas", "look": {"race": "fennari", "build": 0.8, "height": 0.96, "hair": 3, "skin": "e0a878", "hair_color": "c25a24", "eye_color": "e0b040", "accent": "3c7a78"}, "gear": "grove", "no_head": true,
@@ -113,7 +171,7 @@ const NPCS := {
 }
 
 ## objectives: {type: kill|talk, target, count, text}
-const QUESTS := {
+var QUESTS := {
 	"mq1": {"id": "mq1", "name": "Pork Problems", "main": true, "level": 1, "giver": "captain_ione", "turn_in": "captain_ione", "after": "", "xp": 160, "gold": 40, "rewards": ["choice_head"],
 		"intro": ["You there! You have the look of someone with no appointments.", "Boars are eating the olive harvest south of the wall. No olives, no oil. No oil, no lamps, no salad, no civilisation.", "Go out the south gate and thin the herd. Four should send a message."],
 		"active": "Boars. South gate. The large hairy ones with branches for teeth.", "outro": ["Four boars. Civilisation is safe until lunch.", "Take this for your head. It has already saved one person, briefly."],
@@ -152,19 +210,21 @@ const QUESTS := {
 		"objectives": [{"type": "kill", "target": "snow_harpy", "count": 4, "text": "Record Snow Harpies"}]},
 }
 
-const SHOPS := {"pallas": {"id": "pallas", "name": "Pallas' Honest Goods", "items": ["potion", "tonic", "hoplite_head", "hoplite_body", "hoplite_hands", "hoplite_legs", "hoplite_feet", "grove_head", "grove_body", "staff_bronze", "pipe_bent", "mic_ribbon", "tome_shadow"]}}
+var SHOPS := {"pallas": {"id": "pallas", "name": "Pallas' Honest Goods", "items": ["potion", "tonic", "hoplite_head", "hoplite_body", "hoplite_hands", "hoplite_legs", "hoplite_feet", "grove_head", "grove_body", "staff_bronze", "pipe_bent", "mic_ribbon", "tome_shadow"]}}
 
 const SETS := {
 	"ragged": ["Roadworn", ["vagabond", "samurai"], 1, ["8a6b4a", "5d6b52"]], "ronin": ["Dawnless", ["vagabond", "samurai"], 20, ["2a2d3f", "a83232"]],
 	"tweaker": ["Restless", ["crackhead"], 1, ["7f8f4a", "6a4f73"]], "hype": ["Front Row", ["dancer"], 1, ["f2efe6", "2fb9cc"]], "shadow": ["Midnight", ["wizard"], 1, ["2b2144", "6d3fc0"]],
 	"hoplite": ["Bronze Watch", [], 6, ["a33b32", "e8dcc0"]], "grove": ["Olivewood", [], 8, ["5e7040", "8a5f3a"]], "frost": ["Rimefell", [], 14, ["dfe8ee", "4d7f9e"]], "kolossus": ["Kolossal", [], 26, ["e9e3d5", "c99a35"]],
+	"intern": ["Business Magical", ["magical"], 1, ["ff9ec4", "ffffff"]], "grill": ["Patio", ["grill"], 1, ["c8402f", "3a3a44"]],
+	"skylander": ["Skyborne", [], 30, ["f4f8ff", "5fb4e8"]], "eclipse": ["Total Eclipse", [], 44, ["24212e", "e8b84a"]],
 }
 const PIECES := {
-	"head": {"ragged": "Straw Hat", "ronin": "Kabuto", "tweaker": "Beanie", "hype": "Visor", "shadow": "Affiliate's Hat", "hoplite": "Helm", "grove": "Crown", "frost": "Hood", "kolossus": "Visage"},
-	"body": {"ragged": "Tunic", "ronin": "Do-Maru", "tweaker": "Three Jackets", "hype": "Chiton Hoodie", "shadow": "Robe and Chain", "hoplite": "Cuirass", "grove": "Jerkin", "frost": "Pelt Coat", "kolossus": "Bastion"},
-	"hands": {"ragged": "Wraps", "ronin": "Kote", "tweaker": "Odd Mittens", "hype": "Sweatbands", "shadow": "Ringed Gloves", "hoplite": "Bracers", "grove": "Vinewraps", "frost": "Mitts", "kolossus": "Fists"},
-	"legs": {"ragged": "Trousers", "ronin": "Hakama", "tweaker": "Found Trousers", "hype": "Track Pants", "shadow": "Trousers", "hoplite": "Pteruges", "grove": "Breeches", "frost": "Leggings", "kolossus": "Pillars"},
-	"feet": {"ragged": "Sandals", "ronin": "Waraji", "tweaker": "One Shoe and a Sandal", "hype": "Winged Sneakers", "shadow": "Curled Boots", "hoplite": "Greaves", "grove": "Treads", "frost": "Snowboots", "kolossus": "Plinths"},
+	"head": {"ragged": "Straw Hat", "ronin": "Kabuto", "tweaker": "Beanie", "hype": "Visor", "shadow": "Affiliate's Hat", "hoplite": "Helm", "grove": "Crown", "frost": "Hood", "kolossus": "Visage", "intern": "Ribbon Headset", "grill": "Visor", "skylander": "Plume", "eclipse": "Corona"},
+	"body": {"ragged": "Tunic", "ronin": "Do-Maru", "tweaker": "Three Jackets", "hype": "Chiton Hoodie", "shadow": "Robe and Chain", "hoplite": "Cuirass", "grove": "Jerkin", "frost": "Pelt Coat", "kolossus": "Bastion", "intern": "Coat and Tie", "grill": "Armoured Apron", "skylander": "Cloud Silk", "eclipse": "Regalia"},
+	"hands": {"ragged": "Wraps", "ronin": "Kote", "tweaker": "Odd Mittens", "hype": "Sweatbands", "shadow": "Ringed Gloves", "hoplite": "Bracers", "grove": "Vinewraps", "frost": "Mitts", "kolossus": "Fists", "intern": "One Glove", "grill": "Oven Gauntlets", "skylander": "Feather Cuffs", "eclipse": "Claws"},
+	"legs": {"ragged": "Trousers", "ronin": "Hakama", "tweaker": "Found Trousers", "hype": "Track Pants", "shadow": "Trousers", "hoplite": "Pteruges", "grove": "Breeches", "frost": "Leggings", "kolossus": "Pillars", "intern": "Pressed Slacks", "grill": "Cargo Greaves", "skylander": "Sash Trousers", "eclipse": "Faulds"},
+	"feet": {"ragged": "Sandals", "ronin": "Waraji", "tweaker": "One Shoe and a Sandal", "hype": "Winged Sneakers", "shadow": "Curled Boots", "hoplite": "Greaves", "grove": "Treads", "frost": "Snowboots", "kolossus": "Plinths", "intern": "Commuter Boots", "grill": "Sensible Shoes", "skylander": "Windwalkers", "eclipse": "Sabatons"},
 }
 ## [name, classes, ilvl, power, model, rarity, price]
 const WEAPONS := {
@@ -173,14 +233,27 @@ const WEAPONS := {
 	"pipe_glass": ["Conversation Piece", ["crackhead"], 1, 5, "pipe_glass", 0, 5], "pipe_bent": ["Plumber's Regret", ["crackhead"], 7, 13, "pipe_bent", 1, 160], "bat_nail": ["Negotiator", ["crackhead"], 20, 34, "bat_nail", 2, 400], "bat_nail_e": ["Negotiator, Final Offer", ["crackhead"], 28, 48, "bat_nail", 3, 900],
 	"boombox_small": ["Portable Nuisance", ["dancer"], 1, 5, "boombox_small", 0, 5], "mic_ribbon": ["Ribbon Mic", ["dancer"], 7, 13, "mic_ribbon", 1, 160], "boombox_gold": ["The Neighbours' Problem", ["dancer"], 20, 34, "boombox_gold", 2, 400], "boombox_gold_e": ["Evacuation Notice", ["dancer"], 28, 48, "boombox_gold", 3, 900],
 	"wand_bone": ["Starter Wand (Probation)", ["wizard"], 1, 5, "wand_bone", 0, 5], "tome_shadow": ["Ledger of Shadows", ["wizard"], 7, 13, "tome_shadow", 1, 160], "staff_moon": ["Full Membership", ["wizard"], 20, 34, "staff_moon", 2, 400], "staff_moon_e": ["Executive Membership", ["wizard"], 28, 48, "staff_moon", 3, 900],
+	"wand_star": ["Company Wand", ["magical"], 1, 5, "wand_star", 0, 5], "wand_star_u": ["Wand of Mild Promotion", ["magical"], 7, 13, "wand_star", 1, 160], "wand_star_gold": ["Employee of the Month", ["magical"], 20, 34, "wand_star_gold", 2, 400], "wand_star_gold_e": ["Equity", ["magical"], 28, 48, "wand_star_gold", 3, 900],
+	"spatula_iron": ["Trusty Spatula", ["grill"], 1, 5, "spatula_iron", 0, 5], "fork_trident": ["Long Fork", ["grill"], 7, 13, "fork_trident", 1, 160], "spatula_inferno": ["Well Done", ["grill"], 20, 34, "spatula_inferno", 2, 400], "spatula_inferno_e": ["Extremely Well Done", ["grill"], 28, 48, "spatula_inferno", 3, 900],
+	"katana_storm": ["Skysplitter", ["samurai"], 40, 72, "katana_storm", 2, 1600], "katana_storm_e": ["The Last Word", ["samurai"], 52, 96, "katana_storm", 3, 3200],
+	"pipe_comet": ["Comet, Hollowed", ["crackhead"], 40, 72, "pipe_comet", 2, 1600], "pipe_comet_e": ["Rock Bottom, Rock Top", ["crackhead"], 52, 96, "pipe_comet", 3, 3200],
+	"boombox_nova": ["Nova System", ["dancer"], 40, 72, "boombox_nova", 2, 1600], "boombox_nova_e": ["The Drop Itself", ["dancer"], 52, 96, "boombox_nova", 3, 3200],
+	"staff_eclipse": ["Umbral Portfolio", ["wizard"], 40, 72, "staff_eclipse", 2, 1600], "staff_eclipse_e": ["Founding Member", ["wizard"], 52, 96, "staff_eclipse", 3, 3200],
+	"wand_supernova": ["Supernova", ["magical"], 40, 72, "wand_supernova", 2, 1600], "wand_supernova_e": ["Retirement Plan", ["magical"], 52, 96, "wand_supernova", 3, 3200],
+	"spatula_sun": ["Midday", ["grill"], 40, 72, "spatula_sun", 2, 1600], "spatula_sun_e": ["The Actual Sun", ["grill"], 52, 96, "spatula_sun", 3, 3200],
 }
-const WEAPON_TIERS := {"vagabond": ["staff_branch", "staff_bronze", "staff_bronze", "katana_dawn"], "samurai": ["katana_iron", "katana_iron", "katana_iron", "katana_dawn"], "crackhead": ["pipe_glass", "pipe_bent", "bat_nail", "bat_nail_e"], "dancer": ["boombox_small", "mic_ribbon", "boombox_gold", "boombox_gold_e"], "wizard": ["wand_bone", "tome_shadow", "staff_moon", "staff_moon_e"]}
+const WEAPON_TIERS := {"vagabond": ["staff_branch", "staff_bronze", "staff_bronze", "staff_bronze", "staff_bronze", "staff_bronze"], "samurai": ["katana_iron", "katana_iron", "katana_iron", "katana_dawn", "katana_storm", "katana_storm_e"], "crackhead": ["pipe_glass", "pipe_bent", "bat_nail", "bat_nail_e", "pipe_comet", "pipe_comet_e"], "dancer": ["boombox_small", "mic_ribbon", "boombox_gold", "boombox_gold_e", "boombox_nova", "boombox_nova_e"], "wizard": ["wand_bone", "tome_shadow", "staff_moon", "staff_moon_e", "staff_eclipse", "staff_eclipse_e"], "magical": ["wand_star", "wand_star_u", "wand_star_gold", "wand_star_gold_e", "wand_supernova", "wand_supernova_e"], "grill": ["spatula_iron", "fork_trident", "spatula_inferno", "spatula_inferno_e", "spatula_sun", "spatula_sun_e"]}
 const JUNK := {"junk_tusk": ["Olive-Branch Tusk", 6], "junk_shard": ["Painted Shard", 8], "junk_wing": ["Bronze Wing", 12], "junk_horn": ["Ice Horn", 18], "junk_feather": ["Rude Feather", 20], "junk_marble": ["Someone's Nose", 30]}
 const RARE_NAMES := ["", "Fine ", "Heroic ", "Mythic "]
 
 func _init() -> void:
+	NPCS.merge(Story.NPCS)
+	QUESTS.merge(Story.QUESTS)
+	SHOPS.merge(Story.SHOPS)
 	_items()
 	_abilities()
+	_abilities_high()
+	COSMETICS = Cosmetics.build(self)
 
 func _items() -> void:
 	for s in SETS:
@@ -199,7 +272,7 @@ func _items() -> void:
 				elif r == 2: c1 = c1.lerp(Color("2f5fa8"), 0.5); c2 = c2.lightened(0.15)
 				elif r == 3: c1 = c1.lerp(Color("5a2a86"), 0.5); c2 = c2.lerp(Color("e8b84a"), 0.5)
 				ITEMS[id] = {"id": id, "name": "%s%s %s" % [RARE_NAMES[r], d[0], PIECES[sl][s]], "desc": "", "icon": "%s_%s" % [s, sl], "slot": sl, "set": s, "model": "%s_%s" % [s, sl],
-					"rarity": r, "ilvl": il, "classes": d[1], "stats": st, "price": roundi((10 + il * 9) * w * (1.0 + r * 0.6)), "dye": [c1, c2], "keep_hair": s in ["tweaker", "hype", "grove", "ragged"] and sl == "head"}
+					"rarity": r, "ilvl": il, "classes": d[1], "stats": st, "price": roundi((10 + il * 9) * w * (1.0 + r * 0.6)), "dye": [c1, c2], "keep_hair": s in ["tweaker", "hype", "grove", "ragged", "intern", "grill", "skylander", "eclipse"] and sl == "head"}
 	ITEMS["ragged_feet"]["desc"] = "The left one has seen things."
 	ITEMS["shadow_body"]["desc"] = "The chain is on loan."
 	ITEMS["tweaker_body"]["desc"] = "Each jacket believes it is the only one."
@@ -265,6 +338,64 @@ func _abilities() -> void:
 	_a("love_casting", "Love Casting Spells", "Your spells are instant for 9 seconds.", v, 7, {"gcd": false, "cd": 60.0, "self_status": ["love", 9.0], "anim": "cheer", "fx": "buff", "color": "ff7ad9"})
 	_a("velvet_ward", "Velvet Ward", "Take 50% less damage for 8 seconds.", v, 8, {"gcd": false, "cd": 45.0, "self_status": ["ward", 8.0], "anim": "", "fx": "buff", "color": "7a4fd0"})
 	_a("midnight_bankruptcy", "Midnight Bankruptcy", "Costs 100 Clout. Every debt comes due at once.", v, 10, {"potency": 1300, "cast": 3.0, "mp": 0, "res": -100, "range": 25.0, "shape": "target", "radius": 8.0, "anim": "cast_release", "fx": "drop", "color": "8a3cff"})
+
+func _abilities_high() -> void:
+	var v := "samurai"; var c := "ff8a7a"
+	_a("swallow_return", "Swallow Return", "Cut through your target and end up behind it. Resets your combo to Crosswind.", v, 12, {"gcd": false, "cd": 12.0, "potency": 260, "range": 12.0, "through": true, "sets_combo": "first_cut", "anim": "attack_2", "fx": "slash", "color": "cfe4ff"})
+	_a("petal_storm", "Petal Storm", "Costs 30 Focus. Petals cut everything around the target and keep cutting.", v, 14, {"potency": 380, "res": -30, "range": 12.0, "shape": "target", "radius": 7.0, "target_status": ["petals", 12.0], "dot": 45, "anim": "attack_3", "fx": "petal", "color": "ffb7c5"})
+	_a("perfect_stance", "Perfect Stance", "25% more damage and faster cuts for 15 seconds. Builds 30 Focus.", v, 16, {"gcd": false, "cd": 60.0, "res": 30, "self_status": ["stance", 15.0], "anim": "cheer", "fx": "buff", "color": "ffd98a"})
+	_a("thousand_cuts", "A Thousand Cuts, Give or Take", "Costs 100 Focus. Nobody has counted. Nobody has had time.", v, 20, {"potency": 1700, "cast": 0.8, "res": -100, "range": 8.0, "shape": "target", "radius": 6.0, "hits": 8, "anim": "iaijutsu", "fx": "dawn", "color": "ff5a6e"})
+	v = "crackhead"; c = "c6f06a"
+	_a("cart_ram", "Borrowed Shopping Cart", "Ride it into the target and everyone behind the target.", v, 12, {"gcd": false, "cd": 16.0, "potency": 320, "range": 18.0, "dash": true, "shape": "target", "radius": 4.5, "target_status": ["stun", 1.5], "anim": "attack_3", "fx": "burst", "color": "b8c4d0"})
+	_a("astral_gravy", "Astral Gravy", "Substance. Your hits echo for 60% for 10 s. You can see the echoes. They wave. +45 Tweak.", v, 14, {"gcd": false, "cd": 55.0, "res": 45, "self_status": ["gravy", 10.0], "anim": "consume", "fx": "drug", "color": "c78bff"})
+	_a("group_discount", "Group Discount", "Ends any comedown, clears all Tweak and heals 20%.", v, 16, {"gcd": false, "cd": 60.0, "heal": 0.2, "sober": true, "anim": "cheer", "fx": "buff", "color": "9be15d"})
+	_a("whole_bag", "The Whole Bag", "Every substance at once. No crash until later. Later is bad.", v, 20, {"gcd": false, "cd": 120.0, "all_highs": true, "anim": "consume", "fx": "drug", "color": "ffe66b"})
+	v = "dancer"; c = "4fd6e8"
+	_a("gravity_slide", "Gravity Slide", "Dance. Pulls everything near the target together.", v, 12, {"potency": 200, "gcd_len": 2.0, "range": 22.0, "shape": "target", "radius": 9.0, "pull": true, "step": "slide", "anim": "dance_3", "fx": "note", "color": "a58bff", "res": 8})
+	_a("mosh_pit", "Mosh Pit", "Costs 40 Hype. You are the pit.", v, 14, {"potency": 460, "res": -40, "shape": "self", "radius": 8.0, "hits": 4, "anim": "dance_2", "fx": "moon", "color": "ff5cc8"})
+	_a("autotune", "Autotune", "Dance 40% faster for 12 seconds.", v, 16, {"gcd": false, "cd": 60.0, "res": 20, "self_status": ["autotune", 12.0], "anim": "cheer", "fx": "buff", "color": "5ce8ff"})
+	_a("festival_season", "Festival Season", "Costs 100 Hype. Fireworks, lasers, a line for the toilets.", v, 20, {"potency": 1900, "res": -100, "range": 22.0, "shape": "target", "radius": 11.0, "hits": 5, "anim": "dance_6", "fx": "drop", "color": "ffe45c"})
+	v = "wizard"; c = "a06bff"
+	_a("compound_interest", "Compound Interest", "Spreads your Hex to everything near the target.", v, 12, {"potency": 160, "mp": 600, "range": 25.0, "shape": "target", "radius": 8.0, "target_status": ["hex", 18.0], "dot": 55, "anim": "cast_release", "fx": "burst", "color": "9bff7a", "res": 10})
+	_a("shadow_loan", "Shadow Loan", "Restores all MP. Costs 15% of your HP. Read the terms.", v, 14, {"gcd": false, "cd": 45.0, "mp_gain": 10000, "hp_cost": 0.15, "anim": "cheer", "fx": "buff", "color": "7a4fd0"})
+	_a("umbral_audit", "Umbral Audit", "Hits an area. Audited targets take 20% more damage for 15 seconds.", v, 16, {"potency": 420, "cast": 1.8, "mp": 900, "range": 25.0, "shape": "target", "radius": 7.0, "target_status": ["audit", 15.0], "anim": "cast_release", "fx": "coinrain", "color": "ffd35c", "res": 20})
+	_a("hostile_takeover", "Hostile Takeover", "Costs 100 Clout. The night buys everything in the area.", v, 20, {"potency": 2300, "cast": 2.6, "res": -100, "range": 25.0, "shape": "target", "radius": 10.0, "hits": 3, "anim": "cast_release", "fx": "drop", "color": "6a2cff"})
+	# Magical Intern
+	v = "magical"; c = "ff8fc0"
+	_a("star_memo", "Star Memo", "A short, pointed note.", v, 1, {"potency": 155, "gcd_len": 2.2, "range": 24.0, "anim": "sparkle_cast", "fx": "star", "color": c, "res": 5})
+	_a("sparkle_invoice", "Sparkle Invoice", "Combo: Star Memo. Payable at once.", v, 2, {"potency": 120, "gcd_len": 2.2, "combo": "star_memo", "combo_potency": 270, "range": 24.0, "anim": "attack_2", "fx": "star", "color": "ffd76a", "res": 9})
+	_a("coffee_break", "Coffee Break", "Restores 30% HP. Four minutes, legally.", v, 3, {"gcd": false, "cd": 28.0, "heal": 0.3, "anim": "consume", "fx": "buff", "color": "d8a878"})
+	_a("ribbon_binding", "Ribbon Binding", "Ties the target up in red tape. Slows it.", v, 4, {"potency": 190, "gcd_len": 2.2, "range": 24.0, "target_status": ["slow", 7.0], "anim": "sparkle_cast", "fx": "bolt", "color": "ff5a8a", "res": 8})
+	_a("glitter_sheet", "Glitter Spreadsheet", "Fills every cell around the target.", v, 5, {"potency": 210, "cast": 1.2, "range": 24.0, "shape": "target", "radius": 6.0, "anim": "cast_release", "fx": "stars", "color": "9fe8ff", "res": 10})
+	_a("reply_all", "Reply All", "A cone. Nobody asked. Everybody suffers.", v, 6, {"potency": 250, "shape": "cone", "radius": 11.0, "range": 11.0, "anim": "attack_3", "fx": "burst", "color": "ffb0e0", "res": 8})
+	_a("emergency_cape", "Emergency Cape", "Leap back 9 m and take half damage for 5 seconds.", v, 7, {"gcd": false, "cd": 22.0, "blink": -9.0, "self_status": ["ward", 5.0], "anim": "jump", "fx": "buff", "color": c})
+	_a("unpaid_overtime", "Unpaid Overtime", "Work 25% faster for 12 seconds. Builds 35 Overtime.", v, 8, {"gcd": false, "cd": 50.0, "res": 35, "self_status": ["overtime", 12.0], "anim": "cheer", "fx": "buff", "color": "ffd76a"})
+	_a("transformation", "Transformation Sequence", "Costs 100 Overtime. For 18 seconds you are what the job advert promised: 55% more damage, faster, healing.", v, 10, {"gcd": false, "cd": 5.0, "res": -100, "self_status": ["transformed", 18.0], "anim": "transform", "fx": "transform", "color": c})
+	_a("heart_laser", "Performance Review", "A beam straight through the target. Constructive.", v, 12, {"potency": 560, "cast": 1.8, "range": 26.0, "shape": "target", "radius": 3.0, "anim": "cast_release", "fx": "laser", "color": "ff5a9e", "res": 15})
+	_a("motivational_poster", "Motivational Poster", "Hang in there: 20% more damage, 15% less taken, 15 seconds.", v, 14, {"gcd": false, "cd": 60.0, "self_status": ["motivated", 15.0], "anim": "cheer", "fx": "buff", "color": "7fe0a0"})
+	_a("deadline", "Deadline", "Approaches over 15 seconds. The target takes 10% more damage from dread.", v, 16, {"potency": 150, "gcd_len": 2.2, "range": 24.0, "target_status": ["deadline", 15.0], "dot": 75, "anim": "sparkle_cast", "fx": "bolt", "color": "ff4a4a", "res": 10})
+	_a("quarterly_miracle", "Quarterly Miracle", "Costs 60 Overtime. Falls from the sky, on target, under budget.", v, 20, {"potency": 1500, "cast": 1.6, "res": -60, "range": 26.0, "shape": "target", "radius": 9.0, "hits": 5, "anim": "ultimate", "fx": "stars", "color": "ffe27a"})
+	# Grillmaster
+	v = "grill"; c = "ff9a5c"
+	_a("spatula_slap", "Spatula Slap", "Flat, firm, fair.", v, 1, {"potency": 145, "range": 3.6, "anim": "attack_1", "fx": "slash", "color": c, "res": 4})
+	_a("flip_it", "Flip It", "Combo: Spatula Slap. Once per side.", v, 2, {"potency": 110, "combo": "spatula_slap", "combo_potency": 230, "range": 3.6, "anim": "attack_2", "fx": "slash", "color": c, "res": 10})
+	_a("tongs_throw", "Tongs Throw", "Click them twice first. It is the law.", v, 3, {"potency": 120, "range": 20.0, "anim": "cast_release", "fx": "bolt", "color": "d0d4dc", "res": 5})
+	_a("medium_rare", "Medium Rare", "Combo: Flip It. Builds 25 Heat and heals 4%.", v, 4, {"potency": 110, "combo": "flip_it", "combo_potency": 320, "range": 3.6, "heal": 0.04, "anim": "attack_3", "fx": "burst", "color": "ff5a3c", "res": 25})
+	_a("apron_authority", "Apron of Authority", "Half damage for 10 seconds, and attackers burn themselves on you.", v, 5, {"gcd": false, "cd": 40.0, "self_status": ["apron", 10.0], "res": 10, "anim": "cheer", "fx": "buff", "color": "c8402f"})
+	_a("grease_fire", "Grease Fire", "Costs 40 Heat. Sets everything around you alight.", v, 6, {"potency": 260, "shape": "self", "radius": 7.0, "res": -40, "target_status": ["burning", 10.0], "dot": 40, "anim": "attack_3", "fx": "firering", "color": "ff7a2c"})
+	_a("dad_joke", "Dad Joke", "Stuns everything nearby for 3 seconds. Does not work on bosses. They have heard it.", v, 7, {"gcd": false, "cd": 35.0, "potency": 60, "shape": "self", "radius": 9.0, "target_status": ["stun", 3.0], "anim": "talk", "fx": "burst", "color": "fff1a8"})
+	_a("cold_one", "A Cold One", "Restores 35% HP. Alcohol free. He is driving.", v, 8, {"gcd": false, "cd": 40.0, "heal": 0.35, "anim": "consume", "fx": "buff", "color": "8fd6ff"})
+	_a("propane", "Propane", "Costs 50 Heat. And propane accessories.", v, 10, {"potency": 780, "res": -50, "range": 5.0, "shape": "target", "radius": 4.0, "anim": "shield_bash", "fx": "firering", "color": "4fb4ff"})
+	_a("charcoal_dash", "Charcoal Dash", "Rush the target through your own smoke.", v, 12, {"gcd": false, "cd": 14.0, "potency": 240, "range": 20.0, "dash": true, "res": 10, "anim": "shield_bash", "fx": "slash", "color": "6a5a5a"})
+	_a("thermostat", "Nobody Touches the Thermostat", "Invulnerable for 5 seconds.", v, 14, {"gcd": false, "cd": 90.0, "self_status": ["thermostat", 5.0], "anim": "cheer", "fx": "buff", "color": "ffe27a"})
+	_a("smoke_screen", "Smoke Screen", "Everything nearby takes 15% more damage for 10 seconds and cannot find you.", v, 16, {"potency": 300, "shape": "self", "radius": 8.0, "target_status": ["mark", 10.0], "anim": "attack_3", "fx": "burst", "color": "9a9aa8", "res": 15})
+	_a("summer_cookout", "Summer Cookout", "Costs 100 Heat. Feeds you. Ends them.", v, 20, {"potency": 1700, "res": -100, "shape": "self", "radius": 11.0, "hits": 4, "heal": 0.3, "anim": "ultimate", "fx": "firering", "color": "ff9a2c"})
+
+## Limit Breaks: [name, shout, potency, radius, colour, fx]
+const LIMITS := {
+	"vagabond": ["Everything I Own", "It is one stick!", 2200, 8.0, "ffd98a", "burst"], "samurai": ["Horizon, Divided", "Look away.", 2800, 14.0, "ff5a6e", "dawn"],
+	"crackhead": ["I Know a Shortcut", "Trust me!", 2600, 11.0, "9be15d", "drop"], "dancer": ["Encore of Encores", "One more song!", 2600, 13.0, "ff5cc8", "drop"],
+	"wizard": ["We Own the Night", "Terms and conditions!", 2900, 13.0, "7a3cff", "drop"], "magical": ["Letter of Resignation", "Effective immediately!", 2700, 13.0, "ff8fc0", "stars"], "grill": ["Lid Off", "Stand back, kids!", 2400, 13.0, "ff7a2c", "firering"]}
 
 func _a(id: String, nm: String, desc: String, cls: String, level: int, d: Dictionary) -> void:
 	var a := {"id": id, "name": nm, "desc": desc, "icon": id, "cls": cls, "level": level, "cast": 0.0, "gcd": true, "gcd_len": 2.5, "cd": 0.0, "mp": 0, "range": 0.0, "radius": 0.0, "potency": 0,

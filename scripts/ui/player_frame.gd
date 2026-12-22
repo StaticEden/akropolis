@@ -1,15 +1,20 @@
 class_name PlayerFrame
-extends VBoxContainer
-## Castbar, statuses, HP / resource / MP and the hotbar with XP line. Sits bottom centre, everything combat needs in one glance.
+extends HBoxContainer
+## Castbar, statuses, HP / resource / MP and two slanted hotbar rows, with dodge pips and the limit shard beside them.
+## Sits bottom centre: everything combat needs in one glance.
 
-const STEP_ICONS := {"noodle": "noodle_legs", "elbow": "elbow_storm", "moon": "moon_shuffle", "lobster": "lobster_groove"}
+const STEP_ICONS := {"noodle": "noodle_legs", "elbow": "elbow_storm", "moon": "moon_shuffle", "lobster": "lobster_groove", "slide": "gravity_slide"}
+const GAP := 6.0
 
 var slots: Array[HotbarSlot] = []
+var slots2: Array[HotbarSlot] = []
+var limit: HudParts.LimitGauge
+var dodge: HudParts.DodgePips
+var _row2: HBoxContainer
 var cast: CastBar
 var _hp: Gauge
 var _mp: Gauge
 var _res: Gauge
-var _xp: XpLine
 var _status: StatusRow
 var _steps: StepRow
 var _stat_wrap: HBoxContainer
@@ -18,48 +23,79 @@ var _stat_wrap: HBoxContainer
 func _init() -> void:
 	theme = UIStyle.theme()
 	mouse_filter = MOUSE_FILTER_IGNORE
-	add_theme_constant_override("separation", 7)
-	alignment = ALIGNMENT_END
-	var w := HotbarSlot.PX * 10 + 6 * 9
-	cast = CastBar.new(380, 40)
+	add_theme_constant_override("separation", 10)
+	var side := UIStyle.vbox(6)
+	side.alignment = BoxContainer.ALIGNMENT_END
+	side.custom_minimum_size.x = 122
+	add_child(side)
+	dodge = HudParts.DodgePips.new()
+	dodge.size_flags_horizontal = SIZE_SHRINK_END
+	side.add_child(dodge)
+	var pad := Control.new()
+	pad.custom_minimum_size.y = 8
+	pad.mouse_filter = MOUSE_FILTER_IGNORE
+	side.add_child(pad)
+	var v := UIStyle.vbox(6)
+	v.alignment = BoxContainer.ALIGNMENT_END
+	add_child(v)
+	var lean := HotbarSlot.PX * HotbarSlot.LEAN
+	var w := HotbarSlot.PX * 10 + GAP * 9 + lean
+	cast = CastBar.new(400, 46)
 	cast.size_flags_horizontal = SIZE_SHRINK_CENTER
-	add_child(cast)
+	v.add_child(cast)
 	_steps = StepRow.new()
 	_steps.size_flags_horizontal = SIZE_SHRINK_CENTER
-	add_child(_steps)
+	v.add_child(_steps)
 	_stat_wrap = UIStyle.hbox(0)
-	add_child(_stat_wrap)
+	v.add_child(_stat_wrap)
 	_status = StatusRow.new(36)
 	_status.custom_minimum_size.x = w
 	_status.align_center = true
 	_stat_wrap.add_child(_status)
-	var bars := UIStyle.hbox(8)
-	add_child(bars)
-	_hp = Gauge.new(28, UIStyle.HP)
+	var bars := UIStyle.hbox(3)
+	v.add_child(bars)
+	_hp = Gauge.new(30, UIStyle.HP)
 	_hp.low_color = UIStyle.HP_LOW
 	_hp.size_flags_horizontal = SIZE_EXPAND_FILL
 	_hp.size_flags_stretch_ratio = 1.35
 	bars.add_child(_hp)
-	_res = Gauge.new(28, UIStyle.BRONZE_HI)
+	_res = Gauge.new(30, UIStyle.BRONZE_HI)
 	_res.size_flags_horizontal = SIZE_EXPAND_FILL
 	bars.add_child(_res)
-	_mp = Gauge.new(28, UIStyle.MP)
+	_mp = Gauge.new(30, UIStyle.MP)
 	_mp.size_flags_horizontal = SIZE_EXPAND_FILL
 	bars.add_child(_mp)
-	var hb := UIStyle.hbox(6)
-	add_child(hb)
+	_row2 = UIStyle.hbox(int(GAP - 48.0 * HotbarSlot.LEAN))
+	_row2.alignment = BoxContainer.ALIGNMENT_CENTER
+	v.add_child(_row2)
+	for i in 10:
+		var s2 := HotbarSlot.new(i, 48.0, true)
+		s2.activated.connect(func(k: int) -> void: _use2(k))
+		slots2.append(s2)
+		_row2.add_child(s2)
+	var hb := UIStyle.hbox(int(GAP - lean))
+	v.add_child(hb)
 	for i in 10:
 		var s := HotbarSlot.new(i)
 		s.activated.connect(func(k: int) -> void: Game.use_ability(k))
 		slots.append(s)
 		hb.add_child(s)
-	_xp = XpLine.new()
-	add_child(_xp)
+	limit = HudParts.LimitGauge.new()
+	limit.size_flags_vertical = SIZE_SHRINK_END
+	add_child(limit)
 
 
-func press(i: int) -> void:
-	if i >= 0 and i < slots.size():
-		slots[i].press()
+func _use2(k: int) -> void:
+	if Game.has_method("use_ability2"):
+		Game.call("use_ability2", k)
+	elif is_instance_valid(Game.player) and k < slots2.size() and slots2[k].ability_id != "":
+		Game.player.use_ability_id(slots2[k].ability_id)
+
+
+func press(i: int, second := false) -> void:
+	var l := slots2 if second else slots
+	if i >= 0 and i < l.size():
+		l[i].press()
 
 
 func _process(_dt: float) -> void:
@@ -85,14 +121,31 @@ func _process(_dt: float) -> void:
 	_steps.visible = Game.char.cls == "dancer"
 	if _steps.visible:
 		_steps.set_steps(p.steps)
-	var hot: Array = p.hotbar
-	for i in slots.size():
+	_fill(p, slots, p.hotbar)
+	var hot2: Array = p.get("hotbar2") if p.get("hotbar2") is Array else []
+	# the second row appears with its first ability in reach (one level ahead, as a promise)
+	_row2.visible = hot2.any(func(id: String) -> bool: return id != "" and int(DB.ABILITIES.get(id, {}).get("level", 99)) <= int(Game.char.level) + 2)
+	if _row2.visible:
+		_fill(p, slots2, hot2)
+	var has_limit: bool = p.get("limit") != null
+	limit.visible = has_limit
+	if has_limit:
+		limit.value = float(p.limit)
+		limit.color = cls.color
+	var ch: Variant = p.get("dodge_charges")
+	dodge.visible = ch != null
+	if ch != null:
+		var left := float(p.get("dodge_t")) if p.get("dodge_t") != null else 0.0
+		dodge.update(int(ch), maxi(2, int(ch)), clampf(1.0 - left / HUD.DODGE_REFILL, 0.0, 1.0) if int(ch) < 2 else 0.0, HUD.DODGE_KEY)
+
+
+func _fill(p: Object, row: Array[HotbarSlot], hot: Array) -> void:
+	for i in row.size():
 		var id: String = hot[i] if i < hot.size() else ""
 		var d: Dictionary = DB.ABILITIES.get(id, {})
-		slots[i].set_ability(id, d)
+		row[i].set_ability(id, d)
 		if not d.is_empty():
-			slots[i].update_state(p.ability_state(id), float(p.cooldowns.get(id, 0.0)), Game.count_item(d.item) if d.has("item") else -1)
-	_xp.update(int(Game.char.level), int(Game.char.xp), Game.xp_needed(Game.char.level), Game.MAX_LEVEL)
+			row[i].update_state(p.ability_state(id), float(p.cooldowns.get(id, 0.0)), Game.count_item(d.item) if d.has("item") else -1)
 
 
 ## Three pips showing the dance chain; the frame lights up when Drop the Beat is ready.
@@ -100,7 +153,7 @@ class StepRow extends Control:
 	var _s: Array = []
 
 	func _init() -> void:
-		custom_minimum_size = Vector2(150, 38)
+		custom_minimum_size = Vector2(160, 42)
 		mouse_filter = MOUSE_FILTER_IGNORE
 
 	func set_steps(s: Array) -> void:
@@ -111,45 +164,13 @@ class StepRow extends Control:
 	func _draw() -> void:
 		var full := _s.size() >= 3
 		for i in 3:
-			var c := Vector2(size.x * 0.5 + (i - 1) * 46, size.y * 0.5)
-			var r := Rect2(c - Vector2(17, 17), Vector2(34, 34))
-			draw_rect(r.grow(2), Color(UIStyle.INK, 0.8))
+			var c := Vector2(size.x * 0.5 + (i - 1) * 48, size.y * 0.5)
+			var r := Rect2(c - Vector2(20, 18), Vector2(40, 36))
+			var pl := LacquerBox.slab(r, 6)
+			draw_polyline(LacquerBox.closed(pl), UIStyle.INK, 7.0, true)
+			draw_colored_polygon(pl, Color("201848"))
 			if i < _s.size():
-				Icons.draw(self, PlayerFrame.STEP_ICONS.get(_s[i], ""), r)
-			draw_rect(r.grow(1), Color("ff9ade") if full else (UIStyle.BRONZE_HI if i < _s.size() else UIStyle.BRONZE_LO), false, 2.5 if full else 1.5)
-
-
-class XpLine extends Control:
-	var _lv := 1
-	var _f := 0.0
-	var _txt := ""
-
-	func _init() -> void:
-		custom_minimum_size = Vector2(100, 24)
-		mouse_filter = MOUSE_FILTER_IGNORE
-
-	func update(lv: int, xp: int, need: int, cap: int) -> void:
-		var f := 1.0 if lv >= cap else clampf(float(xp) / maxf(1.0, need), 0, 1)
-		var t := "Max level" if lv >= cap else "%s / %s XP" % [UIStyle.num(xp), UIStyle.num(need)]
-		if lv != _lv or t != _txt or not is_equal_approx(f, _f):
-			_lv = lv
-			_txt = t
-			_f = f
-			queue_redraw()
-
-	func _draw() -> void:
-		var f := UIStyle.font(800)
-		var l := "Lv %d" % _lv
-		draw_string_outline(f, Vector2(2, 18), l, HORIZONTAL_ALIGNMENT_LEFT, -1, 20, 7, Color(UIStyle.INK, 0.85))
-		draw_string(f, Vector2(2, 18), l, HORIZONTAL_ALIGNMENT_LEFT, -1, 20, UIStyle.BRONZE_HI)
-		var g := UIStyle.font(700)
-		var tw := g.get_string_size(_txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 17).x
-		draw_string_outline(g, Vector2(size.x - tw - 2, 17), _txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 17, 6, Color(UIStyle.INK, 0.85))
-		draw_string(g, Vector2(size.x - tw - 2, 17), _txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 17, UIStyle.MUTED)
-		var r := Rect2(66, 7, size.x - tw - 82, 9)
-		draw_rect(r, Color(UIStyle.INK, 0.88))
-		draw_rect(Rect2(r.position + Vector2(2, 2), Vector2((r.size.x - 4) * _f, 5)), UIStyle.XP)
-		for i in range(1, 10):
-			var x := r.position.x + r.size.x * i / 10.0
-			draw_line(Vector2(x, r.position.y + 1), Vector2(x, r.end.y - 1), Color(UIStyle.INK, 0.8), 1.5)
-		draw_rect(r, UIStyle.BRONZE_LO, false, 1.0)
+				var t := Icons.tex(PlayerFrame.STEP_ICONS.get(_s[i], ""))
+				if t:
+					draw_colored_polygon(pl, Color.WHITE, PackedVector2Array([Vector2(0.15, 0.05), Vector2(1, 0.05), Vector2(0.85, 0.95), Vector2(0, 0.95)]), t)
+			draw_polyline(LacquerBox.closed(pl), UIStyle.PINK if full else (UIStyle.PAPER if i < _s.size() else UIStyle.BRONZE_LO), 3.0 if full else 2.0, true)

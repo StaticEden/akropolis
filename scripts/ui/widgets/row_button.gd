@@ -29,10 +29,11 @@ func _init(sel: bool, cb: Callable, margin := Vector2(12, 7)) -> void:
 func _style() -> void:
 	if _box == null:
 		return
-	_box.line = UIStyle.BRONZE_HI if selected else (UIStyle.BRONZE if _hover else Color(UIStyle.BRONZE_LO, 0.6))
-	_box.line_width = 2.0 if selected else 1.5
-	_box.top = Color(UIStyle.BRONZE, 0.26 if selected else (0.14 if _hover else 0.05))
-	_box.bottom = Color(UIStyle.BRONZE, 0.12 if selected else (0.07 if _hover else 0.02))
+	_box.line = UIStyle.PAPER if selected else (UIStyle.BRONZE_HI if _hover else Color("6a58ad", 0.6))
+	_box.line_width = 2.5 if selected else (2.0 if _hover else 1.5)
+	_box.top = Color("ff6a5e", 0.62) if selected else (Color("6a57c9", 0.55) if _hover else Color(1, 1, 1, 0.06))
+	_box.bottom = Color("e0457a", 0.46) if selected else (Color("4b3c9c", 0.5) if _hover else Color(1, 1, 1, 0.035))
+	_box.accent = UIStyle.BRONZE_HI if selected else Color.TRANSPARENT
 	queue_redraw()
 
 

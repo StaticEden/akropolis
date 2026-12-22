@@ -77,6 +77,7 @@ func receive_heal(n: float) -> void:
 func take_damage(n: float, from, kind := "hit") -> float:
 	if dead: return 0.0
 	if flag("invuln"):
+		if self is Player and has_status("dodge") and from != null: (self as Player).on_perfect_dodge()
 		Game.damage_number.emit(center() + Vector3.UP * 0.5, 0, "miss")
 		return 0.0
 	n = maxf(1.0, n * mod("taken"))

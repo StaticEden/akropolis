@@ -6,12 +6,12 @@ var value := 0.0
 var maximum := 1.0
 var color := UIStyle.HP
 var low_color := Color.TRANSPARENT ## used (and pulsed) under 25 %
-var ghost_color := Color("f0e2c0")
+var ghost_color := Color("fff3da")
 var left_text := ""
 var right_text := ""
-var font_size := 19
+var font_size := 18
 var segments := 0
-var slant := 8.0
+var slant := 12.0
 
 var _shown := -1.0
 var _ghost := 0.0
@@ -79,37 +79,41 @@ func _quad(x0: float, x1: float, inset := 0.0) -> PackedVector2Array:
 func _draw() -> void:
 	var w := size.x - minf(slant, size.y * 0.5)
 	var h := size.y
-	draw_colored_polygon(_quad(0, w), Color(UIStyle.INK, 0.88))
+	var o := _quad(0, w)
+	draw_polyline(LacquerBox.closed(o), UIStyle.INK, 6.0, true)
+	draw_colored_polygon(o, Color("1d1640"))
 	var i := 2.0
 	var full := w - i * 2.0
 	if _ghost > _shown + 0.003:
-		draw_colored_polygon(_quad(i, i + full * _ghost, i), Color(ghost_color, 0.75))
+		draw_colored_polygon(_quad(i, i + full * _ghost, i), ghost_color)
 	if _shown > 0.002:
 		var c := color
 		if low_color.a > 0.0 and value / maximum < 0.25:
-			c = low_color.lerp(low_color.lightened(0.35), 0.5 + 0.5 * sin(_t * 7.0))
+			c = low_color.lerp(Color("ffd0a8"), 0.25 + 0.25 * sin(_t * 9.0))
 		var q := _quad(i, i + full * _shown, i)
-		draw_polygon(q, PackedColorArray([c.lightened(0.16), c.lightened(0.16), c.darkened(0.28), c.darkened(0.28)]))
-		if h > 10.0:
-			var y := h * 0.30
+		draw_colored_polygon(q, c)
+		if h > 8.0: # hard cel bands: light on top, coloured shadow below
+			var low := LacquerBox.below(q, h * 0.62)
+			if low.size() > 2:
+				draw_colored_polygon(low, Color.from_hsv(fposmod(c.h + (0.03 if c.h > 0.3 else -0.03), 1.0), minf(1.0, c.s * 1.08), c.v * 0.78))
+			var y := h * 0.26
 			var k := minf(slant, h * 0.5) / h
-			draw_line(Vector2(i + k * (h - y), y), Vector2(i + full * _shown + k * (h - y), y), Color(1, 1, 1, 0.16), maxf(1.5, h * 0.1))
+			if full * _shown > 16.0:
+				draw_line(Vector2(i + 5 + k * (h - y), y), Vector2(i + full * _shown - 5 + k * (h - y), y), Color(1, 1, 1, 0.55), maxf(2.0, h * 0.12), true)
 	if segments > 1:
 		for s in range(1, segments):
 			var x := i + full * s / segments
 			var k2 := minf(slant, h * 0.5)
 			draw_line(Vector2(x + k2, 0), Vector2(x, h), Color(UIStyle.INK, 0.7), 2.0)
-	var o := _quad(0, w)
-	o.append(o[0])
-	draw_polyline(o, Color(UIStyle.BRONZE, 0.9), 1.5, true)
-	var f := UIStyle.font(700)
-	var base := h * 0.5 + font_size * 0.32
+	draw_polyline(LacquerBox.closed(o), UIStyle.PAPER, 2.0, true)
+	var f := UIStyle.font(800)
+	var base := h * 0.5 + font_size * 0.36
 	var rw := 0.0
 	if right_text != "":
 		rw = f.get_string_size(right_text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x + 12.0
 		_txt(f, Vector2(size.x - rw - 2.0, base), right_text, -1)
 	if left_text != "":
-		_txt(f, Vector2(13, base), left_text, size.x - rw - 26.0)
+		_txt(f, Vector2(16, base), left_text, size.x - rw - 30.0)
 
 
 func _txt(f: Font, p: Vector2, s: String, max_w: float) -> void:
@@ -117,5 +121,5 @@ func _txt(f: Font, p: Vector2, s: String, max_w: float) -> void:
 		while s.length() > 1 and f.get_string_size(s + "…", HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x > max_w:
 			s = s.left(-1)
 		s = s.strip_edges() + "…"
-	draw_string_outline(f, p, s, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size, 6, Color(UIStyle.INK, 0.9))
+	draw_string_outline(f, p, s, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size, 7, UIStyle.INK)
 	draw_string(f, p, s, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size, UIStyle.IVORY)
