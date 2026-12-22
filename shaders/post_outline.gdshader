@@ -7,7 +7,7 @@ uniform sampler2D nr_tex : hint_normal_roughness_texture, filter_nearest, repeat
 #endif
 uniform vec3 ink : source_color = vec3(0.36, 0.24, 0.42);
 uniform float strength = 0.85;
-uniform float far_fade = 130.0;
+uniform float far_fade = 85.0;
 uniform float use_normals = 1.0;
 void vertex() { POSITION = vec4(VERTEX.xy * 2.0, 1.0, 1.0); }
 float lin(vec2 uv, mat4 ip) { float z = texture(depth_tex, uv).r;

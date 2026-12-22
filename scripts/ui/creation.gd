@@ -4,13 +4,14 @@ extends Node3D
 
 signal back
 
-const HAIR := ["1c1614", "3a2a20", "6b4226", "a5622c", "d9a441", "e8dcc0", "b9b4ae", "8c2f2a", "3f6f6a", "c0529a"]
-const EYES := ["5a3a22", "8a6a35", "5a8f6a", "4a7fb5", "8f9aa8", "d9a62e", "a04fd0", "d0483a"]
-const ACCENT := ["b8893c", "c9c4ba", "a33b32", "3c7a78", "4d5fa8", "6f8f3f", "8a4fb0", "ff7a2c"]
+const HAIR := ["1c1822", "3a2a20", "6b4226", "a5622c", "d9a441", "f2dfae", "e9ecf7", "9aa0b4", "8c2f2a", "e2402f", "ff7a2c", "ffc93c", "7ed957", "2fa88f", "3fb6e8", "2f62d9", "7a4fe0", "c455d8", "ff8fc0", "ffc4d8"]
+const EYES := ["6b4326", "b07a2c", "e0b030", "ff7a3c", "e8404a", "ff6fae", "b45ae8", "7a6bff", "3f8fe8", "4fd6e8", "3fbf8a", "8fd64a"]
+const ACCENT := ["e0b040", "fff0dc", "d8323c", "ff7a2c", "3fb68c", "3f8fe8", "8a5ae0", "ff7fb8", "7ad0f0", "4a4458"]
+const HAIR_NAMES := ["Short Notice", "Long Story", "High Ground", "Double Trouble", "Clean Cut", "Final Form", "Slow Braid", "Half Decided", "Cloud Puffs", "Left Unsaid", "Needlework", "Undertow"]
+const FACES := [["neutral", "Calm"], ["happy", "Happy"], ["smug", "Smug"], ["angry", "Angry"], ["surprised", "Shocked"], ["sad", "Sad"]]
 const NAMES := ["Lykaste", "Theon", "Pyrrhos", "Melitta", "Drakon", "Kallias", "Ianthe", "Phaidra", "Orestis", "Zosime", "Nikandros", "Xanthe", "Timaios", "Eudokia", "Gorgias", "Philomena"]
-const POSE := {"vagabond": "combat_idle", "crackhead": "twitch_idle", "dancer": "dance_1", "wizard": "cast_loop"}
 
-var look := {"name": "", "race": "akropolitan", "cls": "vagabond", "build": 0.4, "height": 1.0, "hair": 1,
+var look := {"name": "", "race": "akropolitan", "cls": "vagabond", "build": 0.3, "height": 1.0, "hair": 1, "eye_style": 0,
 	"skin": Color("d9a176"), "hair_color": Color("3a2a20"), "eye_color": Color("5a8f6a"), "accent": Color("b8893c")}
 
 var _ui: Control
@@ -20,6 +21,12 @@ var _cls_btns := {}
 var _race_desc: Label
 var _cls_desc: Label
 var _cls_res: Label
+var _cls_name: Label
+var _hair_btns: Array[HairCell] = []
+var _eye_btns: Array[Button] = []
+var _face_btns := {}
+var _face := "neutral"
+var _again := 0.0
 var _skin_row: SwatchRow
 var _hair_lbl: Label
 var _name: LineEdit
@@ -54,6 +61,7 @@ func _ready() -> void:
 	layer.add_child(UITip.new())
 	_pick_race(look.race)
 	_pick_class(look.cls)
+	_mark()
 	_apply()
 	_camera(1.0)
 
@@ -98,63 +106,97 @@ func _build_left() -> void:
 	_race_desc.custom_minimum_size.y = 58
 	v.add_child(_race_desc)
 	v.add_child(UIStyle.section("Calling"))
+	var cg := GridContainer.new()
+	cg.columns = 2
+	cg.add_theme_constant_override("h_separation", 4)
+	cg.add_theme_constant_override("v_separation", 8)
+	v.add_child(cg)
 	for c in DB.CLASSES:
-		var d2: Dictionary = DB.CLASSES[c]
-		if not d2.get("starter", false):
+		if not DB.CLASSES[c].get("starter", false):
 			continue
-		var b2 := RowButton.new(false, _pick_class.bind(c), Vector2(10, 7))
-		b2.row.add_child(Icons.rect(d2.icon, 60))
-		var t2 := UIStyle.vbox(-3)
-		t2.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		t2.alignment = BoxContainer.ALIGNMENT_CENTER
-		var nm: String = d2.name
-		t2.add_child(UIStyle.ellipsis(UIStyle.label(nm, UIStyle.S_LEAD if nm.length() < 22 else UIStyle.S_BODY - 1, (d2.color as Color).lightened(0.25), 700)))
-		t2.add_child(UIStyle.wrap(UIStyle.label(d2.blurb, UIStyle.S_SMALL, UIStyle.MUTED), 330))
-		b2.row.add_child(t2)
-		_cls_btns[c] = b2
-		v.add_child(b2)
-	_cls_res = UIStyle.wrap(UIStyle.label("", UIStyle.S_SMALL, UIStyle.TEAL, 700), 430)
+		var card := ClassCard.new(DB.CLASSES[c], _pick_class.bind(c))
+		_cls_btns[c] = card
+		cg.add_child(card)
+	_cls_name = UIStyle.wrap(UIStyle.label("", 27, UIStyle.PAPER, 800, true), 450)
+	v.add_child(_cls_name)
+	_cls_res = UIStyle.wrap(UIStyle.label("", UIStyle.S_SMALL, UIStyle.TEAL, 700), 450)
 	v.add_child(_cls_res)
-	_cls_desc = UIStyle.wrap(UIStyle.label("", UIStyle.S_SMALL + 1, UIStyle.IVORY), 430)
+	_cls_desc = UIStyle.wrap(UIStyle.label("", UIStyle.S_SMALL, UIStyle.IVORY), 450)
 	_cls_desc.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	_cls_desc.vertical_alignment = VERTICAL_ALIGNMENT_TOP
 	v.add_child(_cls_desc)
+	v.add_child(UIStyle.wrap(UIStyle.label("You can learn every other class later. Same hero, many careers.", UIStyle.S_TINY, UIStyle.MUTED, 700), 450))
 
 
 func _build_right() -> void:
-	var v := _side(Control.PRESET_RIGHT_WIDE, 370)
-	v.add_theme_constant_override("separation", 11)
+	var v := _side(Control.PRESET_RIGHT_WIDE, 410)
+	v.add_theme_constant_override("separation", 7)
 	v.add_child(UIStyle.section("Appearance"))
 	_build_s = _slider(v, "Build", "Lean", "Broad", 0.0, 1.0, look.build, func(x: float) -> void: look.build = x; _touch())
 	_height_s = _slider(v, "Height", "Short", "Tall", 0.92, 1.08, look.height, func(x: float) -> void: look.height = x; _touch())
 	var h := UIStyle.hbox(8)
-	h.add_child(UIStyle.label("Hairstyle", UIStyle.S_BODY, UIStyle.IVORY, 700))
+	h.add_child(UIStyle.label("Hair", UIStyle.S_BODY, UIStyle.IVORY, 700))
 	h.add_child(UIStyle.spacer())
-	h.add_child(Arrow.new(-1, func() -> void: _hair(-1)))
-	_hair_lbl = UIStyle.label("1 of 4", UIStyle.S_BODY, UIStyle.BRONZE_HI, 700)
-	_hair_lbl.custom_minimum_size.x = 64
-	_hair_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_hair_lbl = UIStyle.label("", UIStyle.S_SMALL, UIStyle.BRONZE_HI, 700, true)
 	h.add_child(_hair_lbl)
-	h.add_child(Arrow.new(1, func() -> void: _hair(1)))
 	v.add_child(h)
-	_skin_row = _swatches(v, "Skin", [], "skin")
+	var g := GridContainer.new()
+	g.columns = 6
+	g.add_theme_constant_override("h_separation", 6)
+	g.add_theme_constant_override("v_separation", 6)
+	v.add_child(g)
+	for i in 12:
+		var c := HairCell.new(i + 1, func() -> void: _set_hair(i + 1))
+		_hair_btns.append(c)
+		g.add_child(c)
 	_swatches(v, "Hair colour", HAIR, "hair_color")
-	_swatches(v, "Eyes", EYES, "eye_color")
+	_skin_row = _swatches(v, "Skin", [], "skin")
+	var eh := UIStyle.hbox(4)
+	eh.add_child(UIStyle.label("Eyes", UIStyle.S_BODY, UIStyle.IVORY, 700))
+	eh.add_child(UIStyle.spacer())
+	for i in 2:
+		var b := _small(["Sharp", "Round"][i], func() -> void: _set_eye(i))
+		_eye_btns.append(b)
+		eh.add_child(b)
+	v.add_child(eh)
+	_swatches(v, "", EYES, "eye_color")
 	_swatches(v, "Accent", ACCENT, "accent")
-	var rnd := UIStyle.button("Surprise me", _randomise)
-	v.add_child(rnd)
-	v.add_child(UIStyle.spacer())
-	v.add_child(UIStyle.section("Preview outfit"))
-	var o := UIStyle.hbox(6)
-	for i in 3:
-		var b := UIStyle.button(["Starter", "Level 10", "Plain"][i], func() -> void: _set_outfit(i))
-		b.toggle_mode = true
+	v.add_child(UIStyle.label("Try an expression", UIStyle.S_BODY, UIStyle.IVORY, 700))
+	var fg := GridContainer.new()
+	fg.columns = 3
+	fg.add_theme_constant_override("h_separation", 0)
+	fg.add_theme_constant_override("v_separation", 6)
+	for f: Array in FACES:
+		var b := _small(f[1], func() -> void: _set_face(f[0], true))
 		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		b.add_theme_font_size_override("font_size", UIStyle.S_SMALL)
+		_face_btns[f[0]] = b
+		fg.add_child(b)
+	v.add_child(fg)
+	v.add_child(UIStyle.spacer())
+	v.add_child(UIStyle.label("Preview outfit", UIStyle.S_BODY, UIStyle.IVORY, 700))
+	var o := UIStyle.hbox(0)
+	for i in 3:
+		var b := _small(["Starter", "Later on", "Plain"][i], func() -> void: _set_outfit(i))
+		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		_outfit_btns.append(b)
 		o.add_child(b)
 	v.add_child(o)
 	_outfit_btns[0].set_pressed_no_signal(true)
+	v.add_child(UIStyle.button("Surprise me", _randomise))
+
+
+func _small(t: String, cb: Callable) -> Button:
+	var b := UIStyle.button(t, cb)
+	b.toggle_mode = true
+	b.custom_minimum_size = Vector2(0, 38)
+	b.add_theme_font_size_override("font_size", 17)
+	for k in ["normal", "hover", "pressed", "hover_pressed"]:
+		var src := UIStyle.theme().get_stylebox(k, "Button") as LacquerBox
+		var sb := UIStyle._btn(src.top, src.bottom, src.line, src.line_width)
+		sb.skew = 9.0
+		sb.set_margins(18, 4)
+		b.add_theme_stylebox_override(k, sb)
+	return b
 
 
 func _build_bottom() -> void:
@@ -183,17 +225,16 @@ func _build_bottom() -> void:
 	box.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM, Control.PRESET_MODE_MINSIZE, 20)
 	box.grow_horizontal = Control.GROW_DIRECTION_BOTH
 	box.grow_vertical = Control.GROW_DIRECTION_BEGIN
-	box.position.x += 55 # the left panel is wider than the right one
+	box.position.x += 45 # the left panel is wider than the right one
 	_check()
 
 
 func _slider(v: Control, text: String, a: String, b: String, lo: float, hi: float, val: float, cb: Callable) -> HSlider:
-	var h := UIStyle.hbox(8)
-	h.add_child(UIStyle.label(text, UIStyle.S_BODY, UIStyle.IVORY, 700))
-	h.add_child(UIStyle.spacer())
-	v.add_child(h)
-	var r := UIStyle.hbox(10)
-	r.add_child(UIStyle.label(a, UIStyle.S_SMALL, UIStyle.MUTED))
+	var r := UIStyle.hbox(8)
+	var tl := UIStyle.label(text, UIStyle.S_BODY, UIStyle.IVORY, 700)
+	tl.custom_minimum_size.x = 70
+	r.add_child(tl)
+	r.add_child(UIStyle.label(a, UIStyle.S_TINY, UIStyle.MUTED))
 	var s := HSlider.new()
 	s.min_value = lo
 	s.max_value = hi
@@ -205,13 +246,14 @@ func _slider(v: Control, text: String, a: String, b: String, lo: float, hi: floa
 	s.custom_minimum_size.y = 26
 	s.value_changed.connect(cb)
 	r.add_child(s)
-	r.add_child(UIStyle.label(b, UIStyle.S_SMALL, UIStyle.MUTED))
+	r.add_child(UIStyle.label(b, UIStyle.S_TINY, UIStyle.MUTED))
 	v.add_child(r)
 	return s
 
 
 func _swatches(v: Control, text: String, cols: Array, key: String) -> SwatchRow:
-	v.add_child(UIStyle.label(text, UIStyle.S_BODY, UIStyle.IVORY, 700))
+	if text != "":
+		v.add_child(UIStyle.label(text, UIStyle.S_BODY, UIStyle.IVORY, 700))
 	var s := SwatchRow.new(func(c: Color) -> void: look[key] = c; _touch())
 	s.set_colors(cols, look[key])
 	s.set_meta("key", key)
@@ -235,8 +277,14 @@ func _pick_race(r: String) -> void:
 func _pick_class(c: String) -> void:
 	look.cls = c
 	for k in _cls_btns:
-		(_cls_btns[k] as RowButton).selected = k == c
+		(_cls_btns[k] as ClassCard).select(k == c)
 	var d: Dictionary = DB.CLASSES[c]
+	_cls_name.text = d.name
+	_cls_name.add_theme_font_size_override("font_size", 27 if String(d.name).length() < 24 else 22)
+	_cls_name.add_theme_color_override("font_color", (d.color as Color).lightened(0.3))
+	_stage.burst(d.color)
+	_set_face(ClassesWindow.FACE.get(c, "neutral"), false)
+	_again = 0.0
 	_cls_desc.text = d.desc
 	_cls_res.text = d.role
 	_cls_res.add_theme_color_override("font_color", (d.color as Color).lightened(0.2))
@@ -250,12 +298,38 @@ func _set_outfit(i: int) -> void:
 	_touch()
 
 
-func _hair(d: int) -> void:
-	look.hair = wrapi(int(look.hair) - 1 + d, 0, 4) + 1
-	_hair_lbl.text = "%d of 4" % look.hair
+func _set_hair(n: int) -> void:
+	look.hair = n
+	_mark()
 	if _outfit == 0 and look.cls == "wizard":
 		_set_outfit(2) # the hat would hide the choice
 	_touch()
+
+
+func _set_eye(i: int) -> void:
+	look.eye_style = i
+	_mark()
+	_zoom_to = maxf(_zoom_to, 0.9)
+	_touch()
+
+
+func _set_face(f: String, zoom: bool) -> void:
+	_face = f
+	for k in _face_btns:
+		(_face_btns[k] as Button).set_pressed_no_signal(k == f)
+	if zoom:
+		_zoom_to = 1.0
+	if _stage.model and _stage.model.has_method("set_face"):
+		_stage.model.call("set_face", f)
+
+
+func _mark() -> void:
+	_hair_lbl.text = HAIR_NAMES[int(look.hair) - 1]
+	for c in _hair_btns:
+		c.on = c.n == int(look.hair)
+		c.queue_redraw()
+	for i in _eye_btns.size():
+		_eye_btns[i].set_pressed_no_signal(i == int(look.eye_style))
 
 
 func _randomise() -> void:
@@ -264,13 +338,15 @@ func _randomise() -> void:
 	look.height = randf_range(0.92, 1.08)
 	_build_s.set_value_no_signal(look.build)
 	_height_s.set_value_no_signal(look.height)
-	look.hair = randi_range(1, 4)
-	_hair_lbl.text = "%d of 4" % look.hair
+	look.hair = randi_range(1, 12)
+	look.eye_style = randi() % 2
+	_mark()
 	for s in _ui.find_children("*", "", true, false):
 		if s is SwatchRow:
 			var key: String = s.get_meta("key")
 			look[key] = s.colors.pick_random()
 			s.select(look[key])
+	_set_face((FACES.pick_random() as Array)[0], false)
 	_touch()
 
 
@@ -288,7 +364,7 @@ func outfit_items() -> Dictionary:
 		if cls == "vagabond":
 			cls = "samurai"
 		else:
-			var sets := {"crackhead": "tweaker", "dancer": "hype", "wizard": "shadow"}
+			var sets: Dictionary = Game.CLASS_SET
 			for s in ["head", "body", "hands", "legs", "feet"]:
 				var it: Dictionary = DB.ITEMS.get("%s_%s_e" % [sets.get(cls, ""), s], {})
 				if not it.is_empty():
@@ -305,10 +381,8 @@ func _apply() -> void:
 	_dirty = 0.0
 	_stage.model.setup(look)
 	_stage.model.set_equipment(outfit_items())
-	var pose: String = POSE.get(look.cls, "idle")
-	if _outfit == 1 and look.cls == "vagabond":
-		pose = "combat_idle"
-	_stage.model.play(pose)
+	_stage.model.play(ClassesWindow.best_pose(_stage.model, look.cls))
+	_set_face(_face, false)
 
 
 func _valid(n: String) -> String:
@@ -342,6 +416,15 @@ func _process(dt: float) -> void:
 		_dirty -= dt
 		if _dirty <= 0.0:
 			_apply()
+	# one-shot signature moves are struck again after a pause
+	var m := _stage.model
+	if m and m.player_anim and not m.player_anim.is_playing():
+		m.play("combat_idle", 1.0, 0.35)
+	if m and m.current == "combat_idle" and ClassesWindow.best_pose(m, look.cls) != "combat_idle":
+		_again += dt
+		if _again > 2.6:
+			_again = 0.0
+			m.play(ClassesWindow.best_pose(m, look.cls))
 	_zoom = lerpf(_zoom, _zoom_to, 1.0 - exp(-9.0 * dt))
 	_stage.pivot.rotation.y = lerp_angle(_stage.pivot.rotation.y, _yaw, 1.0 - exp(-14.0 * dt))
 	_camera(0.0)
@@ -371,6 +454,7 @@ func _on_stage_input(e: InputEvent) -> void:
 
 
 class SwatchRow extends Control:
+	const PER := 10
 	var colors: Array[Color] = []
 	var sel := 0
 	var _cb: Callable
@@ -378,29 +462,34 @@ class SwatchRow extends Control:
 
 	func _init(cb: Callable) -> void:
 		_cb = cb
-		custom_minimum_size = Vector2(300, 32)
+		custom_minimum_size = Vector2(340, 32)
 		mouse_exited.connect(func() -> void: _hover = -1; queue_redraw())
 
 	func set_colors(c: Array, cur: Color) -> void:
 		colors.clear()
 		for x in c:
 			colors.append(x if x is Color else Color(String(x)))
+		custom_minimum_size.y = 31.0 * ceilf(colors.size() / float(_per()))
 		select(cur)
 
+	func _per() -> int:
+		return 12 if colors.size() == 12 else PER
+
 	func select(c: Color) -> void:
-		sel = 0
+		sel = -1
 		for i in colors.size():
 			if colors[i].is_equal_approx(c):
 				sel = i
 		queue_redraw()
 
 	func _w() -> float:
-		return minf(40.0, (size.x + 6.0) / maxi(1, colors.size()))
+		return minf(38.0, size.x / _per())
 
 	func _gui_input(e: InputEvent) -> void:
 		if e is InputEventMouse:
-			var i := int(e.position.x / _w())
-			i = i if i >= 0 and i < colors.size() else -1
+			var cx := int(e.position.x / _w())
+			var i := cx + int(e.position.y / 31.0) * _per()
+			i = i if cx < _per() and i >= 0 and i < colors.size() else -1
 			if i != _hover:
 				_hover = i
 				queue_redraw()
@@ -413,11 +502,85 @@ class SwatchRow extends Control:
 	func _draw() -> void:
 		var w := _w()
 		for i in colors.size():
-			var r := Rect2(i * w + 1, 2, w - 7, 28)
-			var pts := LacquerBox.outline(r, 5)
+			var r := Rect2(i % _per() * w + 2, i / _per() * 31 + 2, w - 4, 26)
+			var pts := LacquerBox.slab(r, 6)
+			draw_polyline(LacquerBox.closed(pts), UIStyle.INK, 5.0, true)
 			draw_colored_polygon(pts, colors[i])
-			pts.append(pts[0])
-			draw_polyline(pts, UIStyle.IVORY if i == sel else (UIStyle.BRONZE_HI if i == _hover else UIStyle.BRONZE_LO), 3.0 if i == sel else 1.5, true)
+			draw_colored_polygon(LacquerBox.below(pts, r.position.y + 17), colors[i].darkened(0.16))
+			if i == sel or i == _hover:
+				draw_polyline(LacquerBox.closed(pts), UIStyle.PAPER if i == sel else UIStyle.BRONZE_HI, 3.5 if i == sel else 2.0, true)
+
+
+class HairCell extends Control:
+	var n := 1
+	var on := false
+	var _h := false
+	var _cb: Callable
+
+	func _init(i: int, cb: Callable) -> void:
+		n = i
+		_cb = cb
+		custom_minimum_size = Vector2(54, 50)
+		texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+		mouse_entered.connect(func() -> void: _h = true; queue_redraw(); UITip.show_text(self, HAIR_NAMES[n - 1], ""))
+		mouse_exited.connect(func() -> void: _h = false; queue_redraw(); UITip.hide_for(self))
+
+	func _gui_input(e: InputEvent) -> void:
+		if e is InputEventMouseButton and e.pressed and e.button_index == MOUSE_BUTTON_LEFT:
+			UIStyle.sfx("ui_click")
+			_cb.call()
+
+	func _draw() -> void:
+		var r := Rect2(2, 2, size.x - 4, size.y - 4)
+		draw_rect(r, UIStyle.INK, false, 6.0)
+		var t := Icons.tex("cos_hair_%02d" % n)
+		if t:
+			draw_texture_rect_region(t, r, Rect2(0, t.get_height() * 0.04, t.get_width(), t.get_height() * 0.92))
+		draw_rect(r, UIStyle.PAPER if on else (UIStyle.BRONZE_HI if _h else Color("7f70c4")), false, 4.0 if on else 2.0)
+
+
+## Class card: icon and short name on a slab in the class colour.
+class ClassCard extends Control:
+	var _d := {}
+	var _on := false
+	var _h := false
+	var _cb: Callable
+
+	func _init(d: Dictionary, cb: Callable) -> void:
+		_d = d
+		_cb = cb
+		custom_minimum_size = Vector2(222, 78)
+		size_flags_horizontal = SIZE_EXPAND_FILL
+		texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+		mouse_entered.connect(func() -> void: _h = true; UIStyle.sfx("ui_hover"); queue_redraw())
+		mouse_exited.connect(func() -> void: _h = false; queue_redraw())
+
+	func select(v: bool) -> void:
+		_on = v
+		queue_redraw()
+
+	func _gui_input(e: InputEvent) -> void:
+		if e is InputEventMouseButton and e.pressed and e.button_index == MOUSE_BUTTON_LEFT:
+			UIStyle.sfx("ui_click")
+			_cb.call()
+
+	func _draw() -> void:
+		var col: Color = _d.color
+		var r := Rect2(2, 3, size.x - 4, size.y - 6)
+		var p := LacquerBox.slab(r, 18)
+		draw_polyline(LacquerBox.closed(p), UIStyle.INK, 8.0, true)
+		var dark := Color("241c50")
+		draw_polygon(p, PackedColorArray([col, col.lerp(dark, 0.35 if _on else 0.75), dark if not _on else col.darkened(0.45), col.darkened(0.25)]))
+		Icons.draw(self, _d.icon, Rect2(20, 13, 52, 52))
+		draw_rect(Rect2(20, 13, 52, 52), UIStyle.INK, false, 5.0)
+		draw_rect(Rect2(20, 13, 52, 52), UIStyle.PAPER, false, 2.0)
+		var f := UIStyle.font(700, true)
+		var ls := CosCard._wrap2(f, String(_d.get("short", _d.name)), 21, size.x - 104)
+		for i in ls.size():
+			var q := Vector2(82, (46 if ls.size() == 1 else 35) + i * 23)
+			draw_string_outline(f, q, ls[i], HORIZONTAL_ALIGNMENT_LEFT, -1, 21, 8, UIStyle.INK)
+			draw_string(f, q, ls[i], HORIZONTAL_ALIGNMENT_LEFT, -1, 21, UIStyle.PAPER)
+		draw_polyline(LacquerBox.closed(p), UIStyle.PAPER if _on else (UIStyle.BRONZE_HI if _h else Color("8f80cc")), 4.0 if _on else 2.0, true)
 
 
 class Arrow extends Control:
@@ -439,7 +602,7 @@ class Arrow extends Control:
 
 	func _draw() -> void:
 		var pts := LacquerBox.outline(Rect2(Vector2.ONE, size - Vector2(2, 2)), 6)
-		draw_colored_polygon(pts, Color("4a3d43") if _h else Color("2b2532"))
+		draw_colored_polygon(pts, Color("5a4cb0") if _h else Color("352a76"))
 		pts.append(pts[0])
 		draw_polyline(pts, UIStyle.BRONZE_HI if _h else UIStyle.BRONZE, 1.5, true)
 		var c := size * 0.5
@@ -454,7 +617,7 @@ class Dice extends Arrow:
 
 	func _draw() -> void:
 		var pts := LacquerBox.outline(Rect2(Vector2.ONE, size - Vector2(2, 2)), 7)
-		draw_colored_polygon(pts, Color("4a3d43") if _h else Color("2b2532"))
+		draw_colored_polygon(pts, Color("5a4cb0") if _h else Color("352a76"))
 		pts.append(pts[0])
 		draw_polyline(pts, UIStyle.BRONZE_HI if _h else UIStyle.BRONZE, 1.5, true)
 		draw_set_transform(size * 0.5, -0.2)

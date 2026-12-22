@@ -8,7 +8,7 @@ def fig_head(ms, bind, C, skin, eyes, lid=(.62, -.22), brow=-1, iris=1., look=(0
     d0 = C - CC.CH; sk = lambda P: CC.skull(P - d0); Q0 = C
     fh = lambda P: smin(sk(P), chain(P - Q0, [(0, -.069, .112), (0, -.0735, .080), (0, -.0830, .0665)], [.0048, .0042, .0032], .006), .010); m = body(fh, C + v3(-.11, -.13, -.02), C + v3(.11, .14, .28), .0088, skin, .55)
     e = unit((m.V - C - v3(0, .012, .115)) / v3(.080, .100, .125) ** 2); w = (sstep(.0, .06, m.V[:, 2] - C[2]) * .55 * sstep(.06, .0, m.V[:, 1] - C[1]))[:, None]; m.N = unit(unit(grad(sk, m.V, 5e-3)) * (1 - w) + e * w); ms.append(bind(m, 'head')); L = []
-    fc = Face(sk, C + v3(.0375, -.05, .097), (.16, -1, 0), unitoff=.0009); L += [bind(x, 'eye_L') for x in eye(fc, .0255, .0295, iris=eyes, lid=lid, isize=.80 * iris, pupil=.40, p=2.5, lash=.21, sq=1.22, look=look, shine=1.1, n=36, rim=(1.35, .22, .10), depth=DEPTH.get(eyes, ('#123a78', None)))]
+    fc = Face(sk, C + v3(.0375, -.05, .097), (.16, -1, 0), unitoff=.0009); L += [bind(x, 'eye_L') for x in eye(fc, .0290, .0275, iris=eyes, lid=lid, isize=.86 * iris, pupil=.40, p=2.3, lash=.21, sq=1.12, look=look, shine=1.1, n=36, rim=(1.35, .30, .10, .55), depth=DEPTH.get(eyes, ('#123a78', None)))]
     for a, b, c in (((.022, .016), (.034, .024), .0016), ((.017, .023), (.027, .034), .0014)): L.append(bind(fc.stroke([a, ((a[0] + b[0]) / 2 + .002, (a[1] + b[1]) / 2 - .002), b], [c * 1.3, c, .0002], 'Lash', 6, lift=6), 'eye_L'))
     L.append(bind(fc.stroke([(-.024, .043 - .007 * -brow * -1 if brow < 0 else .040), (.0, .049), (.027, .046 + .008 * (brow if brow > 0 else 0) - .010 * (brow < 0))] if brow >= 0 else [(-.022, .0535), (.002, .0500), (.027, .0400)], [.0012, .0036, .0006], 'Brow', 12, lift=8), 'brow_L')); L.append(bind(blush(Face(sk, C + v3(.049, -.05, .064), (.35, -1, 0), unitoff=.0009), (0, 0), .015, .0075), 'head')); return sk, fh, L
 
@@ -79,7 +79,7 @@ def _():
     for i in range(15):
         pts.append((*T1[i], rr[i] * .88)); [pts.append((*(T1[i] + v3(cos(k * 2.1 + i) * rr[i] * .62, sin(k * 2.1 + i) * rr[i] * .55, .03 * sin(3 * k + i))), rr[i] * .52)) for k in range(3)]
     c = cloud(pts, .0235, 'Storm', .008, .36); c.grad(T1[3], T1[14], (1.1, 1.1, 1.08), (.48, .44, .82)); ms += rg.both([rg.along(c, [f'tail_{i}_L' for i in (1, 2, 3, 4)])] + [bd(plate(BOLT * .5 * l, .016, 'Glow.volt').xf(frame((dx, 0, 1), (.3, -1, 0)), T1[i] + v3(0, -rr[i] * .82, -.02)), f'tail_{j}_L') for i, j, l, dx in ((4, 1, .17, .3), (8, 3, .20, -.2), (11, 4, .14, .1))])
-    for m in fringe(sk, C, ((-9, -15, .118, .030), (27, 33, .096, .031), (0, -3, .088, .012), (-46, -46, .078, .030), (9, 17, .112, .030), (-66, -60, -.050, .027), (-27, -31, .100, .031), (46, 47, .072, .030), (66, 59, -.070, .027), (-80, -72, .010, .026), (80, 73, -.005, .026)), 'Storm.light'): ms.append(bd(m, 'head' if abs(m.az) > 55 else 'bang'))
+    for m in fringe(sk, C, ((-10, -19, .128, .028), (30, 40, .104, .029), (0, -3, .100, .011), (-48, -53, .070, .028), (12, 23, .124, .028), (-66, -60, -.050, .027), (-29, -37, .108, .029), (50, 55, .062, .028), (66, 59, -.070, .027), (-80, -72, .010, .026), (80, 73, -.005, .026)), 'Storm.light'): ms.append(bd(m, 'head' if abs(m.az) > 55 else 'bang'))
     ms += rg.both([bd(plate(chaikin(star2(4, .036, .013), 1, .1), .010, 'Glow.volt').xf(frame((.2, 0, 1), (.9, -.7, .2)), hd(.092, -.028, .185)), 'head')])
     for m in ms[nb:]: m.V = big(m.V)
     # ---- wings

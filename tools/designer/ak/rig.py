@@ -82,3 +82,30 @@ def build_deform(P, W=None):
             if b == 'shoulder': continue
             a, e = SEG[b + '_' + s]; d = unit(e - a); q = P - a; q = q - (q @ d)[:, None] * d; o += W[:, [ID[b + '_' + s]]] * rad(q, sc, .10)
     return P + o
+
+# ---------------------------------------------------------------- anime proportions
+# Everything (body, gear, hair, skeleton) is modelled on the classic figure above and then moved to longer legs, slimmer limbs and smaller hands by one shared
+# bone-wise deformation at export time, so no garment has to know about it.    name: (length, thickness)
+PROP = dict(hips=(1., .97), spine=(.97, .95), chest=(.97, .945), neck=(1., .92), head=(1., 1.), shoulder=(.93, .95), upper_arm=(.97, .90), lower_arm=(.96, .90), hand=(.90, .90), fingers=(.92, .92), weapon=(1., 1.), upper_leg=(1.10, .95), lower_leg=(1.12, .93), foot=(1., .95), toe=(1., .95),
+            cloth_front_1=(1.10, 1.), cloth_front_2=(1.12, 1.), cloth_back_1=(1.10, 1.), cloth_back_2=(1.12, 1.), tail_1=(1., 1.), tail_2=(1., 1.), tail_3=(1., 1.), root=(1., 1.))
+def _prop():
+    T = {}; new = {}
+    for n, p, h, t, z in BONES:
+        k = n if n in PROP else n[:-2]; l, r = PROP[k]; a = unit(A(t, float) - h); M_ = np.eye(3) * r + np.outer(a, a) * (l - r); o = A(h, float); q = o if p in (None, 'root') else T[p][2] + T[p][0] @ (o - T[p][1]); T[n] = (M_, o, q)
+    dz = -(T['foot_L'][2][2] - J['ankle'][2]); D_ = v3(0, 0, dz)
+    for n in T:
+        if n != 'root': T[n] = (T[n][0], T[n][1], T[n][2] + D_)
+    return T
+PT = _prop()
+def pbone(n, P): M_, o, q = PT[n]; return q + (A(P, float) - o) @ M_.T
+def prop(P, W):
+    """move points (n,3) with weights (n, bones) to the anime figure"""
+    P = A(P, float); o = np.zeros_like(P); s = W.sum(1, keepdims=True).clip(1e-9)
+    for i, n in enumerate(NAMES):
+        k = W[:, i] > 0
+        if k.any(): o[k] += (W[k, i:i + 1] / s[k]) * pbone(n, P[k])
+    return o
+BONES_P = [(n, p, PT[n][2], pbone(n, t) if n != 'root' else t, z) for n, p, h, t, z in BONES]
+JP = dict(hips=PT['hips'][2], spine=PT['spine'][2], chest=PT['chest'][2], neck=PT['neck'][2], head=PT['head'][2], crown=pbone('head', J['crown']), clav=PT['shoulder_L'][2], shoulder=PT['upper_arm_L'][2], elbow=PT['lower_arm_L'][2], wrist=PT['hand_L'][2], knuckle=PT['fingers_L'][2], ftip=pbone('fingers_L', J['ftip']),
+          hip=PT['upper_leg_L'][2], knee=PT['lower_leg_L'][2], ankle=PT['foot_L'][2], ball=PT['toe_L'][2], toe=pbone('toe_L', J['toe']))
+GRIP_P = PT['weapon_L'][2]; HZ = JP['hips'][2] / J['hips'][2]

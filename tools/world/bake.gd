@@ -11,7 +11,7 @@ func _init() -> void:
 	var a := OS.get_cmdline_user_args(); var all := a.is_empty()
 	if all or "tex" in a:
 		var arr: Array[Image] = []
-		for i in 13:
+		for i in 14:
 			var im := img(O + "a%02d.png" % i); im.convert(Image.FORMAT_RGBA8); im.generate_mipmaps(); arr.append(im)
 		var t := Texture2DArray.new(); t.create_from_images(arr); print("alb ", ResourceSaver.save(t, D + "alb.res", ResourceSaver.FLAG_COMPRESS))
 	if all or "leaf" in a:

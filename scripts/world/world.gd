@@ -28,6 +28,25 @@ func _make_water() -> void:
 	var e: Array = data["creek"][-1]
 	_waterfall(Vector3(e[0] - 0.4, e[1], e[2]), PI * 0.5, 8.0, e[1] + 0.6)
 
+var _beam: Node3D
+var _beam_mats: Array = []
+func _place_special(parent: Node3D, kit: String, list: Array) -> bool:
+	if kit == "sky_gate":
+		for e in list: _place_gate(parent, _xf(e))
+		return true
+	if kit == "lighthouse2":
+		_beam = Node3D.new(); _beam.position = Vector3(list[0][0], list[0][1] + 23.7, list[0][2]); add_child(_beam)
+		for i in 2:
+			var c := _light_cone(150.0, 1.1, 13.0, 0.3); c.rotation.y = PI * i; _beam.add_child(c); _beam_mats.append(c.material_override)
+	return false
+
+func _extra() -> void:   # a pillar of light from the temple roof up to the great sky gate
+	var c := _light_cone(17.0, 0.6, 5.2, 0.35); c.rotation.x = -PI * 0.5; c.position = Vector3(0, 50.0, -49.0); (c.material_override as ShaderMaterial).set_shader_parameter("col", Color("8fe4ff")); add_child(c)
+
+func _process(dt: float) -> void:
+	super(dt)
+	if _beam: _beam.rotation.y += dt * 0.35
+
 func _zone_weights(p: Vector3) -> Vector3:   # x north, y arena, z south
 	return Vector3(smoothstep(-92.0, -175.0, p.z), smoothstep(-350.0, -376.0, p.z), smoothstep(80.0, 150.0, p.z))
 
@@ -47,4 +66,5 @@ func _make_particles() -> void:
 
 func _fx_state(m: Dictionary, lamp: float) -> void:
 	_emit("snow", _w.x > 0.25); _emit("motes", _w.x < 0.5); _emit("petals", _w.x < 0.5); _emit("leaves", _w.z > 0.3); _emit("fireflies", _w.z > 0.3 and lamp > 0.6)
+	for b in _beam_mats: (b as ShaderMaterial).set_shader_parameter("power", lerpf(0.10, 0.75, lamp))
 	if _fx["fireflies"].has_meta("pm"): (_fx["fireflies"].get_meta("pm") as ShaderMaterial).set_shader_parameter("bright", 1.0)

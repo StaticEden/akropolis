@@ -8,6 +8,7 @@ const DIR := "res://assets/models/"
 const HIDES := {"body": ["Torso", "Arms"], "hands": ["Hands"], "legs": ["Legs"], "feet": ["Feet"]}
 const LOOPS := ["idle", "walk", "run", "combat_idle", "combat_run", "cast_loop", "fall", "sit", "talk", "twitch_idle", "glide", "ride", "swim", "dance_1", "dance_2", "dance_3", "dance_4", "dance_5", "dance_6"]
 const HEAD_SCALE := 1.18
+const SIZE := 0.955       # the figure is modelled 1.9 m tall with its long legs
 const HAIR_COUNT := 12
 const FACES := ["neutral", "blink", "happy", "angry", "surprised", "sad", "smug", "hurt", "dead", "focused"]
 ## extra dressing per expression: iris size, blush, blush lines, sweat drop, anger mark, gaze
@@ -75,7 +76,7 @@ func setup(d: Dictionary) -> void:
 		body = _placeholder(); add_child(body); return
 	body = ps.instantiate()
 	add_child(body)
-	scale = Vector3.ONE * float(d.get("height", 1.0))
+	scale = Vector3.ONE * float(d.get("height", 1.0)) * SIZE
 	skel = find_type(body, "Skeleton3D")
 	player_anim = find_type(body, "AnimationPlayer")
 	if player_anim == null:

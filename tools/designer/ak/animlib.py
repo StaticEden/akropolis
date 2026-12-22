@@ -1,6 +1,7 @@
 """Pose maths for character animation: channels, IK, splines, cloth/tail follow"""
 from .core import *
-from .rig import J, HD, HF, HN, GRIP, mx, SEG
+from .rig import HD, HF, HN, mx
+J = R.JP; GRIP = R.GRIP_P; SEG = {b[0]: (b[2], b[3]) for b in R.BONES_P}
 from scipy.interpolate import CubicSpline, PchipInterpolator, Akima1DInterpolator
 RB = {b[0]: b for b in R.BONES}
 def Rx(a): c, s = np.cos(a), np.sin(a); return np.array([[1, 0, 0], [0, c, -s], [0, s, c]])
@@ -26,7 +27,7 @@ def ik(a, t, l1, l2, pole):
 LEN = {k: np.linalg.norm(J[b] - J[a]) for k, a, b in (('ua', 'shoulder', 'elbow'), ('la', 'elbow', 'wrist'), ('ul', 'hip', 'knee'), ('ll', 'knee', 'ankle'))}
 def solve(c):
     """returns {bone: 3x3 armature-space delta rotation}, hips translation"""
-    G = {'root': np.eye(3)}; H = {}; hips = v3(c['hx'], c['hy'], c['hz'])
+    G = {'root': np.eye(3)}; H = {}; hips = v3(c['hx'], c['hy'], c['hz'] * R.HZ)
     G['hips'] = rot(c['hp'], c['hyaw'], c['hr']); G['spine'] = G['hips'] @ rot(c['sp'], c['sy'], c['sr']); G['chest'] = G['spine'] @ rot(c['cp'], c['cy'], c['cr']); G['neck'] = G['chest'] @ rot(c['np'], c['ny'], c['nr']); G['head'] = G['neck'] @ rot(c['dp'], c['dy'], c['dr'])
     pos = {'hips': J['hips'] + hips}
     def tail(b, p, q): return pos[p] + G[p] @ (q - SEG[p][0])

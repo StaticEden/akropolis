@@ -100,7 +100,7 @@ def at(A,x,z): return A[min(max(int(round(z-Z0)),0),NZ-1),min(max(int(round(x-X0
 # ---------------- splat: R paving, G path soil, B snow, A grass ----------------
 dcity=np.min([ro.dist()-ro.w/2 for ro in city.values()],axis=0); plaza=np.hypot(X,Z-6)
 pave=np.maximum.reduce([ss(1.2,-.4,dcity+.5*n3),ss(28.2,27,plaza),ss(29,28,np.abs(X))*(Z>TZ0-2)*(Z<TZ1+2)*1.0,ss(6,4,ds+.8*n3)*ss(128,100,Z)*(Z>84),ss(6,4,dn+.8*n3)*ss(-118,-98,Z)*(Z<-84)])
-pave=np.maximum(pave,ss(33,31,arena)); 
+pave=np.maximum(pave,ss(33,31,arena)); pave=np.maximum(pave,(np.abs(Z-MZ)<3.2)*((X>78)&(X<92)|(X>106)&(X<118))); 
 dw,de=westpath.dist(),eastpath.dist()
 soil=np.maximum.reduce([ss(4.6,2.6,ds+.7*n3+.4*n2)*(Z>90),ss(4.4,2.4,dn+.7*n3+.4*n2)*(Z<-90)*.85,ss(3,1.4,dw+.7*n3),ss(3,1.4,de+.7*n3),ss(9,2,dc+n3)*.9*(Z>100)])
 for x,z,q in ((28,208,12),(-22,-150,12)): soil=np.maximum(soil,ss(q+3,q-4,np.hypot(X-x,Z-z)+1.4*n3)*.8)
@@ -167,6 +167,8 @@ for s in (-1,1):
     for i in range(4): put('cypress_0',s*24.3,-31-i*9.5,i,R.uniform(.7,.85),y=TY)
     put('planter',s*13,-28,0,y=TY); put('bench',s*17,-29,0,y=TY); put('brazier_a',s*5.2,-29,0,s=1.4,y=TY); lamp(s*5.2,-29,1.9,2.2,10,'f',y=TY); lamp(s*8.05,-8.9+.0,3.6,2.0,10,'f',y=CY)
 for z in (-36,-47,-58): lamp(0,z,5,1.5,12,'f',y=TY+1.35)
+for x,z,k in ((-19.5,-13.5,'sakura_2'),(18.5,-15.5,'sakura_0'),(27.8,-7.5,'sakura_2'),(-9.5,34.0,'sakura_2')):
+    if free((x,z,1.0,1.0,0),.1): put(k,x,z,R.uniform(0,6),.95,ob=(2.4,2.4))
 # gates, walls
 put('gate_south',0,90,0,y=CY,ob=(23,8)); put('gate_north',0,-90,pi,y=CY,ob=(23,8))
 for s,zz in ((1,94.4),(-1,-94.4)):
@@ -242,10 +244,10 @@ for name,ro in city.items():
             if all(any(hit((p[0]+n_[0]*sg*(ro.w/2+1.6),p[1]+n_[1]*sg*(ro.w/2+1.6),.3,.3,0),o) for o in OB) for sg in (-1,1)): put('laundry',p[0],p[1],math.atan2(-n_[1],n_[0]),1.0,y=CY+5.6)
             d+=11
 for t in range(2600):  # gardens and clutter in the gaps
-    a=R.uniform(0,2*pi); q=83*math.sqrt(R.random()); x,z=math.cos(a)*q,math.sin(a)*q; k=R.choice(['cypress_0','cypress_1','cypress_0','olive_0','bush_a','bush_b','lavender','lavender','crates_a','crates_b','cart','well','pot_tree','amphora_group','drystone'])
-    rad=dict(cypress_0=1.0,cypress_1=.9,olive_0=2.3,bush_a=1,bush_b=.9,lavender=.5,crates_a=1.2,crates_b=1.3,cart=1.6,well=1.4,pot_tree=.8,amphora_group=.8,drystone=2.4)[k]
+    a=R.uniform(0,2*pi); q=83*math.sqrt(R.random()); x,z=math.cos(a)*q,math.sin(a)*q; k=R.choice(['cypress_0','cypress_1','sakura_2','sakura_2','olive_0','bush_a','bush_b','bush_pink','lavender','daisy','poppy','crates_a','crates_b','cart','well','pot_tree','amphora_group','drystone'])
+    rad=dict(sakura_2=2.6,bush_pink=1,daisy=.5,poppy=.5,cypress_0=1.0,cypress_1=.9,olive_0=2.3,bush_a=1,bush_b=.9,lavender=.5,crates_a=1.2,crates_b=1.3,cart=1.6,well=1.4,pot_tree=.8,amphora_group=.8,drystone=2.4)[k]
     if len(I.get('well',[]))>=3 and k=='well' or len(I.get('cart',[]))>=5 and k=='cart' or len(I.get('drystone',[]))>=6 and k=='drystone': continue
-    if cfree(x,z,rad,.2,.6): put(k,x,z,R.uniform(0,6.3),R.uniform(.85,1.05),ob=(rad*2,rad*2) if k!='lavender' else (.5,.5))
+    if cfree(x,z,rad,.2,.6): put(k,x,z,R.uniform(0,6.3),R.uniform(.85,1.05),ob=(rad*2,rad*2) if k not in('lavender','daisy','poppy') else (.5,.5))
 # ---------------- south ----------------
 def clear(x,z,m): return south.pd(x,z)>m and westpath.pd(x,z)>m*.7 and eastpath.pd(x,z)>m*.7
 CAMPS=[(28,208,15),(-22,-150,15)]; SP=[('grove_boar',-40,166,12,4,1),('grove_boar',42,158,11,4,1),('amphora_crab',98,160,12,4,2),('bronze_cicada',-58,232,11,3,2),('grove_boar',66,232,12,4,3),('amphora_crab',112,276,12,4,3),('bronze_cicada',-112,296,12,4,3),('amphora_crab',62,352,12,4,4),('bronze_cicada',-46,372,11,3,4),('grove_boar',96,392,13,4,5),('bronze_cicada',34,402,10,3,5),
@@ -253,7 +255,7 @@ CAMPS=[(28,208,15),(-22,-150,15)]; SP=[('grove_boar',-40,166,12,4,1),('grove_boa
 def spd(x,z): return min(math.hypot(x-s[1],z-s[2])-s[3] for s in SP)
 def nocamp(x,z,m=0): return all(math.hypot(x-c[0],z-c[1])>c[2]+m for c in CAMPS)
 put('colossus_legs',2,330,pi+0.0*pi,y=14.6+1.0,ob=(20,19)); I['colossus_legs'][-1][3]=pi   # toes point back at the city
-opt('smile_head',-21,313,yawto(-21,313,26,284),y=gh(-21,313)-1.0,ob=(16,13)); opt('great_olive',-21,146,yawto(-21,146,0,132),dy=-.25,ob=(17,17)); [lamp(-21+math.cos(a)*5.5,146+math.sin(a)*5.5,4.2,1.6,11,'w') for a in (0,1.57,3.14,4.71)]
+opt('smile_head',-21,313,yawto(-21,313,26,284),y=gh(-21,313)-1.0,ob=(16,13)); opt('great_olive',-21,146,yawto(-21,146,0,132),1.3,dy=-.3,ob=(19,19)); [lamp(-21+math.cos(a)*7,146+math.sin(a)*7,4.6,1.8,13,'w') for a in (0,1.57,3.14,4.71)]
 put('ruin_temple',-8,399,pi-.12,ob=(19,25)); put('theatre',-84,352,pi*.5+.5 - .0,ob=(36,24)); put('ruin_arch',6,376,.0,ob=(8.5,4)); put('sign_ruin',12.5,370,pi,ob=(2,1))
 for i,x in enumerate(range(-140,-22,11)): 
     if i!=6: put('aqueduct',x,292+.0*x,0,y=gh(x,292)-.6,ob=(11,3))
@@ -275,7 +277,7 @@ for i in range(9):
         if at(southreg,x,z) and sl(x,z)<20 and clear(x,z,6) and creek.pd(x,z)>9 and spd(x,z)>-2 and free((x,z,3.2,.4,0)): put('vine_row',x,z,R.uniform(-.03,.03),ob=(6.4,.8))
 # cypress avenue out of the gate
 for i in range(9):
-    for s in (-1,1): z=108+i*8.5; x=np.interp(z,south.xz[:,1],south.xz[:,0]) if z<185 else 0; put('cypress_0',x+s*8.2,z,R.uniform(0,6),R.uniform(.8,1.05),dy=-.1,ob=(1.4,1.4))
+    for s in (-1,1): z=108+i*8.5; x=np.interp(z,south.xz[:,1],south.xz[:,0]) if z<185 else 0; (put('cypress_0',x+s*8.2,z,R.uniform(0,6),R.uniform(.8,1.05),dy=-.1,ob=(1.4,1.4)) if s>0 or z<116 or z>170 else None)
 for i in range(26):   # drystone and fences along the road
     d=70+i*5.2
     if d>south.L-10: break
@@ -294,8 +296,11 @@ grove=field(20,11)
 print('olives',scatter(330,['olive_0','olive_1','olive_2'],lambda x,z:inS(x,z) and at(grove,x,z)>-.35 and clear(x,z,8.5) and creek.pd(x,z)>7 and spd(x,z)>-1 and nocamp(x,z,1),2.5,(.85,1.25)))
 print('olives2',scatter(60,['olive_0','olive_1','olive_2'],lambda x,z:inS(x,z) and clear(x,z,8.5) and creek.pd(x,z)>7 and spd(x,z)>-7 and spd(x,z)<0 and nocamp(x,z,1),4.0,(.9,1.2)))
 scatter(60,['cypress_0','cypress_1'],lambda x,z:(inS(x,z) or at(DS,x,z)<14) and at(grove,x,z)<.1 and clear(x,z,8) and creek.pd(x,z)>7 and spd(x,z)>0 and nocamp(x,z,2),1.5,slopemax=38)
-scatter(170,['bush_a','bush_b','bush_a'],lambda x,z:(inS(x,z) or at(DS,x,z)<12) and clear(x,z,6) and spd(x,z)>-1 and nocamp(x,z),1.1,(.7,1.3),slopemax=42)
-scatter(420,['lavender','poppy','poppy','lavender'],lambda x,z:inS(x,z) and clear(x,z,4) and at(n2,x,z)>.35 and nocamp(x,z,-4),.35,(.8,1.35),ob=False,slopemax=28)
+scatter(190,['bush_a','bush_b','bush_a','bush_pink'],lambda x,z:(inS(x,z) or at(DS,x,z)<12) and clear(x,z,6) and spd(x,z)>-1 and nocamp(x,z),1.1,(.7,1.3),slopemax=42)
+scatter(46,['sakura_0','sakura_1','sakura_2'],lambda x,z:inS(x,z) and at(grove,x,z)<.9 and clear(x,z,9) and creek.pd(x,z)>7 and spd(x,z)>0 and nocamp(x,z,2),3.2,(.85,1.15))
+ff=field(7,33); fk=field(30,34)
+for ks,lo,hi in ((['lavender'],-9,-.35),(['poppy','poppy','daisy'],-.35,.45),(['daisy','daisy','lavender'],.45,9)):   # drifts of one kind each, along the roads and in the clearings
+    scatter(520,ks,lambda x,z:inS(x,z) and clear(x,z,4) and at(ff,x,z)>.55 and lo<at(fk,x,z)<hi and nocamp(x,z,-4),.35,(.85,1.45),ob=False,slopemax=28)
 scatter(300,['rock_s0','rock_s1'],lambda x,z:(inS(x,z) or at(DS,x,z)<8) and clear(x,z,4.2),.6,(.4,1.1),ob=False,slopemax=45)
 scatter(60,['rock_m0','rock_m1'],lambda x,z:(inS(x,z)) and clear(x,z,8) and spd(x,z)>0 and nocamp(x,z,2) and (at(coast,x,z)-x<14 or x-at(westw,x,z)<16 or creek.pd(x,z)<9),1.6,(.7,1.4),dy=-.3)
 # ---------------- north ----------------

@@ -20,8 +20,8 @@ void fragment() {
 	c = pow(max(mix(vec3(dot(c, vec3(0.3, 0.6, 0.1))), c, 1.12), vec3(0.0)), vec3(0.84));   // clean, light anime palette: lifts the darks
 	if (k == 0) { c *= vec3(1.0, 0.965, 0.90); }
 	if (k == 5) { c = to_lin(cliff_col(wp, br)) * mix(vec3(1.0), c / max(max(c.r, max(c.g, c.b)), 0.01), 0.25); }
-	if (k == 1) { c *= mix(vec3(0.95, 0.90, 0.90), vec3(1.10, 1.05, 1.0), own); }
-	c *= mix(vec3(1.0), a.rgb * 2.0, DET[k]);
+	if (k == 1) { c = pow(c, vec3(0.74)) * vec3(1.0, 0.96, 0.94); c *= mix(vec3(0.95, 0.90, 0.90), vec3(1.10, 1.05, 1.0), own); }
+	c *= mix(vec3(1.0), a.rgb * 2.0, DET[k] * mix(1.0, 0.55, smoothstep(25.0, 110.0, distance(CAMERA_POSITION_WORLD, wp))));
 	// one soft wash per surface: warm high up, cooler and deeper near the ground
 	float m = vnoise(wp.xz * 0.22 + wp.y * 0.10); c *= mix(vec3(0.94, 0.95, 1.02), vec3(1.05, 1.02, 0.97), smoothstep(0.42, 0.58, m + br * 0.25));
 	float crease = smoothstep(0.30, 0.42, ao + br * 0.18); c *= mix(vec3(0.74, 0.62, 0.74), vec3(1.0), crease);

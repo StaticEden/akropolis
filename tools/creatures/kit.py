@@ -270,7 +270,7 @@ def eye(fc, w, h, iris='Eyes', at=(0, 0), look=(0, 0), lid=None, low=None, isize
         if lid: q[:, 1] = np.minimum(q[:, 1], h * (lid[0] + lid[1] * u) + g)
         if low: q[:, 1] = np.maximum(q[:, 1], h * (low[0] + low[1] * u) - g * .6)
         return q
-    o = circ(w, n, h, p); wh = cl(o); lw = lash * min(w, h); q = unit(o); la = cl(o + q * lw * np.where(o[:, 1] > 0, rim[1] + (rim[0] - rim[1]) * np.abs(q[:, 1]) ** .8, rim[1] + (rim[2] - rim[1]) * np.abs(q[:, 1]) ** .8)[:, None], lw * 1.2)
+    o = circ(w, n, h, p); wh = cl(o); lw = lash * min(w, h); q = unit(o); la = cl(o + q * lw * np.where(o[:, 1] > 0, rim[1] + (rim[0] - rim[1]) * np.abs(q[:, 1]) ** .8, rim[1] + (rim[2] - rim[1]) * np.abs(q[:, 1]) ** .8)[:, None] * (1 + rim[3] * q[:, :1] * side if len(rim) > 3 else 1), lw * 1.2)
     # little wing at the outer corner
     k = np.argmin(np.abs(np.arctan2(la[:, 1], la[:, 0] * side) - .35)); la[k] = la[k] + A([side * lw * 1.5, lw * .9])
     L.append(fc.shape(la + at, 'Lash', at + wh.mean(0))); L.append(fc.shape(wh + at, white, at + wh.mean(0)))

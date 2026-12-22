@@ -159,6 +159,8 @@ const ACHIEVEMENTS := {
 	"a_bounty30": {"name": "Still No Contract", "desc": "Complete 30 bounties.", "stat": "bounties", "need": 30, "stardust": 40},
 	"a_cos10": {"name": "Wardrobe", "desc": "Own 25 cosmetics.", "stat": "cosmetics", "need": 25, "stardust": 10},
 	"a_cos40": {"name": "Walk-in Wardrobe", "desc": "Own 80 cosmetics.", "stat": "cosmetics", "need": 80, "stardust": 40, "title": "title_icon"},
+	"a_wave10": {"name": "Last to Leave", "desc": "Survive 10 waves of the Afterparty.", "stat": "best_wave", "need": 10, "stardust": 25},
+	"a_wave25": {"name": "The Venue Wants Its Ring Back", "desc": "Survive 25 waves of the Afterparty.", "stat": "best_wave", "need": 25, "stardust": 60},
 	"a_crash": {"name": "Moderation", "desc": "Crash from too much Tweak 10 times.", "stat": "crashes", "need": 10, "stardust": 10},
 	"a_dance": {"name": "Dance Like Something Is Watching", "desc": "Perform 300 combat dances.", "stat": "dances", "need": 300, "stardust": 20},
 	"a_fall": {"name": "Polite Clouds", "desc": "Fall off the Skylands 10 times.", "stat": "falls", "need": 10, "stardust": 10, "title": "title_gravity"},

@@ -38,6 +38,7 @@ signal chapter_card(title: String, subtitle: String)
 signal achievement_unlocked(id: String)
 signal bounties_changed
 signal open_board
+signal hud_visible(on: bool)
 signal open_boutique(page: String)   # shop, fountain, classes
 
 const MAX_LEVEL := 20
@@ -47,6 +48,7 @@ const ZONE_NAMES := {"akropolis": "Akropolis", "southern_groves": "The Southern 
 	"palace_gate": "The Eclipse Palace", "ink_garden": "The Ink Garden", "clock_hall": "The Hall of Deadlines", "throne": "The Clean Page"}
 const MAPS := {"akropolis": "res://scenes/world.tscn", "skylands": "res://scenes/maps/skylands.tscn", "eclipse_palace": "res://scenes/maps/eclipse_palace.tscn"}
 const STONES := {"city": ["akropolis", "Akropolis Plaza"], "south": ["akropolis", "Southern Groves"], "north": ["akropolis", "Northern Camp"], "nephele": ["skylands", "Nephele"], "aello": ["skylands", "Stage Road"], "palace": ["eclipse_palace", "Palace Gate"]}
+const EMOTES := {"wave": "Wave", "cheer": "Cheer", "victory": "Victory Pose", "sit": "Sit", "talk": "Explain at Length", "ultimate": "Hero Landing, Rehearsed", "dance_1": "Noodle Legs", "dance_2": "Elbow Storm", "dance_3": "Moon Shuffle", "dance_4": "Lobster Groove", "dance_5": "Victory Lap", "dance_6": "Encore"}
 const CLASS_SET := {"vagabond": "ragged", "samurai": "ronin", "crackhead": "tweaker", "dancer": "hype", "wizard": "shadow", "magical": "intern", "grill": "grill"}
 
 var char: Dictionary = {}
@@ -751,6 +753,7 @@ func talk(npc_id: String) -> void:
 			opts = [{"id": "bye", "text": "On it"}]
 		_:
 			opts = [{"id": "bye", "text": "Farewell"}]
+	if npc_id == "dj_orpheus" and quest_done("mq7"): opts.push_front({"id": "party", "text": "Start the Afterparty (endless waves)"})
 	if DB.NPCS[npc_id].has("shop"): opts.push_front({"id": "shop", "text": "Browse goods"})
 	if DB.NPCS[npc_id].has("boutique"):
 		opts.push_front({"id": "fountain", "text": "Try the Fortune Fountain"})
@@ -815,6 +818,7 @@ func choose_dialogue(option_id: String) -> void:
 				if DB.QUESTS[n]["after"] == q and DB.QUESTS[n]["giver"] == npc and quest_state(n) == "available" and DB.QUESTS[n]["main"]:
 					talk.call_deferred(npc)
 					break
+		"party": Gauntlet.start()
 		"boutique": open_boutique.emit("shop")
 		"fountain": open_boutique.emit("fountain")
 		"classes": open_boutique.emit("classes")

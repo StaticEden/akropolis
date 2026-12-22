@@ -5,6 +5,8 @@ extends Node3D
 var pivot: Node3D
 var model: CharacterModel
 var camera: Camera3D
+var _burst: ShaderMaterial
+var _power := 0.0
 var _marble: ShaderMaterial
 var _bronze: StandardMaterial3D
 
@@ -28,9 +30,9 @@ func _ready() -> void:
 	env.background_mode = Environment.BG_SKY
 	env.sky = sky
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_SKY
-	env.ambient_light_energy = 0.75
-	env.tonemap_mode = Environment.TONE_MAPPER_FILMIC
-	env.tonemap_exposure = 1.1
+	env.ambient_light_energy = 0.42
+	env.tonemap_mode = Environment.TONE_MAPPER_LINEAR
+	env.tonemap_exposure = 1.0
 	env.ssao_enabled = true
 	env.glow_enabled = true
 	env.glow_intensity = 0.35
@@ -45,19 +47,19 @@ func _ready() -> void:
 	var key := DirectionalLight3D.new()
 	key.rotation_degrees = Vector3(-32, 42, 0)
 	key.light_color = Color("ffe2b8")
-	key.light_energy = 1.7
+	key.light_energy = 1.3
 	key.shadow_enabled = true
 	key.directional_shadow_max_distance = 30
 	add_child(key)
 	var rim := DirectionalLight3D.new()
 	rim.rotation_degrees = Vector3(-14, 203, 0)
 	rim.light_color = Color("ff9f66")
-	rim.light_energy = 1.5
+	rim.light_energy = 0.7
 	add_child(rim)
 	var cool := OmniLight3D.new()
 	cool.position = Vector3(-2.6, 2.2, 2.2)
 	cool.light_color = Color("8fc6ff")
-	cool.light_energy = 1.1
+	cool.light_energy = 0.35
 	cool.omni_range = 7
 	add_child(cool)
 
@@ -93,6 +95,11 @@ func _ready() -> void:
 	_mesh(_architrave(9.4, 0.62, deg_to_rad(203), deg_to_rad(268)), _marble, Vector3(0, 4.62, 0))
 	_mesh(_architrave(9.4, 0.62, deg_to_rad(92), deg_to_rad(157)), _marble, Vector3(0, 4.62, 0))
 
+	_burst = ShaderMaterial.new()
+	_burst.shader = load("res://shaders/ui_burst3d.gdshader")
+	var qm := QuadMesh.new()
+	qm.size = Vector2(4.6, 4.6)
+	_mesh(qm, _burst, Vector3(0, 1.12, -1.75))
 	pivot = Node3D.new()
 	add_child(pivot)
 	model = CharacterModel.new()
@@ -101,6 +108,17 @@ func _ready() -> void:
 	camera.fov = 30
 	add_child(camera)
 	camera.make_current()
+
+
+## Colour burst behind the hero, for a newly picked class.
+func burst(c: Color) -> void:
+	_power = 1.0
+	_burst.set_shader_parameter("tint", c)
+
+
+func _process(dt: float) -> void:
+	_power = lerpf(_power, 0.0, 1.0 - exp(-dt * 4.0))
+	_burst.set_shader_parameter("power", _power)
 
 
 func _mesh(m: Mesh, mat: Material, p: Vector3) -> void:

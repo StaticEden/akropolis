@@ -183,7 +183,7 @@ def get_mat(name):
     if d['detail']:
         ta = nt.nodes.new('ShaderNodeTexImage'); ta.image = tex(d['detail'], 'a'); mu = nt.nodes.new('ShaderNodeMix'); mu.data_type = 'RGBA'; mu.blend_type = 'MULTIPLY'; mu.inputs[0].default_value = 1
         nt.links.new(ta.outputs[0], mu.inputs[6]); mu.inputs[7].default_value = col; nt.links.new(mu.outputs[2], b.inputs['Base Color'])
-        tn = nt.nodes.new('ShaderNodeTexImage'); tn.image = tex(d['detail'], 'n'); nm = nt.nodes.new('ShaderNodeNormalMap'); nm.inputs[0].default_value = d['nstr']; nt.links.new(tn.outputs[0], nm.inputs[1]); nt.links.new(nm.outputs[0], b.inputs['Normal'])
+        if not SMOOTH: tn = nt.nodes.new('ShaderNodeTexImage'); tn.image = tex(d['detail'], 'n'); nm = nt.nodes.new('ShaderNodeNormalMap'); nm.inputs[0].default_value = d['nstr']; nt.links.new(tn.outputs[0], nm.inputs[1]); nt.links.new(nm.outputs[0], b.inputs['Normal'])
     if d['emit'] is not None: b.inputs['Emission Color'].default_value = (*d['emit'], 1); b.inputs['Emission Strength'].default_value = d['estr']
     if d['alpha'] < 1: b.inputs['Alpha'].default_value = d['alpha']; m.blend_method = 'BLEND'
     return m
@@ -217,13 +217,16 @@ def reset():
     bpy.ops.wm.read_factory_settings(use_empty=True); base_mats(); bpy.context.scene.render.fps = 30
 def make_rig(bones=None, name='Rig'):
     a = bpy.data.armatures.new(name); ob = bpy.data.objects.new(name, a); bpy.context.collection.objects.link(ob); bpy.context.view_layer.objects.active = ob; ob.select_set(True); bpy.ops.object.mode_set(mode='EDIT')
-    for n, p, h, t, z in (bones or R.BONES):
+    for n, p, h, t, z in (bones or R.BONES_P):
         e = a.edit_bones.new(n); e.head = h; e.tail = t; e.align_roll(Vector(z)); e.use_deform = True
         if p: e.parent = a.edit_bones[p]
     bpy.ops.object.mode_set(mode='OBJECT'); return ob
 def to_obj(name, m, arm, build=None, plain=False, bnames=None, weights=True, keys=None):
+    VV = m.V
+    if bnames is None and arm is not None and not plain:            # shared figure -> anime proportions
+        Wp = R.norm4(m.w()); VV = R.prop(m.V, Wp); build = None if build is None else R.prop(build, Wp); keys = {a: R.prop(b, Wp) for a, b in (keys or {}).items()}
     me = bpy.data.meshes.new(name); nq = m.F[:, 3] >= 0; lt = np.where(nq, 4, 3); ls = np.r_[0, np.cumsum(lt)[:-1]]; li = m.F[m.F >= 0]
-    me.vertices.add(len(m.V)); me.vertices.foreach_set('co', m.V.ravel()); me.loops.add(len(li)); me.loops.foreach_set('vertex_index', li); me.polygons.add(len(m.F)); me.polygons.foreach_set('loop_start', ls); me.polygons.foreach_set('loop_total', lt)
+    me.vertices.add(len(m.V)); me.vertices.foreach_set('co', VV.ravel()); me.loops.add(len(li)); me.loops.foreach_set('vertex_index', li); me.polygons.add(len(m.F)); me.polygons.foreach_set('loop_start', ls); me.polygons.foreach_set('loop_total', lt)
     names = list(dict.fromkeys(m.mat)); 
     for n in names: me.materials.append(get_mat(n) if not plain else (bpy.data.materials.get(n) or (get_mat(n) if n in MATS else bpy.data.materials.new(n))))
     ix = {n: i for i, n in enumerate(names)}; me.polygons.foreach_set('material_index', [ix[x] for x in m.mat]); me.polygons.foreach_set('use_smooth', np.ones(len(m.F), bool)); me.update(calc_edges=True); me.validate(clean_customdata=False)

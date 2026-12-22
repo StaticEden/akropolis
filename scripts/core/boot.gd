@@ -9,6 +9,7 @@ func _ready() -> void:
 	Game.title_requested.connect(show_title)
 	Game.travel_requested.connect(func(m, e): Game.map_id = m; _entry = e; _enter_world())
 	Game.quests_changed.connect(_ensure_duel)
+	Game.hud_visible.connect(func(on): if _hud: _hud.visible = on)
 	if not OS.get_cmdline_user_args().has("--playtest"): show_title.call_deferred()
 
 func _swap(path: String) -> void:
@@ -95,6 +96,7 @@ func _enter_world() -> void:
 	var pet := Pet.new(); w.add_child(pet)
 	var lm := Timer.new(); lm.wait_time = 0.4; lm.autostart = true; lm.timeout.connect(_landmarks); w.add_child(lm)
 	Game.save_settings()
+	if w.has_signal("player_fell"): w.connect("player_fell", func(_s): Game.stat("falls"); Fx.poof(Game.player.global_position + Vector3.UP, Color.WHITE); Game.log_line.emit("The clouds put you back. Politely.", "info"))
 	Game.map_changed.emit(Game.map_id)
 	_ensure_duel()
 	Game.quests_changed.emit(); Game.stats_changed.emit(); Game.inventory_changed.emit()

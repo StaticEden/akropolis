@@ -150,7 +150,7 @@ func _kill(mid: String, _n: int) -> void:
 		p.cam_yaw = atan2(v.x, v.z)
 		var want := Vector2.ZERO
 		if danger: want = _safe_dir(m)
-		elif v.length() > m.radius + (2.4 if melee else 16.0): want.y = 1
+		elif v.length() > m.radius + (2.4 if melee else 16.0) or (not melee and _time() - start > 25.0 and v.length() > m.radius + 3.0): want.y = 1
 		p.bot_move = want
 		if want == Vector2.ZERO or melee:
 			for id in _prio():

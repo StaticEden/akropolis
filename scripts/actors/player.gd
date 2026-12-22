@@ -163,6 +163,7 @@ func _unhandled_input(e: InputEvent) -> void:
 		elif k == KEY_Q: dodge()
 		elif k == KEY_V: use_limit()
 		elif k == KEY_G: toggle_mount()
+		elif k == KEY_P and not Game.any_ui_open() and not in_combat() and not dead: get_tree().root.add_child(PhotoMode.new())
 		elif k == KEY_SPACE: _air_jump()
 		elif k == KEY_TAB: cycle_target()
 		elif k == KEY_F or k == KEY_E: interact()
@@ -225,7 +226,6 @@ func _physics_process(dt: float) -> void:
 		if global_position.y < gy - 6.0 or global_position.y < -30.0:
 			warp(_safe)
 			Fx.poof(global_position + Vector3.UP, Color.WHITE)
-			if Game.map_id == "skylands": Game.stat("falls"); Game.log_line.emit("The clouds put you back. Politely.", "info")
 
 func _tick_timers(dt: float) -> void:
 	gcd_left = maxf(0.0, gcd_left - dt)
@@ -262,7 +262,7 @@ func _move(dt: float) -> void:
 	if inp.y != 0.0: autorun = false
 	if autorun or (_press.has(MOUSE_BUTTON_LEFT) and _press.has(MOUSE_BUTTON_RIGHT)): inp.y = 1.0
 	inp = inp.limit_length(1.0)
-	if dead or flag("stun") or Game._ui_open.has("dialogue") or limit_active > 0.0: inp = Vector2.ZERO
+	if dead or flag("stun") or Game._ui_open.has("dialogue") or Game._ui_open.has("photo") or limit_active > 0.0: inp = Vector2.ZERO
 	var dir := Basis(Vector3.UP, cam_yaw) * Vector3(inp.x, 0, -inp.y)
 	var sp := RUN * mod("speed") * (0.6 if inp.y < -0.5 and _press.has(MOUSE_BUTTON_RIGHT) else 1.0)
 	var hv := Vector3(velocity.x, 0, velocity.z).lerp(dir * sp, 1.0 - exp(-(14.0 if is_on_floor() else 3.0) * dt))
@@ -293,7 +293,8 @@ func _move(dt: float) -> void:
 	model.rotation.y = lerp_angle(model.rotation.y, facing, 1.0 - exp(-13.0 * dt))
 	if dead: return
 	var cls: String = Game.char["cls"]
-	if limit_active > 0.0: pass
+	if _pose != "" and (moving or in_combat() or not is_on_floor()) and not Game._ui_open.has("photo"): _pose = ""
+	if limit_active > 0.0 or _pose != "": pass
 	elif mounted: model.play("ride", 1.0, 0.2)
 	elif gliding: model.play("glide", 1.0, 0.2)
 	elif _dodge_time > 0.0: model.play("dash", 1.0, 0.05)
@@ -365,6 +366,17 @@ func slowmo(scale_to: float, real_secs: float) -> void:
 
 func _exit_tree() -> void:
 	if not Game.bot: Engine.time_scale = 1.0
+
+var _pose := ""
+func photo_pose(anim: String) -> void:
+	_pose = anim
+	if anim != "": model.current = ""; model.play(anim)
+
+func emote(id: String) -> void:
+	if dead or in_combat() or mounted or not Game.EMOTES.has(id): return
+	_pose = id
+	model.current = ""
+	model.play(id)
 
 func toggle_mount() -> void:
 	if dead or (not mounted and (in_combat() or not casting.is_empty() or not is_on_floor())): return

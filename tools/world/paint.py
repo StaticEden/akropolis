@@ -122,7 +122,14 @@ def layers():
     p=rng.random((70,2))*M; d=np.full((M,M),1e9,np.float32); d2=d.copy(); wx=x+noise(2.8,1,10)*22; wy=y+noise(2.8,1,10)*22
     for px,py in p: dx=np.abs((wx-px+M/2)%M-M/2); dy=np.abs((wy-py+M/2)%M-M/2); e=np.hypot(dx,dy); n=e<d; d2=np.where(n,d,np.minimum(d2,e)); d=np.where(n,e,d)
     out(12,g3(np.clip(.5+.18*noise(2.4,2,16),0,1)),np.clip((d2-d)/90,0,1))
+def leafy():   # 13: a tile of overlapping leaves for the solid hearts of trees (R tone, G hue)
+    f=np.full((M,M,3),(.30,.5,.2),np.float32)
+    for i in range(3000):
+        z=i/3000; X,Y=rng.random(2)*M; t=.20+.50*z+rng.uniform(-.07,.07); a=math.pi/2+rng.normal(0,.55); g=rng.uniform(.25,.75)
+        stroke(f,X,Y,a,rng.uniform(62,92),rng.uniform(24,34),(t,g,.2),.8); stroke(f,X+5,Y,a,rng.uniform(46,60),9,(t*.88,g,.2),.8)
+    out(13,f,np.full((M,M),.5,np.float32))
 if __name__=='__main__':
+    if 'leafy' in sys.argv or len(sys.argv)<2: leafy()
     if 'layers' in sys.argv or len(sys.argv)<2: layers()
     if 'leaves' in sys.argv or len(sys.argv)<2: leaves()
     a=[cv2.resize(cv2.imread(f'{OUT}/a{i:02d}.png')[:, :],(300,300)) for i in range(13)]+[np.zeros((300,300,3),np.uint8)]; cv2.imwrite('/tmp/layers.png',np.vstack([np.hstack(a[:7]),np.hstack(a[7:14])]))

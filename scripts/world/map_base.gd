@@ -13,7 +13,7 @@ const PLANTS := ["bush_a", "bush_b", "bush_pink", "lavender", "poppy", "daisy", 
 const NO_SHADOW := ["lavender", "poppy", "daisy", "rock_s0", "rock_s1", "wet_marble", "laundry"]
 const LEAVES := {  # sway, highlight, middle, shadow tone, odd-one-out
 	olive = [0.05, "b9e27a", "64b35a", "2c7f66", "d5e87c"], broad = [0.05, "b4ee5c", "4fbb4c", "1d8258", "f0e070"], pine = [0.03, "6fd0a0", "2c9478", "175f6c", "8fdc9c"], cypress = [0.022, "7fd068", "2f9a58", "17685a", "a4dc70"],
-	sakura = [0.05, "fff0f6", "ffb3d2", "e477b4", "ffd9e4"], lavender = [0.13, "", "", "", ""], poppy = [0.15, "", "", "", ""], daisy = [0.15, "", "", "", ""]}
+	sakura = [0.05, "ffe6ef", "ffa6c9", "f283b2", "ffd0de"], lavender = [0.13, "", "", "", ""], poppy = [0.15, "", "", "", ""], daisy = [0.15, "", "", "", ""]}
 
 ## day, gold (low sun), night
 const MOODS := {
@@ -72,6 +72,8 @@ func _ready() -> void:
 	_make_grass()
 	_make_particles()
 	_make_post()
+	for n in get_node("Markers").get_children():
+		if n.is_in_group("portal"): _place_gate(self, (n as Node3D).transform * Transform3D(Basis().scaled(Vector3.ONE * 0.56), Vector3(0, 2.45, 0)))
 	_extra()
 	var sp := get_node_or_null("Markers/PlayerSpawn") as Node3D
 	if sp: _focus = sp.position
@@ -254,7 +256,7 @@ func _make_materials() -> void:
 	_mats["_height"] = ImageTexture.create_from_image(load(_tex("height")) as Image)
 	_mats["_splat"] = load(_tex("splat"))
 	if ResourceLoader.exists(_tex("tnormal")): _mats["_tnormal"] = load(_tex("tnormal"))
-	for n in ["Solid", "Cloth", "Glow", "Ice", "Fall"]: _mats[n] = _shader(n.to_lower())
+	for n in ["Solid", "Cloth", "Glow", "Ice", "Fall", "Portal"]: _mats[n] = _shader(n.to_lower())
 	if _mats.has("_tnormal"): _mats["Terrain"] = _shader("terrain")
 	for l: String in LEAVES:
 		var def: Array = LEAVES[l]
@@ -418,6 +420,25 @@ func _place_stone(parent: Node3D, e: Array) -> void:
 	for m in _mesh_of("aetherstone"):
 		var mi := MeshInstance3D.new(); mi.mesh = m[1]; root.add_child(mi)
 		if cfg.has(m[0]): mi.position.y = cfg[m[0]][2]; _rings.append([mi, cfg[m[0]][0], cfg[m[0]][1], cfg[m[0]][2], float(e[0])])
+
+## A sky gate: frame, turning disc of sky, a ring of stones drifting round it.
+func _place_gate(parent: Node3D, x: Transform3D) -> void:
+	var root := Node3D.new(); root.transform = x; parent.add_child(root)
+	for m in _mesh_of("sky_gate"):
+		var mi := MeshInstance3D.new(); mi.mesh = m[1]; mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; root.add_child(mi)
+		if m[0] == "outer": _rings.append([mi, Vector3.ZERO, Vector3(0, 0, 0.12), 0.0, 1.0])
+
+## An additive cone of light along +Z of the returned node.
+func _light_cone(length: float, r0: float, r1: float, power: float) -> MeshInstance3D:
+	var st := SurfaceTool.new(); st.begin(Mesh.PRIMITIVE_TRIANGLES); var n := 24
+	for i in n + 1:
+		var a := TAU * i / n; var d := Vector3(cos(a), sin(a), 0)
+		for e in [[r0, 0.0], [r1, 1.0]]: st.set_normal(d); st.set_uv(Vector2(float(i) / n, e[1])); st.add_vertex(d * e[0] + Vector3(0, 0, length * e[1]))
+		if i > 0:
+			var q := i * 2
+			for k in [q - 2, q - 1, q, q - 1, q + 1, q]: st.add_index(k)
+	var mi := MeshInstance3D.new(); mi.mesh = st.commit(); mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; var m := ShaderMaterial.new(); m.shader = load("res://shaders/world_beam.gdshader"); m.set_shader_parameter("power", power); mi.material_override = m
+	return mi
 
 # ---------------------------------------------------------------- collision
 func _make_colliders(d: Dictionary) -> void:

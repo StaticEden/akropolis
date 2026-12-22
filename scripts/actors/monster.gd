@@ -19,7 +19,7 @@ var _aim := Vector3.ZERO
 var _hover := 0.0
 var _anims := {}
 var human: CharacterModel    # set for duels: a person instead of a creature
-var boss_time := 0.0
+var guest := false           # spawned by an event: no respawn
 var _meshes: Array = []
 var _last_move := ""
 var _repeat := 0
@@ -278,9 +278,14 @@ func _reset() -> void:
 const PHASE_LINES := {"kolossus": [["Kolossus loses its temper", "The ceiling is now part of the fight."]], "aello": [["The crowd goes wild", "There is no crowd. That is the worst part."]],
 	"mnemon": [["Mnemon turns to a new page", "All six hands are working now."], ["Mnemon starts over", "'No. No. Again. From the beginning.'"]], "kassandros": [["Kassandros stops posing", "This is his serious face. It is very similar."]]}
 
-func on_hurt(_n: float, from) -> void:
+func on_hurt(n: float, from) -> void:
 	if from: engage()
 	flash()
+	if not is_boss and state == "chase" and _lock <= 0.0 and n > max_hp * 0.06 and hp > 0.0:
+		_lock = minf(0.3, _play("hit", 1.4))
+		if from is Player:   # a little knock-back, never into walls
+			var k := _flat(global_position - from.global_position).normalized() * 0.45
+			if not test_move(global_transform.translated(Vector3.UP * 0.4), k): create_tween().tween_property(self, "global_position", global_position + k, 0.08)
 	if is_boss and hp > 0:
 		var marks := [0.66, 0.33] if id == "mnemon" else [0.5]
 		if _phase < marks.size() and hp < max_hp * marks[_phase]:
@@ -310,6 +315,7 @@ func on_death(_from) -> void:
 	Game.on_monster_killed(self)
 	if is_boss and Game.player: Game.player.slowmo(0.25, 1.4); Fx.boss_death(self)
 	await get_tree().create_timer(1.6 if not is_boss else 3.0, false).timeout
+	if guest: create_tween().tween_method(_dissolve, 0.0, 1.0, 0.8); await get_tree().create_timer(0.9, false).timeout; queue_free(); return
 	if data.get("duel", false):
 		Fx.poof(global_position + Vector3.UP, Color("dfe4f2")); queue_free(); return
 	create_tween().tween_method(_dissolve, 0.0, 1.0, 1.1)

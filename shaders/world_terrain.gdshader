@@ -18,10 +18,11 @@ void fragment() {
 	vec4 so = textureGrad(tex_alb, vec3(wp.xz * 0.14, 7.0), dx * 0.14, dy * 0.14); vec4 gr = textureGrad(tex_alb, vec3(wp.xz * 0.20, 8.0), dx * 0.20, dy * 0.20); br = gr.a - 0.5; float jb = so.r + so.g - 1.0;
 	vec2 jit = vec2(vnoise(wp.xz * 1.1), vnoise(wp.xz * 1.1 + 31.0)) - 0.5; vec4 sp = texture(splat_map, suv + jit * 1.8 / msize); float macro = vnoise(wp.xz * 0.045), mid = vnoise(wp.xz * 0.21); float dist = distance(CAMERA_POSITION_WORLD, wp);
 	float detail = mix(1.0, 0.45, smoothstep(20.0, 120.0, dist)); vec3 em = vec3(0.0);
+	float cold = map_kind > 0.5 ? 0.0 : smoothstep(-90.0, -140.0, wp.z);
 	// earth
-	float e1 = smoothstep(0.47, 0.53, mid + jb * 1.2); vec3 col = mix(vec3(0.71, 0.46, 0.27), vec3(0.82, 0.59, 0.36), e1) * mix(vec3(1.0), so.rgb * 2.0, detail);
+	float e1 = smoothstep(0.47, 0.53, mid + jb * 1.2); vec3 col = mix(mix(vec3(0.76, 0.60, 0.46), vec3(0.86, 0.71, 0.54), e1), vec3(0.62, 0.62, 0.74) + 0.05 * e1, cold) * mix(vec3(1.0), so.rgb * 2.0, detail);
 	// path: pale sand with a darker trodden border
-	float pk = sp.g + jb * 0.9; vec3 path = mix(vec3(0.93, 0.76, 0.52), vec3(0.98, 0.86, 0.64), smoothstep(0.45, 0.55, macro + jb)) * mix(vec3(1.0), so.rgb * 2.0, detail); col = mix(col, mix(vec3(0.80, 0.58, 0.36), path, smoothstep(0.52, 0.58, pk)), smoothstep(0.38, 0.42, pk));
+	float pk = sp.g + jb * 0.9; vec3 path = mix(mix(vec3(0.95, 0.83, 0.65), vec3(1.0, 0.91, 0.75), smoothstep(0.45, 0.55, macro + jb)), vec3(0.76, 0.76, 0.86), cold) * mix(vec3(1.0), so.rgb * 2.0, detail); col = mix(col, mix(mix(vec3(0.84, 0.68, 0.50), vec3(0.62, 0.64, 0.78), cold), path, smoothstep(0.52, 0.58, pk)), smoothstep(0.38, 0.42, pk));
 	// meadow, with a darker rim where it meets earth
 	float gk = sp.a + br * 0.45; vec3 g = pow(meadow(wp.xz, br), vec3(0.4545)); float gs = gust(wp.xz, TIME) * smoothstep(30.0, 90.0, dist); g = mix(g, vec3(0.86, 0.97, 0.50), gs * 0.42); g *= mix(vec3(1.0), gr.rgb * 2.0, detail * 0.75); col = mix(col, mix(g * vec3(0.62, 0.82, 0.70), g, smoothstep(0.44, 0.54, gk)), smoothstep(0.34, 0.38, gk));
 	float pav = sp.r;
@@ -38,7 +39,7 @@ void fragment() {
 		} else if (map_kind > 1.5) { ivec2 q = ivec2(floor(wp.xz / 3.0)); tint = mix(vec3(0.95, 0.93, 1.0), vec3(0.13, 0.10, 0.22), float((q.x + q.y) & 1)); uv = wp.xz / 3.0 * 0.125; gdx = dx / 24.0; gdy = dy / 24.0; }
 		vec4 a = polar ? textureLod(tex_alb, vec3(uv, 6.0), clamp(log2(max(length(dx), length(dy)) * ps * 512.0), 0.0, 6.0)) : textureGrad(tex_alb, vec3(uv, 6.0), gdx, gdy);
 		float k = smoothstep(0.42, 0.52, pav + (a.a - 0.4) * 0.45); vec3 c2 = tint * mix(vec3(1.0), a.rgb * 2.0, 0.85) * mix(vec3(0.95, 0.96, 1.03), vec3(1.04, 1.01, 0.97), smoothstep(0.44, 0.56, mid));
-		float moss = smoothstep(0.66, 0.72, vnoise(wp.xz * 0.35) + (0.5 - a.a) * 0.25) * step(map_kind, 1.5); c2 = mix(c2, vec3(0.50, 0.76, 0.36) * (0.7 + 0.5 * a.a), moss * 0.75 * step(-92.0, wp.z));
+		float moss = smoothstep(0.50, 0.62, vnoise(wp.xz * 0.30)) * smoothstep(0.40, 0.20, a.a) * step(map_kind, 1.5); c2 = mix(c2, vec3(0.52, 0.74, 0.40), moss * 0.85 * step(-92.0, wp.z));
 		if (map_kind < 0.5 && ar < 31.5) { float ring = smoothstep(0.10, 0.04, abs(ar - 10.0) - 0.12) + smoothstep(0.10, 0.04, abs(ar - 24.0) - 0.12); float sp2 = smoothstep(0.14, 0.09, abs(fract(atan(ac.y, ac.x) * 12.0 / 6.2832) - 0.5) * ar * 0.5236) * step(10.0, ar) * step(ar, 24.0); c2 = mix(c2, vec3(1.0, 0.74, 0.28), clamp(sp2, 0.0, 1.0) * 0.8); c2 = mix(c2, vec3(0.45, 0.92, 1.0), clamp(ring, 0.0, 1.0)); em = vec3(0.10, 0.42, 0.60) * clamp(ring, 0.0, 1.0) * 0.6; }
 		col = mix(col, c2, k);
 	}

@@ -10,7 +10,7 @@ float n1(float x) { float i = floor(x), f = fract(x); f = f * f * (3.0 - 2.0 * f
 vec4 cumulus(vec4 t, vec3 l, float el, float haze_el) {
 	vec2 n = t.rg * 2.0 - 1.0; float nz = sqrt(clamp(1.0 - dot(n, n), 0.0, 1.0)); float L = dot(vec3(n, nz), normalize(vec3(l.xy, l.z * 0.45 + 0.42))) * 0.95 + (t.b - 0.6) * 0.26;
 	vec3 c = mix(c_deep, c_mid, smoothstep(0.24, 0.29, L)); c = mix(c, c_lit, smoothstep(0.60, 0.65, L));
-	float back = smoothstep(0.1, 0.9, -l.z); c = mix(c, c_lit * 1.05, back * smoothstep(0.80, 0.55, t.a) * 0.9);   // silver lining
+	float back = smoothstep(0.1, 0.9, -l.z); c = mix(c, mix(c_mid, c_deep, 0.35), back * 0.45); c = mix(c, c_lit * 1.05, back * smoothstep(0.80, 0.55, t.a) * 0.9);   // silver lining
 	c = mix(horizon, c, smoothstep(-1.0, haze_el, el) * 0.86 + 0.14); return vec4(c, smoothstep(0.42, 0.56, t.a) * smoothstep(-1.5, 1.0, el));
 }
 void sky() {

@@ -18,7 +18,7 @@ class Style:
     def cap(s, off=.007, shade=.80, up=0., nu=48, nv=11, puff=None, tag=''):
         az = np.linspace(-180, 180, nu, endpoint=False); e0 = hl_el(az) + up; rows = []
         for i in range(nv):
-            t = i / (nv - 1) * .985; el = e0 + (90 - e0) * t; d = np.stack([D(a, e) for a, e in zip(az, el)]); o = off * sstep(0, .16, t) + .0006 + (.012 * sstep(48, 80, el) if off > .005 else 0)
+            t = i / (nv - 1) * .985; el = e0 + (90 - e0) * t; d = np.stack([D(a, e) for a, e in zip(az, el)]); o = off * sstep(0, .16, t) + .0006
             if puff is not None: o = o + puff(az, el, t)
             rows.append(S(d, np.broadcast_to(o, (nu,))))
         G = np.array(rows); m = grid(G, closed_v=True, mat='Hair'); V = np.r_[m.V, S(D(0, 90), off)]; k = len(V) - 1; b = (nv - 1) * nu; i = np.arange(nu); F = np.r_[m.F, np.c_[b + i, b + (i + 1) % nu, np.full(nu, k), np.full(nu, -1)]]; m = M(V, F, 'Hair'); n, _ = m.normals()
