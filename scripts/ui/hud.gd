@@ -87,7 +87,7 @@ func _ready() -> void:
 	notes.centered = true
 	notes.limit = 3
 	notes.alignment = BoxContainer.ALIGNMENT_BEGIN
-	_place(notes, Control.PRESET_CENTER_TOP, Vector2(0, 236))
+	_place(notes, Control.PRESET_CENTER_TOP, Vector2(0, 326))
 	_build_menu()
 	_build_hint()
 	banner = Banner.new()

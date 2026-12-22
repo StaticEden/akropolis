@@ -131,6 +131,7 @@ class FountainArt extends Control:
 
 	func _init() -> void:
 		mouse_filter = MOUSE_FILTER_IGNORE
+		clip_contents = true
 		texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 
 	func reset() -> void:

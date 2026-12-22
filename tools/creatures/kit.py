@@ -260,7 +260,8 @@ class Face:
     def stroke(s, pts, w, mat='Lash', n=16, lift=None):
         """tapered brush line through 2D points"""
         q = resample(np.c_[A(pts, float), np.zeros(len(pts))], n)[:, :2]; T = unit(np.gradient(q, axis=0)); nn = np.stack([-T[:, 1], T[:, 0]], 1); ww = interp(w, n)[:, None]; P = np.concatenate([q - nn * ww, q, q + nn * ww]); i = np.arange(n - 1); F = np.concatenate([np.stack([i + a, i + 1 + a, i + n + 1 + a], 1) for a in (0, n)] + [np.stack([i + a, i + n + 1 + a, i + n + a], 1) for a in (0, n)]); return s.patch(P, F, mat, lift)
-def eye(fc, w, h, iris='Eyes', at=(0, 0), look=(0, 0), lid=None, low=None, isize=.78, pupil=.5, p=2.3, lash=.16, white='EyeWhite', sq=1.12, shine=1., slit=False, ring=None, side=1, n=32):
+def iris_hi(m): c = [int(m[0][i:i + 2], 16) for i in (1, 3, 5)]; return '#%02x%02x%02x' % tuple(int(x + (255 - x) * .55) for x in c)
+def eye(fc, w, h, iris='Eyes', at=(0, 0), look=(0, 0), lid=None, low=None, isize=.78, pupil=.5, p=2.3, lash=.16, white='EyeWhite', sq=1.12, shine=1., slit=False, ring=None, side=1, n=32, rim=(1.15, .45, .45), depth=False):
     """big graphic anime eye. w,h half sizes; lid=(height, slope) flat cut from above in units of h (slope + = angry, inner side low), low the same from below.
     side: +1 when the inner corner is towards -u"""
     at = A(at, float); a = np.arange(n) / n * 2 * pi; L = []
@@ -269,7 +270,7 @@ def eye(fc, w, h, iris='Eyes', at=(0, 0), look=(0, 0), lid=None, low=None, isize
         if lid: q[:, 1] = np.minimum(q[:, 1], h * (lid[0] + lid[1] * u) + g)
         if low: q[:, 1] = np.maximum(q[:, 1], h * (low[0] + low[1] * u) - g * .6)
         return q
-    o = circ(w, n, h, p); wh = cl(o); lw = lash * min(w, h); q = unit(o); la = cl(o + q * lw * (np.where(o[:, 1] > 0, 1.15, .45))[:, None], lw * 1.2)
+    o = circ(w, n, h, p); wh = cl(o); lw = lash * min(w, h); q = unit(o); la = cl(o + q * lw * np.where(o[:, 1] > 0, rim[1] + (rim[0] - rim[1]) * np.abs(q[:, 1]) ** .8, rim[1] + (rim[2] - rim[1]) * np.abs(q[:, 1]) ** .8)[:, None], lw * 1.2)
     # little wing at the outer corner
     k = np.argmin(np.abs(np.arctan2(la[:, 1], la[:, 0] * side) - .35)); la[k] = la[k] + A([side * lw * 1.5, lw * .9])
     L.append(fc.shape(la + at, 'Lash', at + wh.mean(0))); L.append(fc.shape(wh + at, white, at + wh.mean(0)))
@@ -282,8 +283,10 @@ def eye(fc, w, h, iris='Eyes', at=(0, 0), look=(0, 0), lid=None, low=None, isize
         return c + d * lo[:, None]
     c = wh.mean(0) * .6 + A(look, float) * [w, h]; r = min(w, h) * isize; rx, ry = r, r * sq
     if ring: L.append(fc.shape(inside(c, rx * 1.12, ry * 1.12) + at, 'Pupil', c + at))
-    L.append(fc.shape(inside(c, rx, ry) + at, iris, c + at, 4, C=lambda P: (lambda t: np.clip(.42 + .75 * t, .4, 1.25)[:, None] * np.ones(3))(np.clip(.5 - (P[:, 1] - at[1] - c[1]) / (2 * ry), 0, 1))))
+    if depth: L.append(fc.shape(inside(c, rx, ry) + at, iris + '.rim', c + at)); MATS[iris + '.rim'] = depth; rx, ry = rx * .87, ry * .89
+    L.append(fc.shape(inside(c, rx, ry) + at, iris, c + at, 4, C=lambda P: (lambda t: np.clip(.42 + .75 * t if not depth else .10 + 1.25 * t, .1, 1.25)[:, None] * np.ones(3))(np.clip(.5 - (P[:, 1] - at[1] - c[1]) / (2 * ry), 0, 1))))
     pr = (rx * pupil * (.34 if slit else 1), ry * pupil * (1.35 if slit else 1)); L.append(fc.shape(inside(c + [0, ry * .08], *pr) + at, 'Pupil', c + at + [0, ry * .08]))
+    if depth: L.append(fc.shape(inside(c + [0, -ry * .58], rx * .55, ry * .26) + at, iris + '.hi', c + at + [0, -ry * .58], nr=2)); MATS[iris + '.hi'] = (iris_hi(MATS[iris]), None)
     if shine:
         L.append(fc.shape(circ(r * .30 * shine, 14, r * .36 * shine) + at + c + [-.38 * r, .42 * r], 'Glow.shine', nr=2)); L.append(fc.shape(circ(r * .15 * shine, 12) + at + c + [.40 * r, -.42 * r], 'Glow.shine', nr=2, lift=fc.k))
     return L

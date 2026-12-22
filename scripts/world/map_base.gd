@@ -443,7 +443,7 @@ func _make_colliders(d: Dictionary) -> void:
 	# low borders where the land simply stops (cliff tops above the sea, city rim, valley rims)
 	for w in d["walls"]:
 		var yaw: float = w[3] if w.size() > 5 else (0.0 if w[3] == 0 else PI * 0.5)
-		_add_box(Transform3D(Basis(Vector3.UP, yaw), Vector3(w[0], w[1], w[2])), Vector3(w[5] if w.size() > 5 else 4.1, w[4] if w.size() <= 5 else 5.0, 0.3))
+		_add_box(Transform3D(Basis(Vector3.UP, yaw), Vector3(w[0], w[1] + 3.5, w[2])), Vector3(w[5] if w.size() > 5 else 4.1, (w[4] if w.size() <= 5 else 5.0) + 7.0, 0.3))   # tall enough for a double jump
 
 func _add_box(t: Transform3D, size: Vector3) -> void:
 	var b := BoxShape3D.new(); b.size = size

@@ -18,7 +18,7 @@ class Style:
     def cap(s, off=.007, shade=.80, up=0., nu=48, nv=11, puff=None, tag=''):
         az = np.linspace(-180, 180, nu, endpoint=False); e0 = hl_el(az) + up; rows = []
         for i in range(nv):
-            t = i / (nv - 1) * .985; el = e0 + (90 - e0) * t; d = np.stack([D(a, e) for a, e in zip(az, el)]); o = off * sstep(0, .16, t) + .0006
+            t = i / (nv - 1) * .985; el = e0 + (90 - e0) * t; d = np.stack([D(a, e) for a, e in zip(az, el)]); o = off * sstep(0, .16, t) + .0006 + (.012 * sstep(48, 80, el) if off > .005 else 0)
             if puff is not None: o = o + puff(az, el, t)
             rows.append(S(d, np.broadcast_to(o, (nu,))))
         G = np.array(rows); m = grid(G, closed_v=True, mat='Hair'); V = np.r_[m.V, S(D(0, 90), off)]; k = len(V) - 1; b = (nv - 1) * nu; i = np.arange(nu); F = np.r_[m.F, np.c_[b + i, b + (i + 1) % nu, np.full(nu, k), np.full(nu, -1)]]; m = M(V, F, 'Hair'); n, _ = m.normals()
@@ -59,7 +59,7 @@ def blob(s, c, r, seed=0, n=46, bump=.34, tag='puff', mat='Hair', squash=(1, 1, 
         o = np.linalg.norm((P - c) / A(squash), axis=1) - r * .80
         for q, k in zip(pc, rr): o = smin(o, np.linalg.norm(P - q, axis=1) - k, .0045)
         return o
-    R_ = r * 1.30; V, F, _ = surface_nets(f, axis(c[0] - R_, c[0] + R_, step), axis(c[1] - R_, c[1] + R_, step), axis(c[2] - R_, c[2] + R_, step), relax=1); m = M(V, F, mat); dd = np.linalg.norm((V - c) / A(squash), axis=1) / r; m.C = np.stack([(.30 + .72 * sstep(.86, 1.10, dd)), np.where(V[:, 2] - c[2] > .1 * r, np.clip(.5 + (V[:, 2] - c[2] - .62 * r) / r * .9, .01, 1), 0), np.full(len(V), .5)], 1).clip(0, 1); m.uv = np.full((len(F), 4, 2), .5); m.uv[..., 0] = .3; m.CA = np.full(len(V), loose); m.sharp[:] = 180; return s.add(m.bind(head=1), tag)
+    R_ = r * 1.30; V, F, _ = surface_nets(f, axis(c[0] - R_, c[0] + R_, step), axis(c[1] - R_, c[1] + R_, step), axis(c[2] - R_, c[2] + R_, step), relax=1); m = M(V, F, mat); dd = np.linalg.norm((V - c) / A(squash), axis=1) / r; m.C = np.stack([(.30 + .72 * sstep(.86, 1.10, dd)), np.zeros(len(V)), np.full(len(V), .5)], 1).clip(0, 1); m.uv = np.full((len(F), 4, 2), .5); m.uv[..., 0] = .3; m.CA = np.full(len(V), loose); m.sharp[:] = 180; return s.add(m.bind(head=1), tag)
 def spike(s, a0, e0, a1, e1, L, up=.0, rad=.5, w=.028, lift=(.004, .020, .022), th=.46, **q):
     """lies on the head from (a0, e0) to (a1, e1), then shoots off along its own direction"""
     t = np.linspace(0, 1, 5); d = slerp_(D(a0, e0), D(a1, e1), t); P = S(d, np.interp(t, [0, .5, 1], lift)); T = unit(P[-1] - P[-2]); r = d[-1]; o = unit(T * (1 - rad * .5) + r * rad + v3(0, 0, up)); s.lock(np.r_[P, [P[-1] + o * L * .5 + r * .004, P[-1] + o * L + v3(0, 0, up * .15 * L)]], w * (1 + s.rnd(.12)), th, **{**dict(n=11, sh=(.62, 1.0), loose=.20, tag='spike', peak=.45, pw=1.5, root=.6), **q})

@@ -24,6 +24,21 @@ func _ready() -> void:
 		elif a.begins_with("photo="):
 			photo = a.trim_prefix("photo=")
 	seed(7)
+	if OS.get_cmdline_user_args().has("grab"): # clean picture of the real game without interface, for photo=
+		var b := Node.new()
+		b.set_script(load("res://scripts/core/boot.gd"))
+		add_child(b)
+		await get_tree().process_frame
+		Game.start_new({"name": "Bot", "race": "fennari", "cls": "vagabond"})
+		while Game.player == null or b._hud == null:
+			await get_tree().process_frame
+		b._hud.visible = false
+		Game.player.warp(Vector3(0, 28.5, 36))
+		Game.player.cam_yaw = 0.0
+		Game.player.arm.spring_length = 6.0
+		await _snap("backdrop", 12)
+		get_tree().quit()
+		return
 	if photo != "" and FileAccess.file_exists(photo):
 		var cl := CanvasLayer.new()
 		cl.layer = 5
@@ -56,15 +71,37 @@ func _wait(n := 6) -> void:
 
 func _snap(n: String, frames := 6) -> void:
 	await _wait(frames)
+	if hud:
+		for k in hud.windows:
+			var w: Control = hud.windows[k]
+			if w.visible and (w.size.x > 1700 or w.position.x < 0):
+				print("ERROR wide window ", k, " ", w.size, " ", w.get_combined_minimum_size())
+				for c in w.find_children("*", "Control", true, false):
+					if c.get_combined_minimum_size().x > 700: print("  ", c.get_path(), " ", c.get_combined_minimum_size())
 	await RenderingServer.frame_post_draw
 	get_viewport().get_texture().get_image().save_png("%s/%s.png" % [out, n])
 	print("shot ", n)
 
 
+## Title and creation bring their own picture.
+func _backdrop(on: bool) -> void:
+	if _photo:
+		_photo.visible = on
+		get_viewport().disable_3d = on
+
+
 func _all() -> void:
+	_backdrop(false)
 	if _want("title"):
 		var t: Node = load("res://scenes/ui/title.tscn").instantiate()
 		add_child(t)
+		for f in ([0.20, 1.12, 2.5] if only.has("title") else []):
+			t._op = f
+			t.set_process(false)
+			t._process(0.0)
+			await _snap("title_op_%d" % int(f * 10), 3)
+			t.set_process(true)
+		t._finish_opening(false)
 		await _snap("title", 25)
 		t.queue_free()
 		await _wait(2)
@@ -74,6 +111,7 @@ func _all() -> void:
 		Game.save_game()
 		var t2: Node = load("res://scenes/ui/title.tscn").instantiate()
 		add_child(t2)
+		t2._finish_opening(false)
 		await _wait(14)
 		t2._settings.visible = true
 		await _snap("title_settings")
@@ -94,6 +132,7 @@ func _all() -> void:
 			await _snap(c[0], 14)
 			cr.queue_free()
 			await _wait(2)
+	_backdrop(true)
 	var hud_states := ["hud", "combat", "low", "npc", "dialogue", "options", "inventory", "tooltip", "character", "journal", "abilities", "map", "shop", "pause", "settings", "death", "boss", "level", "job", "zone", "crowd", "tip_ability", "dancer", "crack", "empty", "classes", "class_locked", "wardrobe", "wardrobe_try", "wardrobe_face", "wardrobe_pet", "pieces", "boutique", "fountain", "fountain_won", "bounties", "achievements", "vn_player", "cutin", "chapter", "bossintro", "combo", "perfect"]
 	for s in hud_states:
 		if _want(s):

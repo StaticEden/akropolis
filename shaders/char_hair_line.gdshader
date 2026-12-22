@@ -9,6 +9,6 @@ void vertex() {
 	vec3 ws = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz + sway * COLOR.a * COLOR.a;
 	vec4 v = VIEW_MATRIX * vec4(ws, 1.0); vec3 n = normalize(MODELVIEW_NORMAL_MATRIX * NORMAL);
 	float d = clamp(-v.z, 0.3, 40.0); float w = width * 0.0016 * clamp(d, 0.6, 7.0) * smoothstep(60.0, 20.0, d) * mix(1.0, 0.65, UV.x);
-	v.xyz += normalize(vec3(n.xy, n.z * 0.3)) * w; POSITION = PROJECTION_MATRIX * v;
+	v.xyz += normalize(vec3(n.xy, n.z * 0.3)) * w; POSITION = PROJECTION_MATRIX * (IN_SHADOW_PASS ? v + vec4(0.0, 0.0, -0.30, 0.0) : v);
 }
 void fragment() { if (dissolve > 0.4) { discard; } ALBEDO = line.rgb; }

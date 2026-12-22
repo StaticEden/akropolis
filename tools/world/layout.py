@@ -34,7 +34,7 @@ eastpath=Road([(-10,190),(35,186),(72,205),(96,245),(92,290),(64,325),(26,345)],
 creek=Road([(-175,268,11),(-120,252,10.4),(-60,247,9.8),(0,243,9.4),(60,252,9.0),(110,246,8.4),(170,240,7)],3)
 frozen=Road([(80,-262,46),(48,-250,43.6),(14,-245,41.3),(-20,-236,40.8),(-60,-225,42)],3)
 city=dict(avenue=Road([(0,28),(0,90)],10),east=Road([(24,6),(82,6)],8),prom=Road([(80,8),(78,-22),(64,-48),(40,-66)],6),
- ne=Road([(22,-12),(37,-22),(40,-44),(40,-66),(22,-79),(6,-82),(0,-90)],8),west=Road([(-24,8),(-58,12),(-75,2)],6),nw=Road([(-20,-9),(-37,-20),(-41,-42),(-38,-64),(-19,-79.5),(-5,-82),(0,-90)],6),
+ ne=Road([(22,-12),(37,-22),(40,-44),(40,-66),(22,-79),(5,-79.5),(0,-83),(0,-90)],8),west=Road([(-24,8),(-58,12),(-75,2)],6),nw=Road([(-20,-9),(-37,-20),(-41,-42),(-38,-64),(-19,-79.5),(-5,-79.5),(0,-83),(0,-90)],6),
  sw=Road([(0,62),(-30,59),(-54,42),(-60,12)],5),se=Road([(0,62),(30,59),(52,42),(60,6)],5),wn=Road([(-75,2),(-72,-26),(-58,-50),(-40,-62)],5),pe=Road([(80,6),(74,34),(52,60),(30,59)],5))
 # ---------------- terrain ----------------
 n1,n2,n3,n4=field(24,1),field(9,2),field(3.2,3),field(60,4)
@@ -90,6 +90,7 @@ H=np.where(r<89.5,CY,H)
 TX,TZ0,TZ1,TY=27.0,-67.0,-25.0,32.0
 ter=(np.abs(X)<TX)&(Z>TZ0)&(Z<TZ1); H=np.where(ter,TY,H)
 st=(np.abs(X)<=8)&(Z>=TZ1)&(Z<=TZ1+17); H=np.where(st,np.maximum(CY,TY-8*(Z-TZ1)/17-.45),H)
+MX,MZ=121.0,6.0; dm=np.hypot(X-MX,Z-MZ)+1.1*n3; km=ss(15.5,12.2,dm); H=np.where(dm<16,np.maximum(H,H*(1-km)+CY*km),H); H=np.where((np.hypot(X-MX,Z-MZ)<11.6)|((np.abs(Z-MZ)<5.5)&(((X>107)&(X<MX))|((X>85)&(X<91.5)))),CY,H)   # lighthouse rock
 H=H.astype(np.float32); gx,gz=np.gradient(gaussian_filter(H,.7))[1],np.gradient(gaussian_filter(H,.7))[0]; slope=np.degrees(np.arctan(np.hypot(gx,gz)))
 def gh(x,z):
     fx=min(max(x-X0,0),NX-1.001); fz=min(max(z-Z0,0),NZ-1.001); i,j=int(fx),int(fz); u,v=fx-i,fz-j; a,b,c,d=H[j,i],H[j,i+1],H[j+1,i],H[j+1,i+1]
@@ -107,16 +108,20 @@ snow=np.clip(ss(-92,-150,Z+7*n2+5*n1)+ss(52,74,H+5*n2)*(Z<60),0,1); snow=snow*(1
 grass=(1-pave)*(1-soil)*(1-np.clip(snow*1.3,0,1))*np.where(r<90,ss(.0,.9,n2+.2)*.8,ss(-1.3,.2,n1+.6*n2+.7)); grass*=ss(44,34,slope)*(H>2.5)
 sp=np.clip(np.dstack([pave,soil*(1-pave),snow*(1-pave*.6),grass]),0,1)
 _k=ss(28,46,slope)[...,None]; _g=[np.gradient(gaussian_filter(H,q_)) for q_ in (1.0,4.0)]; _n=np.dstack([-_g[0][1],np.ones_like(gx),-_g[0][0]])*(1-_k)+np.dstack([-_g[1][1],np.ones_like(gx),-_g[1][0]])*_k;   # steep rock is lit from a smoothed shape: broad planes, no comb lines
- _n/=np.linalg.norm(_n,axis=2)[...,None]; Image.fromarray(((_n*.5+.5)*255+.5).astype(np.uint8),'RGB').save(OUT+'/tnormal.png')
+_n/=np.linalg.norm(_n,axis=2)[...,None]; Image.fromarray(((_n*.5+.5)*255+.5).astype(np.uint8),'RGB').save(OUT+'/tnormal.png')
 Image.fromarray((sp*255).astype(np.uint8),'RGBA').save(OUT+'/splat.png'); H.tofile(OUT+'/height.f32')
 # ---------------- placement ----------------
-COL=json.load(open(OUT+'/colliders.json')); I={}; OB=[]; LIGHT=[]; DECK=[]; CHECK=[]
+COL=json.load(open(OUT+'/colliders.json')); COL['stage']['col'][-1][1]=5.52   # ramp meets the stage without a lip
+I={}; BWALL=[]; OB=[]; LIGHT=[]; DECK=[]; CHECK=[]
 def put(k,x,z,yaw=0.0,s=1.0,dy=0.0,y=None,ob=None,extra=None):
     assert k in COL,k
     y=gh(x,z)+dy if y is None else y; e=[round(float(x),3),round(float(y),3),round(float(z),3),round(yaw,4),round(s,3)]
     if extra: e+=list(extra)
     I.setdefault(k,[]).append(e)
     if ob: OB.append((x,z,ob[0]/2,ob[1]/2,yaw))
+def opt(k,*a,**kw):
+    if k in COL: put(k,*a,**kw)
+    elif kw.get('ob'): OB.append((a[0],a[1],kw['ob'][0]/2,kw['ob'][1]/2,a[2] if len(a)>2 else 0))
 def corners(o,g=0): x,z,a,b,y=o; c,s=math.cos(y),math.sin(y); return [(x+u*(a+g)*c+v*(b+g)*s,z-u*(a+g)*s+v*(b+g)*c) for u,v in ((-1,-1),(1,-1),(1,1),(-1,1))]
 def hit(o1,o2,g=0):
     A,B=corners(o1,g),corners(o2)
@@ -139,10 +144,13 @@ OB.append((0,-46,29,23,0)); OB.append((0,-16,10.5,10,0))
 put('fountain',0,10,0,ob=(11.4,11.4)); lamp(0,10,3,.8,10,'t')
 FX=dict(player_spawn=(0,27,pi))
 TX_,TZ_=-37.5,24; put('tavern',TX_,TZ_,pi/2,ob=(13.2,9.2)); OB.append((TX_+7,TZ_,3.5,6.8,0)); lamp(-29.5,24,3.2,2.0,10); lamp(-31,19,3,1.2,7); lamp(-31,29,3,1.2,7)
-SX,SZ=19.0,22.0; sy=yawto(SX,SZ,2,10); put('stage',SX,SZ,sy,ob=(9.6,6.4)); lamp(SX+math.sin(sy)*1.0,SZ+math.cos(sy)*1.0,4.8,1.8,9,'v')
+SX,SZ=19.0,22.0; sy=yawto(SX,SZ,2,10); put('stage',SX,SZ,sy,ob=(9.6,6.4)); [OB.append((SX+u*math.cos(sy)+v*math.sin(sy),SZ-u*math.sin(sy)+v*math.cos(sy),2.2,2.2,sy)) for u,v in ((7.4,-1),(8.6,2.6))]; lamp(SX+math.sin(sy)*1.0,SZ+math.cos(sy)*1.0,4.8,1.8,9,'v')
 put('stall_pallas',-13,27.5,yawto(-13,27.5,0,14),ob=(5,3.4)); lamp(-12,25.5,2.6,1.2,6)
 put('stall_fruit',-8.6,40,pi/2,ob=(4.2,3.6)); put('stall_cloth',8.6,41,-pi/2,ob=(4.2,3.4)); put('stall_fruit',8.8,49,-pi/2,ob=(4.2,3.6)); put('stall_cloth',-8.7,50,pi/2,ob=(4.2,3.4))
 put('signpost',6.5,19.5,0,ob=(1,1))
+opt('boutique',-33.6,-1.5,pi/2,ob=(9.4,8.4)); OB.append((-28.6,-1.5,1.6,4.4,0)); lamp(-28.8,-1.5,3.0,1.8,9,'p')
+opt('notice_board',9.5,29.0,yawto(9.5,29,0,25),ob=(3.8,1.2)); opt('grill_stand',-24.6,33.0,yawto(-24.6,33,-6,16),ob=(3.2,2.6)); lamp(-23.6,31.6,2.2,1.4,7,'f')
+opt('sky_gate',0,-49,0,s=2.3,y=TY+31.0)
 AET=dict(city=(-16,-2,yawto(-16,-2,0,8)),south=(24,203,yawto(24,203,10,212)),north=(-27,-146,yawto(-27,-146,-14,-146)))
 for k,(x,z,y) in AET.items(): put('aetherstone',x,z,y,ob=(6,6)); lamp(x,z,3,1.6,11,'t')
 for k,x,z in (('statue_shrug',-23.5,-9.0),('statue_point',23.5,-3.0),('statue_headless',23.5,12.5),('statue_feet',-23,13.6)): put(k,x,z,yawto(x,z,0,8),ob=(1.8,1.8))
@@ -174,10 +182,10 @@ tow=[90+g,125,160,195,230,270-g]
 for i,a in enumerate(tow):
     if 0<i<len(tow)-1: x,z=math.cos(math.radians(a))*WR,math.sin(math.radians(a))*WR; put('tower',x,z,a,y=CY)
     if i<len(tow)-1: arc(a,tow[i+1],'wall_seg',12,WR)
-tow=[-90+g,-52]; arc(tow[0],tow[1],'wall_seg',12,WR); tow=[52,90-g]; arc(tow[0],tow[1],'wall_seg',12,WR); arc(-52,52,'parapet',6,WR-1.5)
+tow=[-90+g,-52]; arc(tow[0],tow[1],'wall_seg',12,WR); tow=[52,90-g]; arc(tow[0],tow[1],'wall_seg',12,WR); arc(-52,1.2,'parapet',6,WR-1.5); arc(6.7,52,'parapet',6,WR-1.5)
 for a in (-52,52): put('tower',math.cos(math.radians(a))*WR,math.sin(math.radians(a))*WR,0,y=CY)
 # belvedere
-put('pergola',80,18,-pi/2+.22,ob=(5,10)); put('sign_view',77.2,.2,yawto(77,0,60,6)); put('bench',82.5,9.0,pi/2); put('bench',82.5,3.0,pi/2); put('planter',83,-.8); put('planter',82.2,12.6)
+put('pergola',80,18,-pi/2+.22,ob=(5,10)); put('sign_view',77.2,.2,yawto(77,0,60,6)); put('bench',82.5,11.2,pi/2); put('bench',82.5,.8,pi/2); put('planter',83,-2.6); OB.append((82,6,8,3,0)); opt('flower_arch',86.6,6,pi/2)
 # houses along streets
 HS=dict(house_a=(7,6.5),house_b=(8.5,7),house_c=(6,6),house_d=(7.5,7.5),house_e=(9,7),house_f=(6.5,7),house_g=(10,8),house_h=(6,5.5)); ORD=list(HS)
 def roadclear(o,m,skip=None):
@@ -245,13 +253,15 @@ CAMPS=[(28,208,15),(-22,-150,15)]; SP=[('grove_boar',-40,166,12,4,1),('grove_boa
 def spd(x,z): return min(math.hypot(x-s[1],z-s[2])-s[3] for s in SP)
 def nocamp(x,z,m=0): return all(math.hypot(x-c[0],z-c[1])>c[2]+m for c in CAMPS)
 put('colossus_legs',2,330,pi+0.0*pi,y=14.6+1.0,ob=(20,19)); I['colossus_legs'][-1][3]=pi   # toes point back at the city
+opt('smile_head',-21,313,yawto(-21,313,26,284),y=gh(-21,313)-1.0,ob=(16,13)); opt('great_olive',-21,146,yawto(-21,146,0,132),dy=-.25,ob=(17,17)); [lamp(-21+math.cos(a)*5.5,146+math.sin(a)*5.5,4.2,1.6,11,'w') for a in (0,1.57,3.14,4.71)]
 put('ruin_temple',-8,399,pi-.12,ob=(19,25)); put('theatre',-84,352,pi*.5+.5 - .0,ob=(36,24)); put('ruin_arch',6,376,.0,ob=(8.5,4)); put('sign_ruin',12.5,370,pi,ob=(2,1))
 for i,x in enumerate(range(-140,-22,11)): 
     if i!=6: put('aqueduct',x,292+.0*x,0,y=gh(x,292)-.6,ob=(11,3))
 for x in (52,63,74,85): put('aqueduct',x,292,0,y=gh(x,292)-.6,ob=(11,3))
-for k,x,z in (('ruin_fallen',-19,291),('ruin_wall',44,294),('ruin_column_a',-20,384),('ruin_column_b',16,392),('ruin_column_c',20,384),('ruin_fallen',25,388),('ruin_column_a',-60,336),('ruin_column_b',-55,345),('ruin_wall',-36,356),('ruin_wall',30,362),('ruin_arch',88,348),('ruin_column_b',80,355),('ruin_fallen',74,340),('ruin_column_a',-120,180),('ruin_fallen',-112,186),('ruin_column_c',-126,188),('ruin_column_b',118,214),('ruin_wall',124,222)):
+for k,x,z in (('ruin_fallen',-19,291),('ruin_wall',44,294),('ruin_column_a',-20,384),('ruin_column_b',16,392),('ruin_column_c',20,384),('ruin_fallen',25,388),('ruin_column_a',-60,336),('ruin_column_b',-55,345),('ruin_wall',-36,356),('ruin_wall',30,362),('ruin_arch',88,348),('ruin_column_b',80,355),('ruin_fallen',74,340),('ruin_column_a',-120,180),('ruin_fallen',-112,186),('ruin_column_c',-126,188),('ruin_wall',124,222)):
     if south.pd(x,z)>5: put(k,x,z,R.uniform(0,6.3),dy=-.1,ob=(5,5))
 put('bridge',4.2,243.2,-math.atan2(*(south.at(np.hypot(south.xz[:,0]-4,south.xz[:,1]-243).argmin()/2)[1][[0,1]]))*-1,y=12.75,ob=(7,18)); bs=I['bridge'][-1]
+opt('yard_hand',98,212,yawto(98,212,80,216),ob=(4.5,5)); opt('yard_crane',90,223,yawto(90,223,84,212),ob=(4.5,7)); put('scaffold_column',102,221,.4,ob=(3,3)); put('statue_feet',84,222.5,yawto(84,222,80,214),ob=(1.8,1.8)); put('ruin_fallen',104,214,1.2,dy=-.1,ob=(5,4)); put('crates_a',88,208.5,.3,ob=(2.6,2)); OB.append((92,215,7,6,0))
 put('sign_boar',5.5,150,.0+pi*.92,ob=(2,1)); put('sign_crab',84,176,yawto(84,176,70,200),ob=(2,1))
 cx,cz=28,208
 for k,x,z,t in (('tent_a',38,212,None),('tent_a',33,218,None),('campfire',27,212,None),('weapon_rack',36,203,None),('crates_b',41,206,None),('crates_a',26,219.5,None)): put(k,x,z,yawto(x,z,cx-1,cz+3),ob=(5,5) if 'tent' in k else (2.4,2.0))
@@ -289,6 +299,7 @@ scatter(420,['lavender','poppy','poppy','lavender'],lambda x,z:inS(x,z) and clea
 scatter(300,['rock_s0','rock_s1'],lambda x,z:(inS(x,z) or at(DS,x,z)<8) and clear(x,z,4.2),.6,(.4,1.1),ob=False,slopemax=45)
 scatter(60,['rock_m0','rock_m1'],lambda x,z:(inS(x,z)) and clear(x,z,8) and spd(x,z)>0 and nocamp(x,z,2) and (at(coast,x,z)-x<14 or x-at(westw,x,z)<16 or creek.pd(x,z)<9),1.6,(.7,1.4),dy=-.3)
 # ---------------- north ----------------
+opt('frozen_wave',41,-250,-pi/2,y=gh(33,-250)-.6,ob=(34,24))
 inN=lambda x,z:at(northreg,x,z) and z<-94
 nc=lambda x,z,m:north.pd(x,z)>m
 fd=[abs(v) for v in (0,)]
@@ -341,14 +352,21 @@ while d<424:
     d+=3.4
 # sea dressing
 for x,z,s in ((236,-40,1.6),(262,60,1.3),(300,150,2.0),(215,130,.9),(330,-120,2.4)): put('cliff_1',x,z,s*3,s,y=-6*s); put('cliff_2',x+8*s,z+5*s,s*5,s*.8,y=-6*s)
-put('lighthouse',262,58,0,1.2,y=11); put('cliff_1',258,60,1.2,1.0,y=-4); put('cliff_0',266,56,2.2,1.1,y=-2); lamp(262,58,23,6,40,'f',y=11)
+opt('lighthouse2',MX+1.5,MZ,-pi/2,y=CY,ob=(9,9)); lamp(MX+1.5,MZ,23.5,4,30,'f',y=CY)
+a0,b0=89.6,109.4; put('bridge',(a0+b0)/2,6,pi/2,y=CY-.05); DECK.append([(a0+b0)/2,6,3.2,10.4,pi/2,CY,CY])
+for i in range(30):
+    a=2*pi*i/30; x,z=MX+math.cos(a)*10.6,MZ+math.sin(a)*10.6
+    if not(x<MX-9 and abs(z-MZ)<3.8): BWALL.append([round(x,2),CY,round(z,2),round(math.atan2(math.cos(a),math.sin(a)),4),6,2.7])
+for zz in (6-3.75,6+3.75): BWALL.append([99.25,CY+1.5,zz,0.0,5,26.5])
+for x,z,k in ((MX-6,MZ+7,'bush_pink'),(MX+3,MZ+8.2,'bush_a'),(MX+7,MZ-5,'bush_pink'),(MX-5,MZ-7.6,'bush_b')): put(k if k in COL else 'bush_b',x,z,1.0)
 for x,z,y_ in ((168,12,.4),(205,-18,2.0),(190,70,4.0),(230,20,1.0),(180,190,2.6)): put('boat',x,z,y_,1.3,y=-.2)
 # ---------------- npcs ----------------
 def off(k,dx,dz): return dx,dz
-NPC=dict(captain_ione=(4.6,17.2,yawto(4.6,17.2,0,26)),merchant_pallas=(0,0,0),old_kostas=(-25.8,21.0,yawto(-25.8,21,0,18)),sage_theano=(-5.0,-5.6,yawto(-5,-5.6,0,8)),guard_south=(3.9,83.0,pi-.3),guard_north=(-3.6,-83.0,.3),dj_orpheus=(0,0,0),scout_lykos=(-17.5,-147.5,yawto(-17.5,-147.5,-9,-138)))
+NPC=dict(captain_ione=(4.6,17.2,yawto(4.6,17.2,0,26)),merchant_pallas=(0,0,0),old_kostas=(-25.8,21.0,yawto(-25.8,21,0,18)),sage_theano=(-5.0,-5.6,yawto(-5,-5.6,0,8)),guard_south=(3.9,83.0,pi-.3),guard_north=(-3.6,-83.0,.3),dj_orpheus=(0,0,0),scout_lykos=(-17.5,-147.5,yawto(-17.5,-147.5,-9,-138)),
+ madame_chroma=(-27.4,-1.5,pi/2),chef_thermos=(-22.9,31.2,yawto(-22.9,31.2,-6,18)),intern_mira=(8.9,26.2,yawto(8.9,26.2,0,24)),bounty_board=(8.6,28.6,yawto(9.5,29,0,25)),rival_kassandros=(5.6,-5.4,yawto(5.6,-5.4,0,8)))
 e=I['stall_pallas'][0]; NPC['merchant_pallas']=(e[0]+2.6*math.sin(e[3])-3.1*math.cos(e[3])*.0,e[2]+2.6*math.cos(e[3]),e[3])
 DECK.append([SX,SZ,4.4,2.9,sy,CY+1.1,CY+1.1]); NPC['dj_orpheus']=(SX-math.sin(sy)*.45,SZ-math.cos(sy)*.45,sy)
-DECK+= [[0,-47,10.6,16.6,0,TY+1.35,TY+1.35],[0,TZ1+8.5,7.5,8.5,0,TY,CY],[TX_+4.5+2.2,TZ_,2.2,6.4,pi/2,CY+.5,CY+.5]]
+DECK+= [[0,-47,10.6,16.75,0,TY+1.35,TY+1.35],[0,-29.4,9.9,1.0,0,TY+1.35,TY],[0,TZ1+8.5,7.5,8.5,0,TY,CY],[TX_+4.5+2.2,TZ_,2.2,6.4,pi/2,CY+.5,CY+.5]]
 def dh(x,z):
     y=gh(x,z)
     for cx_,cz_,a,b,yw,y0,y1 in DECK:
@@ -369,7 +387,9 @@ for j in range(nj):
             hs_=[gh(x+dj*k,z+di*k) for k in (-2,0,2)]; walls.append([x,round((min(hs_)+max(hs_))/2,2),z,1 if di else 0,round(max(hs_)-min(hs_)+6,2)])
 for i in range(72):   # city ring
     a=2*pi*i/72; x,z=math.cos(a)*86.4,math.sin(a)*86.4
-    if abs(x)>10: walls.append([round(x,2),CY,round(z,2),round(math.atan2(math.cos(a),math.sin(a)),4),6,7.7])
+    if abs(x)>10 and not (x>0 and abs(z-6)<6.5): walls.append([round(x,2),CY,round(z,2),round(math.atan2(math.cos(a),math.sin(a)),4),6,7.7])
+for zz in (6-6.1,6+6.1): walls.append([86.0,CY,zz,1.571+.0,6,5.4])
+walls+=BWALL
 print('border walls',len(walls),'instances',sum(len(v) for v in I.values()),'lights',len(LIGHT))
 json.dump(dict(origin=[X0,Z0,NX,NZ],kits=I,colliders={k:v['col'] for k,v in COL.items() if k in I},lights=LIGHT,decks=DECK,walls=walls,creek=[[round(float(a),2),round(float(h)+.42,2),round(float(b),2)] for (a,b),h in list(zip(creek.xz,creek.h))[::6] if a<at(coast,a,b)-.5],frozen=[[round(float(a),2),round(float(h)+.35,2),round(float(b),2)] for (a,b),h in list(zip(frozen.xz,frozen.h))[::6]],
  roads=dict(south=[[round(float(v),1) for v in p] for p in south.xz[::8]],north=[[round(float(v),1) for v in p] for p in north.xz[::8]],**{k:[[round(float(v),1) for v in p] for p in ro.xz[::8]] for k,ro in dict(city,westpath=westpath,eastpath=eastpath).items()})),open(ROOT+'/assets/models/world/layout.json','w'),separators=(',',':'))
@@ -381,6 +401,24 @@ x,z,y=FX['player_spawn']; mark('PlayerSpawn','player_spawn',x,z,y,{})
 for k,(x,z,y) in NPC.items(): mark('Npc_'+k,'npc_spawn',x,z,y,dict(npc_id=k))
 for i,(k,x,z,q,c_,lv) in enumerate(SP): mark(f'Spawn_{i:02d}_{k}','monster_spawn',x,z,yawto(x,z,0,0),dict(monster_id=k,count=c_,radius=float(q),level=lv))
 for k,(x,z,y) in AET.items(): mark('Stone_'+k,'aetherstone',x,z,y,dict(stone_id=k))
+def snap(x,z,q=.7):   # nearest free spot
+    for r_ in np.arange(0,14,.5):
+        for a in np.arange(0,2*pi,.5):
+            u,v=x+math.cos(a)*r_,z+math.sin(a)*r_
+            if free((u,v,q,q,0),.25) and sl(u,v)<26: return u,v
+    raise SystemExit(f'no room at {x},{z}')
+def extra(n,g,x,z,yaw,meta,find=True,q=.7):
+    if find: x,z=snap(x,z,q)
+    mark(n,g,x,z,yaw,meta)
+extra('Portal_skylands','portal',0,-52,0,dict(to_map='skylands',to_marker='arrival'),False)
+for k,(x,z,y) in dict(temple=(0,-27.5,0),city=(0,27,pi),south=(0,104,0),lighthouse=(108.5,6,pi/2)).items(): extra('Entry_'+k,'map_entry',x,z,y,dict(entry_id=k),False)
+for k,x,z,q in (('temple_top',0,-31,9),('lighthouse',112.5,6,9),('ruin_arch',6,376,9),('sculptor_yard',92,215,9),('great_olive',-14,140,10),('smiling_head',-12,305,11),('frozen_wave',22,-250,11)): extra('Landmark_'+k,'landmark',x,z,0,dict(landmark_id=k,radius=float(q)),False)
+SH=[(22,-61),(80,-14),(115,14),(-11,151),(-100,232),(-1,262),(14,384),(30,-250)]; JR=[(-55,340),(20,388),(-12,411),(32,356)]; PO=[(-33,12.5),(31,10.5),(11,57),(-37,-33),(41,-30)]
+for i,(x,z) in enumerate(SH): extra(f'Shard_{i}','object_spawn',x,z,i,dict(object_id='star_shard',count=1,radius=0.0),i not in (0,2))
+for i,(x,z) in enumerate(JR): extra(f'Jar_{i}','object_spawn',x,z,i,dict(object_id='wine_jar',count=1,radius=0.0))
+for i,(x,z) in enumerate(PO): extra(f'Poster_{i}','object_spawn',x,z,yawto(x,z,0,6),dict(object_id='lost_poster',count=1,radius=0.0))
+CH=[('temple',-22,-62,0,0,.8),('belvedere',81,26,-pi/2,0,.8),('lighthouse',127,10.5,-2.0,2,.8),('olive',-27,152,.6,0,.8),('head',-29,321,.8,1,.9),('theatre',-84,352,1.2,1,.9),('aqueduct',-136,284,1.0,0,.9),('ruin_temple',-3,418,pi,1,.9),('coast',116,214,-1.2,0,.9),('arena',0,-425,0,2,.9)]
+for k,x,z,y,t,q in CH: extra('Chest_'+k,'chest_spawn',x,z,y,dict(chest_id='ak_'+k,tier=t),k not in ('temple','theatre','lighthouse'),q)
 open(ROOT+'/scenes/world.tscn','w').write('\n'.join(L))
 # ---------------- overview picture ----------------
 sh=np.clip(.75+(-gx+gz)*.25,.25,1.25)[...,None]; C1=np.array([170,160,140])*np.ones((NZ,NX,3)); 

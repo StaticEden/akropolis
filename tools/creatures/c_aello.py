@@ -2,32 +2,34 @@
 SIGNATURE: thunderhead hair with twin cloud tails, gold cracks climbing her throat to one eye, lightning ribbons, a mic stand shaped like a bolt, one whole wing and one broken wing mended with gold."""
 from kit import *
 import c_cosmetics as CC
+DEPTH = {}
 def fig_head(ms, bind, C, skin, eyes, lid=(.62, -.22), brow=-1, iris=1., look=(0, 0), k=1.):
     """anime head on the shared skull: C = chin point (like CH). Returns the field. eyes = iris material. brow -1 sad .. +1 angry"""
     d0 = C - CC.CH; sk = lambda P: CC.skull(P - d0); Q0 = C
     fh = lambda P: smin(sk(P), chain(P - Q0, [(0, -.069, .112), (0, -.0735, .080), (0, -.0830, .0665)], [.0048, .0042, .0032], .006), .010); m = body(fh, C + v3(-.11, -.13, -.02), C + v3(.11, .14, .28), .0088, skin, .55)
     e = unit((m.V - C - v3(0, .012, .115)) / v3(.080, .100, .125) ** 2); w = (sstep(.0, .06, m.V[:, 2] - C[2]) * .55 * sstep(.06, .0, m.V[:, 1] - C[1]))[:, None]; m.N = unit(unit(grad(sk, m.V, 5e-3)) * (1 - w) + e * w); ms.append(bind(m, 'head')); L = []
-    fc = Face(sk, C + v3(.037, -.05, .099), (.16, -1, 0), unitoff=.0009); L += [bind(x, 'eye_L') for x in eye(fc, .0265, .0300, iris=eyes, lid=lid, isize=.90 * iris, pupil=.42, p=2.2, lash=.15, look=look, shine=1.15, n=36)]
+    fc = Face(sk, C + v3(.0375, -.05, .097), (.16, -1, 0), unitoff=.0009); L += [bind(x, 'eye_L') for x in eye(fc, .0255, .0295, iris=eyes, lid=lid, isize=.80 * iris, pupil=.40, p=2.5, lash=.21, sq=1.22, look=look, shine=1.1, n=36, rim=(1.35, .22, .10), depth=DEPTH.get(eyes, ('#123a78', None)))]
     for a, b, c in (((.022, .016), (.034, .024), .0016), ((.017, .023), (.027, .034), .0014)): L.append(bind(fc.stroke([a, ((a[0] + b[0]) / 2 + .002, (a[1] + b[1]) / 2 - .002), b], [c * 1.3, c, .0002], 'Lash', 6, lift=6), 'eye_L'))
-    L.append(bind(fc.stroke([(-.024, .043 - .007 * -brow * -1 if brow < 0 else .040), (.0, .049), (.027, .046 + .008 * (brow if brow > 0 else 0) - .010 * (brow < 0))] if brow >= 0 else [(-.022, .055), (.002, .053), (.028, .043)], [.0010, .0026, .0004], 'Brow', 12, lift=8), 'brow_L')); L.append(bind(blush(Face(sk, C + v3(.049, -.05, .064), (.35, -1, 0), unitoff=.0009), (0, 0), .015, .0075), 'head')); return sk, fh, L
+    L.append(bind(fc.stroke([(-.024, .043 - .007 * -brow * -1 if brow < 0 else .040), (.0, .049), (.027, .046 + .008 * (brow if brow > 0 else 0) - .010 * (brow < 0))] if brow >= 0 else [(-.022, .0535), (.002, .0500), (.027, .0400)], [.0012, .0036, .0006], 'Brow', 12, lift=8), 'brow_L')); L.append(bind(blush(Face(sk, C + v3(.049, -.05, .064), (.35, -1, 0), unitoff=.0009), (0, 0), .015, .0075), 'head')); return sk, fh, L
 
 @model('monsters/aello')
 def _():
-    K = 2.0; mats(Skin='#e9cfc6', Hair__storm='#a7a0dc', Hair__light='#cfcaf0', Dress='#2d3182', Dress__mid='#5b4bb8', Dress__low='#8f86dc', Cloud='#aaa9d6', Trim='#eab33e', Glow__gold=('#ffcf4a', '#e09a10'), Glow__volt=('#fff07a', '#e8b818'), Glow__cy=('#9ff6ff', '#28b0e0'), Wing='#5a68c4', Wing__tip='#cdd3f4', Wing__in='#8f9ae0', Metal='#d8a53c', Mesh_='#d0c4d8', Brow='#5a4f8e', Eyes=('#58c8ff', '#0c4a78'), Lip='#d8607a', Dark='#1f1c4a')
-    C = v3(0, .0, 1.735); hd = lambda *p: C + A(p)
+    K = 1.78; HS = 1.30; mats(Skin='#dfbdb2', Storm='#9c93d8', Storm__light='#c3bcec', Dress='#2d3182', Dress__mid='#5b4bb8', Dress__low='#8f86dc', Cloud='#aaa9d6', Trim='#eab33e', Glow__gold=('#ffcf4a', '#e09a10'), Glow__volt=('#ffd93f', '#b88208'), Glow__cy=('#7deaff', '#1888b8'), Wing='#5a68c4', Wing__tip='#cdd3f4', Wing__in='#8f9ae0', Metal='#d8a53c', Mesh_='#d0c4d8', Brow='#5a4f8e', Eyes=('#3fb6ff', '#06203c'), Lip='#d8607a', Dark='#1f1c4a')
+    C = v3(0, -.012, 1.672); hd = lambda *p: C + A(p)
     B = [('root', None, (0, 0, 0), (0, 0, .1)), ('body', 'root', (0, 0, 1.12), (0, 0, 1.28)), ('chest', 'body', (0, 0, 1.30), (0, 0, 1.56)), ('neck', 'chest', (0, .01, 1.60), (0, .01, 1.74)), ('head', 'neck', hd(0, .008, .03), hd(0, 0, .26)), ('eye_L', 'head', hd(.037, -.08, .099), hd(.037, -.08, .13)), ('eye_R', 'head', hd(-.037, -.08, .099), hd(-.037, -.08, .13)), ('brow_L', 'head', hd(.037, -.08, .145), hd(.037, -.08, .17)), ('brow_R', 'head', hd(-.037, -.08, .145), hd(-.037, -.08, .17)), ('mouth', 'head', hd(0, -.08, .034), hd(0, -.08, .06)), ('sing', 'head', hd(0, -.08, .034), hd(0, -.08, .06)), ('tear', 'head', hd(.04, -.08, .07), hd(.04, -.08, .10)), ('hair', 'head', hd(0, .06, .16), hd(0, .10, .36)), ('bang', 'head', hd(0, -.06, .23), hd(0, -.11, .12)),
-         ('sk_1', 'body', (0, 0, 1.16), (0, 0, .84)), ('sk_2', 'sk_1', (0, 0, .84), (0, 0, .52)), ('storm', 'sk_2', (0, 0, .52), (0, 0, .20)), ('mic', 'body', (-.095, -.30, 1.40), (-.095, -.30, 1.60))]; ch = {}
-    J = {'R': [(-.155, .01, 1.555), (-.325, .03, 1.375), (-.150, -.215, 1.375)], 'L': [(.155, .01, 1.555), (.335, .06, 1.395), (.520, -.12, 1.47)]}
+         ('sk_1', 'body', (0, 0, 1.16), (0, 0, .84)), ('sk_2', 'sk_1', (0, 0, .84), (0, 0, .52)), ('storm', 'sk_2', (0, 0, .52), (0, 0, .20)), ('mic', 'body', (-.150, -.30, 1.345), (-.150, -.30, 1.545))]; ch = {}
+    J = {'R': [(-.155, .01, 1.555), (-.325, .03, 1.375), (-.205, -.215, 1.345)], 'L': [(.155, .01, 1.555), (.335, .06, 1.395), (.520, -.12, 1.47)]}
     for s in 'LR':
         q = 1 if s == 'L' else -1; a, b, c = J[s]; d = (.62, -.66, .30) if s == 'L' else (.72, -.70, .0); B += [('arm_' + s, 'chest', a, b), ('fore_' + s, 'arm_' + s, b, c), ('hand_' + s, 'fore_' + s, c, A(c) + unit(d) * .12)]; ch['a' + s] = ('arm_' + s, 'fore_' + s, 'hand_' + s, (q * .6, .8, -.5), 'body')
         w = [(q * .06, .10, 1.46), (q * .42, .24, 1.86), (q * .86, .30, 1.98), (q * 1.25, .28, 1.74)]; B += [(f'wing_{i + 1}_{s}', 'chest' if i == 0 else f'wing_{i}_{s}', w[i], w[i + 1]) for i in range(3)]
-        t = [(q * .11, .08, 1.93), (q * .33, .24, 2.05), (q * .55, .36, 1.86), (q * .64, .42, 1.52), (q * .56, .46, 1.18)]; B += [(f'tail_{i + 1}_{s}', 'hair' if i == 0 else f'tail_{i}_{s}', t[i], t[i + 1]) for i in range(4)]
+        t = [(q * .10, .08, 1.90), (q * .28, .22, 2.02), (q * .45, .32, 1.86), (q * .53, .38, 1.58), (q * .49, .44, 1.28)]; B += [(f'tail_{i + 1}_{s}', 'hair' if i == 0 else f'tail_{i}_{s}', t[i], t[i + 1]) for i in range(4)]
     rb0 = {'L': resample([(.50, -.10, 1.47), (.66, .04, 1.30), (.86, .06, 1.12), (.92, .16, .84), (1.10, .16, .62)], 6), 'R': resample([(-.30, .03, 1.36), (-.50, .14, 1.18), (-.66, .10, .96), (-.62, .22, .70), (-.80, .22, .48)], 6)}
     for s in 'LR': B += [(f'rib_{i + 1}_{s}', ('fore_' + s) if i == 0 else f'rib_{i}_{s}', rb0[s][i], rb0[s][i + 1]) for i in range(5)]
     B += [('ring_1', 'root', (0, 0, 1.0), (0, 0, 1.2)), ('ring_2', 'root', (0, 0, 1.0), (0, 0, 1.2)), ('bolts', 'root', (0, 0, .02), (0, 0, .2)), ('slash', 'root', (0, -.2, .95), (0, -.2, 1.15))]
     sp = {'hair': (330, 13, 0), 'bang': (420, 14, 0), 'sk_1': (200, 13, 0), 'sk_2': (120, 10, 0), 'storm': (90, 9, 0)}
     for s in 'LR': sp.update({f'tail_{i + 1}_{s}': (150 - 22 * i, 9 - i * .6, .6) for i in range(4)}); sp.update({f'rib_{i + 1}_{s}': (90 - 10 * i, 6, .5) for i in range(5)}); sp.update({f'wing_{i}_{s}': (420, 16, 0) for i in (2, 3)})
-    rg = Rig(B, ch, sp); ms = []; bd = rg.bind
+    HB = {'head', 'eye_L', 'eye_R', 'brow_L', 'brow_R', 'mouth', 'sing', 'tear', 'hair', 'bang'} | {f'tail_{i}_{s}' for i in range(1, 5) for s in 'LR'}; big = lambda V: C + (A(V, float) - C) * HS
+    B = [(n, p, big(h), big(t)) if n in HB else (n, p, h, t) for n, p, h, t in B]; rg = Rig(B, ch, sp); ms = []; bd = rg.bind; un = lambda V: C + (A(V, float) - C) / HS
     # ---- head
     sk, fh, L = fig_head(ms, bd, C, 'Skin', 'Eyes'); ms += rg.both(L)
     fm = Face(sk, hd(0, -.05, .034), (0, -1, 0), unitoff=.0009); ms.append(bd(fm.stroke([(-.0105, .0012), (-.004, -.0008), (0, .0002), (.004, -.0008), (.0105, .0012)], [.0004, .0013, .0011, .0013, .0004], 'Lash', 14), 'mouth')); ms.append(bd(fm.stroke([(-.004, -.0058), (.004, -.0058)], [.0004, .0004], 'Lip', 6), 'mouth'))
@@ -35,8 +37,11 @@ def _():
     fc = Face(sk, hd(.037, -.05, .099), (.16, -1, 0), unitoff=.0009); ms.append(bd(fc.shape(A([(0, .010), (.0028, .002), (.0034, -.003), (0, -.0065), (-.0034, -.003), (-.0028, .002)]) + [.004, -.047], 'Glow.gold', nr=1, lift=9), 'tear'))
     # gold cracks: throat, jaw, up to the left eye
     neck = lambda P: smin(smin(cone(P, (0, .012, 1.56), (0, .014, 1.78), .0365, .0375), ell(P, (0, .012, 1.565), (.120, .050, .032)), .03), 1e3, 0)
-    for pts, w in ((((.004, -.150), (.012, -.128), (.000, -.112), (.013, -.094), (.006, -.078), (.019, -.060), (.014, -.044)), (.0030, .0046, .0030)), (((.013, -.094), (.026, -.086), (.024, -.072)), (.0024, .0004)), (((.000, -.112), (-.015, -.104), (-.018, -.090), (-.030, -.082)), (.0026, .0004)), (((.012, -.128), (.030, -.120), (.036, -.106)), (.0024, .0004))): p = resample_lin2(pts, 34); ms.append(bd(Face(bodyf, hd(0, -.02, 0), (.0, -1, 0), unitoff=.0016).stroke(p, w, 'Glow.gold', len(p), lift=2), 'neck'))
-    for pts, w in ((((-.004, -.088), (.004, -.076), (-.004, -.066), (.006, -.054), (.001, -.045)), (.0030, .0026, .0014)), (((.004, -.076), (.014, -.070), (.016, -.060)), (.0018, .0003)), (((.006, -.054), (.016, -.050), (.022, -.054)), (.0016, .0003))): p = resample_lin2(pts, 24); ms.append(bd(fc.stroke(p, w, 'Glow.gold', len(p), lift=5), 'head'))
+    for pts, w in ((((.004, -.150), (.012, -.128), (.000, -.112), (.013, -.094), (.006, -.078), (.019, -.060), (.014, -.044)), (.0050, .0078, .0052)), (((.013, -.094), (.026, -.086), (.024, -.072)), (.0042, .0006)), (((.000, -.112), (-.015, -.104), (-.018, -.090), (-.030, -.082)), (.0044, .0006)), (((.012, -.128), (.030, -.120), (.036, -.106)), (.0042, .0006))): p = resample_lin2(pts, 34); ms.append(bd(Face(bodyf, v3(0, -.032, 1.735), (.0, -1, 0), unitoff=.0016).stroke(p, w, 'Glow.gold', len(p), lift=2), 'neck'))
+    for pts, w in ((((-.004, -.088), (.004, -.076), (-.004, -.066), (.006, -.054), (.001, -.045)), (.0040, .0034, .0018)), (((.004, -.076), (.014, -.070), (.016, -.060)), (.0026, .0004)), (((.006, -.054), (.016, -.050), (.022, -.054)), (.0024, .0004))): p = resample_lin2(pts, 24); ms.append(bd(fc.stroke(p, w, 'Glow.gold', len(p), lift=5), 'head'))
+    neckm = [m for m in ms if m.W[0, rg.id['neck']] > .5]
+    for m in ms:
+        if not any(m is x for x in neckm): m.V = big(m.V)
     # ---- torso
     b = body(bodyf, (-.24, -.13, 1.02), (.24, .13, 1.80), .0105, 'Skin', .6); x = lambda P: np.abs(P[:, 0]); top = lambda P: 1.505 + .022 * cos(x(P) * 26) - .10 * np.maximum(0, x(P) - .10) + .03 * (P[:, 1] > .03) * 0
     b.paint(lambda P: np.maximum(P[:, 2] - top(P), x(P) - .1605), 'Dress'); b.stripe(lambda P: P[:, 2] - top(P), -.007, .007, 'Trim', 'Dress'); b.region([lambda P: x(P) - .030 - .10 * np.maximum(0, P[:, 2] - 1.28), lambda P: P[:, 1]], 'Dress.mid', 'Dress')
@@ -52,7 +57,8 @@ def _():
     ms += bell(1.245, .30, .074, .50, 9, .10, 'Dress.low', 'Dress.low', .3) + bell(1.25, .62, .077, .40, 8, .09, 'Dress.mid', 'Trim', 1.1) + bell(1.255, .90, .080, .285, 7, .08, 'Dress', 'Trim')
     pts = []
     for k, (n, R_, z, r) in enumerate(((11, .44, .30, .125), (8, .27, .20, .13), (4, .12, .10, .12))): pts += [(cos(i / n * 2 * pi + k) * R_, sin(i / n * 2 * pi + k) * R_, z + .03 * sin(i * 2.4), r * (1 + .18 * sin(i * 1.7))) for i in range(n)]
-    c = cloud(pts, .032, 'Cloud', .012, .45); c.grad((0, 0, .02), (0, 0, .42), (.42, .40, .74), (1, 1, 1)); ms.append(bd(c, 'storm')); ms += [bd(plate(BOLT * .5 * l, .022, 'Glow.volt').xf(frame((.0, 0, 1), (sin(t), -cos(t), 0)), (sin(t) * .42, -cos(t) * .42, .10)), 'storm') for t, l in ((.5, .30), (-.9, .36), (2.5, .30), (-2.3, .28), (1.6, .26))]
+    pts += [(cos(i / 13 * 2 * pi + .3) * .455, sin(i / 13 * 2 * pi + .3) * .455, .385 + .03 * cos(i * 2.1), .062 + .018 * sin(i * 2.9)) for i in range(13)]
+    c = cloud(pts, .032, 'Cloud', .012, .42); c.grad((0, 0, .02), (0, 0, .42), (.42, .40, .74), (1, 1, 1)); ms.append(bd(c, 'storm')); ms += [bd(plate(BOLT * .5 * l, .022, 'Glow.volt').xf(frame((.0, 0, 1), (sin(t), -cos(t), 0)), (sin(t) * .42, -cos(t) * .42, .10)), 'storm') for t, l in ((.5, .30), (-.9, .36), (2.5, .30), (-2.3, .28), (1.6, .26))]
     # ---- arms: right one holds the stand, left one offers the song
     for s in 'LR':
         a, b_, c_ = [A(p) for p in J[s]]; m = tube([a - (b_ - a) * .12, a, (a + b_) / 2, b_, b_ * .55 + c_ * .45, c_ + (c_ - b_) * .04], [.030, .037, .0315, .0265, .0285, .0190], 'Skin', 12, 26); u = lambda P: np.minimum(9, (P - a) @ unit(b_ - a)) if False else np.linalg.norm(P - a, axis=1); fd = unit(c_ - b_); kk = lambda P: -((P - b_) @ fd + .10 * (np.linalg.norm(P - b_, axis=1) < .001)); el = lambda P: .115 - np.linalg.norm(P - a, axis=1)
@@ -62,19 +68,20 @@ def _():
         R_ = rb0[s]; q = resample(R_, 41); T, N, Bn = ptframes(q, (0, 0, 1)); zz = .040 * (2 * np.abs((np.arange(41) / 4.) % 1 - .5) * 2 - 1) * np.minimum(1, np.arange(41) / 6.); q = q + N * zz[:, None]; wv = interp([.4, 1, 1, .9, .05], 41)
         for w, t, mt in ((.034, .007, 'Glow.volt'), (.013, .0115, 'Glow.cy')): ms.append(rg.along(tube(q, np.maximum(w * wv, .001), mt, 6, up=(0, 1, 0), flat=t / w), [f'rib_{i + 1}_{s}' for i in range(5)]))
     # ---- mic stand: a golden bolt with an old microphone
-    g0 = v3(-.095, -.300, 1.375); up = unit(v3(.05, .12, 1)); ax2 = v3(1, 0, 0); S = [(-.0, -.98), (.0, -.42), (.075, -.36), (-.075, -.26), (.0, -.20), (.0, .235)]; q = np.array([g0 + up * z + ax2 * x for x, z in S]); ms.append(bd(tube(resample_lin3(q, 46), .0125, 'Metal', 8), 'mic')); mt = g0 + up * .285 + v3(0, .015, 0); mb = basis(unit(v3(.02, .62, .55)), (1, 0, 0))
+    g0 = v3(-.150, -.300, 1.345); up = unit(v3(.10, .10, 1)); ax2 = v3(1, 0, 0); S = [(-.0, -.98), (.0, -.42), (.075, -.36), (-.075, -.26), (.0, -.20), (.0, .235)]; q = np.array([g0 + up * z + ax2 * x for x, z in S]); ms.append(bd(tube(resample_lin3(q, 46), .0125, 'Metal', 8), 'mic')); mt = g0 + up * .285 + v3(0, .015, 0); mb = basis(unit(v3(.02, .62, .55)), (1, 0, 0))
     ms += [bd(ball(g0 + up * -.99, (.115, .115, .030), 'Metal', 7, 18), 'mic'), bd(lathe([(0, -.050), (.022, -.050), (.030, -.020), (.034, -.012), (.034, .0), (0, .0)], 'Metal', 16).xf(mb, mt), 'mic'), bd(lathe([(0, -.004), (.036, -.004), (.043, .018), (.042, .040), (.030, .058), (0, .066)], 'Mesh_', 18).xf(mb, mt), 'mic'), bd(tube(mt + np.stack([cos(a) * .0445, sin(a) * .0445, 0 * a + .024], 1) @ mb.T, .0055, 'Glow.volt', 6, closed=True), 'mic'), bd(ball(g0 + up * .235, .020, 'Metal', 7), 'mic')]
     for k, (l, y) in enumerate(((.15, -.16), (.11, -.165))): ms.append(bd(lens(l, .034, .007, 'Dress.mid', 7, .3, peak=.7, rootw=.3).xf(frame((1 if k else -1, -.25, -.5), (0, -1, 0)), g0 + up * -.23), 'mic'))
     # ---- hair: a thunderhead
+    nb = len(ms)
     pts = [(*hd(x, y, z), r) for x, y, z, r in ((0, .075, .175, .118), (.055, .05, .215, .090), (-.055, .05, .215, .090), (0, .02, .245, .080), (.085, .07, .135, .072), (-.085, .07, .135, .072), (0, .14, .13, .095), (.05, .12, .06, .070), (-.05, .12, .06, .070), (.045, .08, .315, .078), (-.05, .09, .32, .074), (0, .10, .385, .070), (.0, .155, .27, .085), (.095, .10, .26, .066), (-.095, .10, .26, .066), (.0, .13, -.02, .055))]
-    c = cloud(pts, .0195, 'Hair.storm', .008, .5); c.keep(fh(c.cen()) > -.004); c.grad(hd(0, 0, -.02), hd(0, 0, .36), (.50, .46, .80), (1.12, 1.12, 1.08)); bd(c, 'hair'); hh = sstep(.02, .12, c.V[:, 1] - C[1])[:, None]; c.W = c.W * hh; c.W[:, rg.id['head']] += 1 - hh[:, 0]; ms.append(c)
-    T1 = resample([rg.d['tail_1_L'][2]] + [rg.d[f'tail_{i}_L'][3] for i in (1, 2, 3, 4)] + [(.66, .54, .98)], 11); rr = [.055, .085, .115, .135, .140, .130, .112, .095, .078, .056, .032]; pts = []
-    for i in range(11):
-        pts.append((*T1[i], rr[i] * .85)); [pts.append((*(T1[i] + v3(cos(k * 2.1 + i) * rr[i] * .62, sin(k * 2.1 + i) * rr[i] * .55, .03 * sin(3 * k + i))), rr[i] * .52)) for k in range(3)]
-    c = cloud(pts, .0235, 'Hair.storm', .008, .48); c.grad(T1[2], T1[10], (1.1, 1.1, 1.08), (.48, .44, .82)); ms += rg.both([rg.along(c, [f'tail_{i}_L' for i in (1, 2, 3, 4)])] + [bd(plate(BOLT * .5 * l, .016, 'Glow.volt').xf(frame((dx, 0, 1), (.3, -1, 0)), T1[i] + v3(0, -rr[i] * .82, -.02)), f'tail_{j}_L') for i, j, l, dx in ((3, 1, .17, .3), (6, 3, .20, -.2), (8, 4, .14, .1))])
-    for x0, x1, L_, w, y in ((.012, .012, .135, .024, -.100), (-.022, -.034, .150, .027, -.098), (.040, .058, .150, .027, -.092), (-.054, -.076, .185, .028, -.078), (.066, .088, .200, .028, -.070), (-.074, -.098, .260, .026, -.048), (.082, .104, .270, .026, -.040)):
-        p = hd(x0 * .8, -.050 + .03 * abs(x0) / .08, .262 - .10 * abs(x0)); e = hd(x1, y - .012, .262 - .10 * abs(x0) - L_); q = resample([p, (p * .5 + e * .5) + v3(.018 * np.sign(x0), -.034, .040), e + v3(-.012 * np.sign(x0), .0, 0)], 11); m = tube(q, interp([.55, 1.05, 1.1, .8, .42, .02], 11) * w, 'Hair.light', 9, up=(0, -1, 0), flat=.42); m.grad(p, e, (1, 1, 1), (.70, .66, .92)); ms.append(bd(m, 'bang' if abs(x0) < .06 else 'head'))
+    c = cloud(pts, .0195, 'Storm', .008, .42); c.keep(fh(c.cen()) > -.004); c.grad(hd(0, 0, -.02), hd(0, 0, .36), (.50, .46, .80), (1.12, 1.12, 1.08)); bd(c, 'hair'); hh = sstep(.02, .12, c.V[:, 1] - C[1])[:, None]; c.W = c.W * hh; c.W[:, rg.id['head']] += 1 - hh[:, 0]; ms.append(c)
+    T1 = resample([un(rg.d['tail_1_L'][2])] + [un(rg.d[f'tail_{i}_L'][3]) for i in (1, 2, 3, 4)] + [(.52, .50, 1.02)], 15); rr = interp([.055, .085, .110, .125, .128, .120, .108, .092, .076, .060, .046], 15); pts = []
+    for i in range(15):
+        pts.append((*T1[i], rr[i] * .88)); [pts.append((*(T1[i] + v3(cos(k * 2.1 + i) * rr[i] * .62, sin(k * 2.1 + i) * rr[i] * .55, .03 * sin(3 * k + i))), rr[i] * .52)) for k in range(3)]
+    c = cloud(pts, .0235, 'Storm', .008, .36); c.grad(T1[3], T1[14], (1.1, 1.1, 1.08), (.48, .44, .82)); ms += rg.both([rg.along(c, [f'tail_{i}_L' for i in (1, 2, 3, 4)])] + [bd(plate(BOLT * .5 * l, .016, 'Glow.volt').xf(frame((dx, 0, 1), (.3, -1, 0)), T1[i] + v3(0, -rr[i] * .82, -.02)), f'tail_{j}_L') for i, j, l, dx in ((4, 1, .17, .3), (8, 3, .20, -.2), (11, 4, .14, .1))])
+    for m in fringe(sk, C, ((-9, -15, .118, .030), (27, 33, .096, .031), (0, -3, .088, .012), (-46, -46, .078, .030), (9, 17, .112, .030), (-66, -60, -.050, .027), (-27, -31, .100, .031), (46, 47, .072, .030), (66, 59, -.070, .027), (-80, -72, .010, .026), (80, 73, -.005, .026)), 'Storm.light'): ms.append(bd(m, 'head' if abs(m.az) > 55 else 'bang'))
     ms += rg.both([bd(plate(chaikin(star2(4, .036, .013), 1, .1), .010, 'Glow.volt').xf(frame((.2, 0, 1), (.9, -.7, .2)), hd(.092, -.028, .185)), 'head')])
+    for m in ms[nb:]: m.V = big(m.V)
     # ---- wings
     for s, q in (('L', 1), ('R', -1)):
         W = resample([rg.d[f'wing_{i}_{s}'][2] for i in (1, 2, 3)] + [rg.d[f'wing_3_{s}'][3]], 60); nm = [f'wing_{i}_{s}' for i in (1, 2, 3)]; ms.append(rg.along(tube(W[::4], interp([.030, .046, .038, .026, .010], 15), 'Wing.in', 9), nm)); broke = s == 'R'; rs = np.random.RandomState(7)
@@ -85,12 +92,12 @@ def _():
                 if tip: m.paint(lambda P: L_ * (1 - tip) - P[:, 1] + 1.1 * np.abs(P[:, 0]), 'Wing.tip')
                 if broke and tip and i % 3 == 1: m.stripe(lambda P: P[:, 1] + .35 * np.abs(((P[:, 0] / w + 1.) * 1.7) % 1 - .5) * w * 2, L_ * .52, .008, 'Glow.gold')
                 m.xf(frame((q * sin(a), .10, -cos(a)), (0, 1, .1)) @ np.diag([1., 1, 1]), W[k] + v3(0, off, -.008)); b_ = nm[min(2, int(k / 20))]; ms.append(bd(m, b_))
-        row(5, 59, 12, (.62, .84, 1.0, 1.02, .78), .078, -8, 82, 'Wing', .0, .32, (4, 7, 8) if broke else ()); row(4, 55, 10, (.36, .48, .54, .42), .064, -2, 68, 'Wing.in', .020, 0, (6,) if broke else ()); row(2, 53, 9, (.20, .25, .26, .19), .052, 0, 58, 'Wing.tip', .038, 0)
+        row(5, 59, 12, (.62, .84, 1.0, 1.02, .78), .088, -8, 82, 'Wing', .0, .32, (4, 7, 8) if broke else ()); row(4, 55, 10, (.38, .52, .58, .46), .074, -2, 68, 'Wing.in', .020, 0, (6,) if broke else ()); row(2, 53, 9, (.24, .30, .31, .23), .062, 0, 58, 'Wing.tip', .038, 0)
         if broke: ms += [bd(ball(W[k], (.05, .05, .05), 'Glow.gold', 6).scale(1), nm[int(k / 20)]) if False else bd(tube(ringat(W[k], unit(W[k + 1] - W[k - 1]), .050), .010, 'Glow.gold', 6, closed=True), nm[int(k / 20)]) for k in (24, 30, 44)]
     # ---- effects, hidden by scale
     ab = np.arange(56) / 56 * 2 * pi
     for i, n in enumerate(('ring_1', 'ring_2')): r = .9 + .035 * (np.arange(56) % 4 // 2); ms.append(bd(tube(np.stack([cos(ab) * r, sin(ab) * r, 0 * ab + 1.0], 1), .020, 'Glow.cy' if i else 'Glow.volt', 6, closed=True), n))
-    for i in range(9): t = i / 9 * 2 * pi; ms.append(bd(plate(BOLT * .5 * (1.1 if i % 2 else .8), .05, 'Glow.volt').xf(frame((-cos(t) * .5, -sin(t) * .5, 1), (-sin(t), cos(t), 0)), (cos(t) * 1.15, sin(t) * 1.15, .48)), 'bolts'))
+    for i in range(9): t = i / 9 * 2 * pi; ms.append(bd(plate(BOLT * .5 * (.85 if i % 2 else .6), .04, 'Glow.volt').xf(frame((-cos(t) * .5, -sin(t) * .5, 1), (-sin(t), cos(t), 0)), (cos(t) * 1.15, sin(t) * 1.15, .48)), 'bolts'))
     ms.append(bd(plate(crescent2(1.10, 1.16, .20, 26), .02, 'Glow.volt').xf(basis((0, 0, 1)) @ E(0, 90, 0), (0, -.2, .95)), 'slash'))
     # ================================================================ performance
     HID = {'*ring_1': (-1,) * 3, '*ring_2': (-1,) * 3, '*bolts': (-1,) * 3, '*slash': (-1,) * 3, '*sing': (-1,) * 3, '>aL': (0, 0, 0), '>aR': (0, 0, 0)}
@@ -124,7 +131,14 @@ def _():
     acts = dict(idle=loop(7., idle), walk=hold(loop(1.6, walk)), attack=att, special=sp_, slam=slam, sweep=sweep, enrage=enr, hit=hit, die=die); return rescale(ms, rg, acts, K)
 def bodyf(P):
     q = sym(P); d = ell(P, (0, .004, 1.475), (.112, .078, .105)); d = smin(d, ell(q, (.050, -.048, 1.468), (.050, .046, .048)), .025); d = smin(d, cone(P, (0, .004, 1.42), (0, .004, 1.265), .076, .060), .05); d = smin(d, ell(P, (0, .006, 1.135), (.108, .084, .090)), .05); d = smin(d, chain(q, [(.0, .012, 1.565), (.095, .012, 1.565), (.152, .010, 1.552)], [.034, .032, .036], .01), .03)
-    return smin(d, cone(P, (0, .012, 1.57), (0, .016, 1.78), .0340, .0345), .028)
+    return smin(d, cone(P, (0, .012, 1.57), (0, .016, 1.75), .0325, .0330), .028)
+def fringe(sk, C, spec, mat, off=.010):
+    """overlapping anime bangs laid over the skull: (azimuth at the crown, at the tip, tip height above the chin, half width)"""
+    o = []; F = lambda P: np.minimum(sk(P), ell(P, C + v3(0, .014, .02), (.076, .070, .30))) - off; c = C + v3(0, .012, .150)
+    for j, (a0, a1, ze, w) in enumerate(spec):
+        t = np.linspace(0, 1, 9); az = rad(a0 * .75 + (a1 - a0 * .75) * t); el = np.interp(t, [0, .35, .7, 1], [80, 44, 14, 0]); D = np.stack([sin(az) * cos(rad(el)), -cos(az) * cos(rad(el)), sin(rad(el))], 1); z = np.where(t > .45, 1, 0) * (.150 + (ze - .150) * np.clip((t - .45) / .55, 0, 1) ** 1.1 - .150); P0 = c + np.stack([0 * t, 0 * t, z], 1); D[t > .45, 2] *= .35; P = march(F, P0 + unit(D) * .3, -unit(D), far=.33); P = P + unit(D) * (.012 * t ** 2 + .0065 * (j % 3) - .003)[:, None]
+        n = 13; m = tube(P, interp([.55, .95, 1.05, 1., .80, .50, .02], n) * w, mat, 9, n, up=D[0], flat=.36); m.grad(P[1], P[-1], (1, 1, 1), (.72, .68, .92)); m.az = a0; o.append(m)
+    return o
 def resample_lin2(p, n): p = A(p, float); d = np.r_[0, np.cumsum(np.linalg.norm(np.diff(p, axis=0), axis=1))]; t = np.linspace(0, d[-1], n); return np.stack([np.interp(t, d, p[:, k]) for k in range(2)], 1)
 def resample_lin3(p, n): p = A(p, float); d = np.r_[0, np.cumsum(np.linalg.norm(np.diff(p, axis=0), axis=1))]; t = np.linspace(0, d[-1], n); return np.stack([np.interp(t, d, p[:, k]) for k in range(3)], 1)
 def ringat(c, d, r, n=20): a = np.arange(n) / n * 2 * pi; return A(c) + np.stack([cos(a) * r, sin(a) * r, 0 * a], 1) @ basis(d).T

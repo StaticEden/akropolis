@@ -11,9 +11,9 @@ uniform vec4 glow : source_color = vec4(0.0);
 uniform float glow_energy = 0.0;
 uniform float edge = 0.06;
 uniform float rim = 0.35;
-instance uniform float flash = 0.0;        // hit flash, code sets it per instance
-instance uniform vec4 flash_color : source_color = vec4(1.0);
-instance uniform float dissolve = 0.0;
+instance uniform float flash : instance_index(0) = 0.0;        // hit flash, code sets it per instance
+instance uniform vec4 flash_color : source_color, instance_index(1) = vec4(1.0);
+instance uniform float dissolve : instance_index(2) = 0.0;
 varying vec3 wn; varying vec3 op;
 void vertex() { wn = normalize(MODEL_NORMAL_MATRIX * NORMAL); op = VERTEX; }
 float h31(vec3 p) { p = fract(p * 0.3183 + 0.1); p *= 17.0; return fract(p.x * p.y * p.z * (p.x + p.y + p.z)); }

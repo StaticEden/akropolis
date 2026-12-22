@@ -25,6 +25,8 @@ static func keycap(ci: CanvasItem, r: Rect2, k: String, fs := 20, a := 1.0) -> v
 
 ## Four-point sparkle.
 static func star(ci: CanvasItem, c: Vector2, r: float, col: Color, rot := 0.0, points := 4, inner := 0.28) -> void:
+	if r < 1.0:
+		return
 	var pts := PackedVector2Array()
 	for i in points * 2:
 		var a := rot + PI * i / points - PI * 0.5

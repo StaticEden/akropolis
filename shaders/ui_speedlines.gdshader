@@ -24,8 +24,13 @@ float streaks(vec2 p, float rows, float seed) {
 void fragment() {
 	vec4 c;
 	if (mode == 0) {
-		float s = max(streaks(UV, 22.0, 1.0), streaks(UV + vec2(0.3, 0.013), 11.0, 9.0) * 0.8);
-		c = mix(mix(color_b, color_a, smoothstep(0.0, 1.0, 1.0 - UV.y * 0.8 - UV.x * 0.2)), line, s * line.a);
+		float s = max(streaks(UV, 70.0, 1.0), max(streaks(UV + vec2(0.3, 0.013), 41.0, 9.0) * 0.85, streaks(UV + vec2(0.7, 0.03), 17.0, 23.0) * 0.45));
+		float d = streaks(UV + vec2(0.1, 0.21), 29.0, 41.0);
+		vec2 g = UV * vec2(aspect, 1.0) * 74.0; g = mat2(vec2(0.707, 0.707), vec2(-0.707, 0.707)) * g;
+		float dots = smoothstep(0.02, -0.02, length(fract(g) - 0.5) - 0.62 * clamp((UV.y - 0.45) * 2.2, 0.0, 1.0));
+		vec4 bg = mix(color_b, color_a, smoothstep(0.0, 1.0, 1.15 - UV.y * 0.9 - UV.x * 0.2));
+		bg.rgb = mix(bg.rgb, color_b.rgb, dots * 0.55 + d * 0.5 * (1.0 - dots));
+		c = mix(bg, line, s * line.a);
 		c.a = mix(s * line.a, 1.0, base);
 	} else {
 		vec2 d = (UV - center) * vec2(aspect, 1.0); float a = atan(d.y, d.x) / 6.28318 + 0.5; float r = length(d);

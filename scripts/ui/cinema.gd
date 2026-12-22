@@ -66,7 +66,7 @@ func prepare() -> void:
 	eq.erase("weapon")
 	_face.show_character(a.look, eq, a.cosmetics)
 	_face.model.play("combat_idle")
-	_face.bust(1.60, 1.45, 17.0, 0.30, 0.0)
+	_face.bust(1.52, 1.45, 24.0, 0.30, 0.0)
 	_face.face("angry")
 	_face.visible = false
 
@@ -103,7 +103,8 @@ func _start(kind: String, secs: float, d: Dictionary, now := false) -> void:
 	_mat.set_shader_parameter("color_a", c.lightened(0.05))
 	_mat.set_shader_parameter("color_b", Color.from_hsv(fposmod(c.h + 0.08, 1.0), minf(1.0, c.s * 1.1), c.v * 0.42))
 	_mat.set_shader_parameter("line", Color(1, 1, 1, 0.9))
-	_mat.set_shader_parameter("amount", 0.6)
+	_mat.set_shader_parameter("amount", 0.42)
+	_mat.set_shader_parameter("aspect", size.x / maxf(size.y, 1.0))
 	_mat.set_shader_parameter("speed", 2.6)
 	if kind == "boss":
 		_show_boss(d.id)
@@ -155,9 +156,9 @@ func _process(dt: float) -> void:
 	_mat.set_shader_parameter("time", _t)
 	if _kind == "cutin" and _face:
 		var h := size.y * 0.40
-		_face.size = Vector2(h * 2.1, h * 1.12)
+		_face.size = Vector2(h * 2.3, h * 1.55)
 		var k := Banner._out(_t / 0.22)
-		_face.position = Vector2(size.x * 0.30 - _face.size.x * 0.5 - (1.0 - k) * size.x * 0.4 + _t * 26.0, size.y * 0.5 - _face.size.y * 0.52)
+		_face.position = Vector2(size.x * 0.30 - _face.size.x * 0.5 - (1.0 - k) * size.x * 0.4 + _t * 26.0, size.y * 0.5 - _face.size.y * 0.40)
 	elif _kind == "boss" and _boss:
 		var h2 := size.y * 0.36
 		_boss.size = Vector2(h2 * 1.6, h2 * 1.1)
@@ -206,6 +207,10 @@ func _draw_top() -> void:
 		return
 	var p := _shape()
 	var col: Color = _d.col
+	if _kind == "cutin": # the world holds its breath outside the slash
+		var dim := Color(0.05, 0.02, 0.16, 0.62 * o)
+		ci.draw_colored_polygon(PackedVector2Array([Vector2(-10, -10), Vector2(size.x + 10, -10), p[1], p[0]]), dim)
+		ci.draw_colored_polygon(PackedVector2Array([p[3], p[2], Vector2(size.x + 10, size.y + 10), Vector2(-10, size.y + 10)]), dim)
 	if _t < 0.09: # impact frame
 		ci.draw_rect(Rect2(Vector2.ZERO, size), Color(1, 1, 1, 0.55 * (1.0 - _t / 0.09)))
 	for e: Array in [[p[0], p[1], -1.0], [p[3], p[2], 1.0]]:
@@ -266,6 +271,27 @@ func _draw_chapter() -> void:
 	ci.draw_colored_polygon(PackedVector2Array([Vector2(0, 0), Vector2(w, 0), Vector2(w, d2), Vector2(0, d1)]), UIStyle.LACQUER)
 	ci.draw_colored_polygon(PackedVector2Array([Vector2(0, h), Vector2(w, h), Vector2(w, h - d1 - 14), Vector2(0, h - d2 - 14)]), UIStyle.BRONZE_HI)
 	ci.draw_colored_polygon(PackedVector2Array([Vector2(0, h), Vector2(w, h), Vector2(w, h - d1), Vector2(0, h - d2)]), UIStyle.LACQUER)
+	if k > 0.05:
+		# halftone, a rising half sun and a giant chapter numeral printed into the wedges
+		for q: Array in [[Vector2(w * 0.60, 0), Vector2(d1, d1) * 1.6, 1.0], [Vector2(0, h - d1 * 0.9), Vector2(d1, d1) * 1.2, -1.0]]:
+			ci.draw_texture_rect(preload("res://assets/ui/dots.png"), Rect2(q[0], Vector2(w * 0.40, d2 * 0.94)) if q[2] > 0 else Rect2(0, h - d2 * 0.94, w * 0.36, d2 * 0.94), true, Color(0.55, 0.45, 1.0, 0.13 * k))
+		var sun := Vector2(w * 0.17, d1 * 0.86)
+		var wedge := PackedVector2Array([Vector2(0, 0), Vector2(w, 0), Vector2(w, d2), Vector2(0, d1)])
+		for i in 18:
+			var an := TAU * i / 18.0 + _t * 0.12
+			for q2 in Geometry2D.intersect_polygons(PackedVector2Array([sun, sun + Vector2.from_angle(an - 0.07) * w * 0.55, sun + Vector2.from_angle(an + 0.07) * w * 0.55]), wedge):
+				if q2.size() > 2:
+					ci.draw_colored_polygon(q2, Color(UIStyle.BRONZE_HI, 0.10))
+		var disc := PackedVector2Array()
+		for i in 40:
+			disc.append(sun + Vector2.from_angle(TAU * i / 40.0) * h * 0.15)
+		for q3 in Geometry2D.intersect_polygons(disc, wedge):
+			ci.draw_colored_polygon(q3, UIStyle.CORAL)
+		var num := String(_d.sub).get_slice(" ", 1)
+		if num != "" and num != _d.sub:
+			var nf := UIStyle.font(800, true)
+			ci.draw_string(nf, Vector2(w * 0.80 + (1.0 - k) * 300.0, h - d1 * 0.10), num, HORIZONTAL_ALIGNMENT_LEFT, -1, int(h * 0.38), Color(0.42, 0.34, 0.85, 0.55 * a))
+			ci.draw_string_outline(nf, Vector2(w * 0.80 + (1.0 - k) * 300.0 - 14, h - d1 * 0.10 - 10), num, HORIZONTAL_ALIGNMENT_LEFT, -1, int(h * 0.38), 3, Color(UIStyle.PAPER, 0.35 * a))
 	var f := UIStyle.font(800, true)
 	var title: String = _d.title
 	var fs := _fit(f, title, 104, w * 0.8)
@@ -283,5 +309,5 @@ func _draw_chapter() -> void:
 		ci.draw_colored_polygon(LacquerBox.slab(r, 14), Color(UIStyle.BRONZE_HI, tk))
 		ci.draw_string(g, r.position + Vector2(28, 35), _d.sub, HORIZONTAL_ALIGNMENT_LEFT, -1, 34, Color(UIStyle.INK, tk))
 	for i in 5:
-		var u := fmod(_t * 0.6 + i * 0.37, 1.0)
+		var u := clampf(fmod(_t * 0.6 + i * 0.37, 1.0), 0.05, 0.95)
 		HudParts.star(ci, Vector2(w * (0.12 + 0.19 * i), h * (0.42 + 0.05 * sin(i * 9.0))) + Vector2(0, -u * 60), 14.0 * sin(u * PI), Color(1, 0.92, 0.7, tk), u)

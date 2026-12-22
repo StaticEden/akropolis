@@ -43,7 +43,7 @@ def fold(P, d, freq, amp, warp=.35, seed=0, sharp=1.5, wf=6.):
     """cloth folds: ridged waves travelling along direction d with domain warp"""
     s = A(P, float) @ unit(d); n = noise(P, wf, seed) + .5 * noise(P, wf * 2.1, seed + 5); w = np.sin((s + warp * .1 * n) * freq * 2 * np.pi); return amp * (np.sign(w) * np.abs(w) ** sharp * .5 + .5 * n)
 def underwear():
-    a = cloth(body_neck, lambda P: .0045 + .0010 * noise(P, 22, 3), [lambda P: arm_hole(P), lambda P: 1.418 + .55 * np.abs(P[:, 0]) - 1.1 * np.maximum(0, .045 - np.abs(P[:, 0])) + .25 * np.maximum(P[:, 1], 0) - P[:, 2], lambda P: P[:, 2] - .985],
+    a = cloth(body_neck, lambda P: .0055, [lambda P: arm_hole(P) - .004, lambda P: .108 - np.abs(P[:, 0]) + 12 * np.maximum(0, 1.40 - P[:, 2]), lambda P: 1.418 + .55 * np.abs(P[:, 0]) - 1.1 * np.maximum(0, .045 - np.abs(P[:, 0])) + .25 * np.maximum(P[:, 1], 0) - P[:, 2], lambda P: P[:, 2] - .985],
               (symaxis(.24, .0145), axis(-.17, .175, .0145), axis(.96, 1.52, .0165)), inner=False)
     b = cloth(body, lambda P: .0055 + .0022 * fold(P, (.3, 0, 1), 16, 1, seed=4), [lambda P: 1.005 - P[:, 2], lambda P: P[:, 2] - (.735 - .02 * np.abs(P[:, 0]) / .1)], (symaxis(.22, .0145), axis(-.16, .185, .0145), axis(.70, 1.03, .0165)), inner=False)
     w = band(body, .998, .015, .0085, 'Cloth'); w.C[:] = A([1.6, 1.5, 1.3]) * .6; b.C *= A([.72, .70, .78])

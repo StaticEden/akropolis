@@ -564,6 +564,7 @@ func _execute(a: Dictionary, t) -> void:
 			Game.stat("crashes")
 	if a.has("blink"): _blink(a["blink"])
 	if a.get("dash", false) and t: _dash(t)
+	elif t and a["range"] > 0.0 and a["range"] < 8.0 and _dist(t) > 1.3: _lunge(t)
 	var shape: String = a["shape"]
 	var rad: float = a["radius"]
 	if a["step"] != "":
@@ -625,6 +626,12 @@ func _on_hit(crit: bool, pot: float) -> void:
 var _slow_t := 0
 
 func rad_of(a: Dictionary) -> float: return a["radius"]
+
+## A quick step into melee range so blows connect on screen too.
+func _lunge(t) -> void:
+	var v: Vector3 = t.global_position - global_position; v.y = 0.0
+	var mot := v.normalized() * minf(_dist(t) - 0.9, 2.4)
+	if not test_move(global_transform.translated(Vector3.UP * 0.3), mot): create_tween().tween_property(self, "global_position", global_position + mot, 0.11)
 
 func _blink(d: float) -> void:
 	var f := Vector3(sin(facing), 0, cos(facing)) * signf(d)

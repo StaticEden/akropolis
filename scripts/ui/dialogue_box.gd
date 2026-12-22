@@ -92,7 +92,10 @@ func _place_options() -> void:
 	_opts.reset_size()
 	var s := _opts.get_combined_minimum_size()
 	_opts.size = s
-	_opts.position = Vector2(_box.position.x + _box.size.x - s.x - 40, _box.position.y - s.y - 46)
+	var x := _box.position.x + _box.size.x - s.x - 40
+	if _actors.has("player"): # stand between the two portraits
+		x = (size.x - s.x) * 0.5
+	_opts.position = Vector2(x, _box.position.y - s.y - 46)
 
 
 func show_dialogue(npc_id: String, pages: Array, options: Array) -> void:
@@ -296,7 +299,7 @@ class Actor extends Control:
 			_mv.show_player()
 		else:
 			_mv.show_npc(who)
-		_mv.bust(1.33, 3.0, 23.0, -0.42 if right else 0.42)
+		_mv.bust(1.47, 2.75, 23.0, -0.42 if right else 0.42)
 		_mv.model.play("idle")
 
 	func layout(area: Vector2, box_y: float) -> void:

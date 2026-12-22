@@ -135,7 +135,9 @@ func _paint(n: Node, colors: Dictionary) -> void:
 				var key: String = m.resource_name.get_slice(".", 0)
 				if key == "Face": continue
 				var tone: Color = colors.get(key, m.albedo_color)
-				var glow: Color = tone if key == "Glow" or (key == "Accent" and look.get("race", "") == "cindral") else (tone * 0.35 if key == "Accent" and look.get("race", "") == "marmoreal" else Color.BLACK)
+				var glow := Color.BLACK
+				if key == "Glow": glow = tone
+				elif key == "Accent": glow = tone * float({"cindral": 0.6, "marmoreal": 0.35}.get(look.get("race", ""), 0.0)); glow.a = 1.0
 				n.set_surface_override_material(i, Toon.material(m, key, tone, glow))
 	for c in n.get_children(): _paint(c, colors)
 

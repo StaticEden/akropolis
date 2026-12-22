@@ -1,9 +1,20 @@
 extends Control
-## Title screen. Emits new_game (boot opens creation). Continue loads the save directly.
+## Title screen with an opening: quick cuts of the heroes, then the line-up on the cliff and the logo slam.
+## Any key or click skips the opening. Emits new_game (boot opens creation). Continue loads the save directly.
 
 signal new_game
 
 const HORIZON := 0.66
+## race, class, hair, hair colour, eyes, skin index, accent, build, gear set, pose in the line-up, expression in the cut
+const CAST := [
+	["fennari", "dancer", 4, "ff86c0", "4fd6e8", 0, "ffd76a", 0.15, "hype", "dance_1", "happy"],
+	["akropolitan", "wizard", 12, "e9e4ff", "a06bff", 3, "ffd76a", 0.3, "shadow", "cast_loop", "smug"],
+	["akropolitan", "samurai", 3, "20222f", "ff5a4a", 0, "ffd76a", 0.35, "ronin", "combat_idle", "focused"],
+	["marmoreal", "magical", 2, "ffb3d4", "4fc3f7", 0, "ffcf5a", 0.05, "intern", "idle", "happy"],
+	["cindral", "grill", 9, "ff7a2c", "ffd24d", 1, "ff7a2c", 1.0, "grill", "combat_idle", "angry"],
+	["fennari", "crackhead", 6, "9be15d", "e8ff6a", 2, "ffffff", 0.2, "tweaker", "twitch_idle", "surprised"]]
+const CUT := 0.46
+static var opened := false ## the opening plays once per launch
 
 var _menu: VBoxContainer
 var _settings: PanelContainer
@@ -11,6 +22,12 @@ var _confirm: PanelContainer
 var _bg: ColorRect
 var _art: Skyline
 var _error: Label
+var _logo: Logo
+var _heroes: HeroStage
+var _left: MarginContainer
+var _burst: ColorRect
+var _over: Control
+var _op := -1.0 ## opening clock, < 0 = over
 
 
 func _ready() -> void:
@@ -26,56 +43,59 @@ func _ready() -> void:
 	add_child(_bg)
 	_art = Skyline.new()
 	add_child(_art)
+	_burst = ColorRect.new()
+	_burst.set_anchors_preset(PRESET_FULL_RECT)
+	_burst.mouse_filter = MOUSE_FILTER_IGNORE
+	var bm := ShaderMaterial.new()
+	bm.shader = load("res://shaders/ui_speedlines.gdshader")
+	bm.set_shader_parameter("amount", 0.42)
+	bm.set_shader_parameter("speed", 2.4)
+	_burst.material = bm
+	_burst.visible = false
+	add_child(_burst)
+	_heroes = HeroStage.new()
+	add_child(_heroes)
+	add_child(Petals.new())
 	resized.connect(_fit)
 	_fit()
 
-	var left := MarginContainer.new()
-	left.set_anchors_preset(PRESET_LEFT_WIDE)
-	left.add_theme_constant_override("margin_left", 110)
-	left.add_theme_constant_override("margin_top", 60)
-	left.add_theme_constant_override("margin_bottom", 40)
-	left.mouse_filter = MOUSE_FILTER_IGNORE
-	add_child(left)
+	_left = MarginContainer.new()
+	_left.set_anchors_preset(PRESET_LEFT_WIDE)
+	_left.add_theme_constant_override("margin_left", 96)
+	_left.add_theme_constant_override("margin_top", 330)
+	_left.add_theme_constant_override("margin_bottom", 40)
+	_left.mouse_filter = MOUSE_FILTER_IGNORE
+	add_child(_left)
 	var v := UIStyle.vbox(0)
 	v.alignment = BoxContainer.ALIGNMENT_CENTER
-	left.add_child(v)
-	var t := UIStyle.label("Akropolis", 116, Color("fff1d6"), 700, true)
-	t.add_theme_constant_override("shadow_offset_y", 5)
-	t.add_theme_constant_override("shadow_outline_size", 14)
-	t.add_theme_color_override("font_shadow_color", Color(0.05, 0.02, 0.09, 0.42))
-	v.add_child(t)
-	var me := MeanderRule.new()
-	me.unit = 20
-	me.color = Color("e8b878")
-	me.fade = false
-	me.custom_minimum_size = Vector2(560, 34)
-	me.size_flags_horizontal = SIZE_FILL
-	v.add_child(me)
-	var tag := UIStyle.world_label("A thousand years of marble. One afternoon of you.", UIStyle.S_LEAD, Color("ffe6c4"), 500)
-	var tg := MarginContainer.new()
-	tg.add_theme_constant_override("margin_top", 10)
-	tg.add_child(tag)
-	v.add_child(tg)
-	var gap := Control.new()
-	gap.custom_minimum_size.y = 46
-	v.add_child(gap)
+	_left.add_child(v)
+	_logo = Logo.new()
+	add_child(_logo)
 	_menu = UIStyle.vbox(12)
 	_menu.size_flags_horizontal = SIZE_SHRINK_BEGIN
 	v.add_child(_menu)
-	var w := 340.0
+	var w := 380.0
 	if Game.has_save():
 		var c := UIStyle.button("Continue", _continue, w)
-		c.custom_minimum_size.y = 58
-		c.add_theme_font_size_override("font_size", UIStyle.S_LEAD)
+		c.custom_minimum_size.y = 72
+		c.add_theme_font_size_override("font_size", 32)
+		c.add_theme_stylebox_override("normal", UIStyle._btn(Color("ff6f68"), Color("ef4a5c"), UIStyle.PAPER, 3.0))
 		_menu.add_child(c)
 		var s := save_summary()
 		if s != "":
-			_menu.add_child(UIStyle.world_label(s, UIStyle.S_SMALL, Color("f0dcc0"), 700))
-	_menu.add_child(UIStyle.button("New game", _new, w))
-	_menu.add_child(UIStyle.button("Settings", func() -> void: _settings.visible = true, w))
-	_menu.add_child(UIStyle.button("Quit", func() -> void: get_tree().quit(), w))
+			_menu.add_child(UIStyle.world_label(s, UIStyle.S_SMALL, Color("fff0d4"), 700))
+	for b: Array in [["New game", _new], ["Settings", func() -> void: _settings.visible = true], ["Quit", func() -> void: get_tree().quit()]]:
+		var bt := UIStyle.button(b[0], b[1], w)
+		bt.custom_minimum_size.y = 56
+		bt.add_theme_font_size_override("font_size", 25)
+		_menu.add_child(bt)
 	_error = UIStyle.world_label("", UIStyle.S_BODY, UIStyle.BAD)
 	_menu.add_child(_error)
+	_over = Control.new()
+	_over.set_anchors_preset(PRESET_FULL_RECT)
+	_over.mouse_filter = MOUSE_FILTER_IGNORE
+	_over.draw.connect(_draw_over)
+	add_child(_over)
 
 	_settings = _dialog("Settings", 640)
 	(_settings.get_child(0) as Control).add_child(SettingsPanel.new())
@@ -88,8 +108,95 @@ func _ready() -> void:
 	h.add_child(UIStyle.button("Keep my hero", func() -> void: _confirm.visible = false))
 	h.add_child(UIStyle.button("New hero", func() -> void: new_game.emit()))
 	cv.add_child(h)
-	modulate.a = 0.0
-	create_tween().tween_property(self, "modulate:a", 1.0, 0.24)
+	if opened:
+		_finish_opening(false)
+	else:
+		opened = true
+		_op = 0.0
+		_left.visible = false
+		_logo.visible = false
+		_burst.visible = true
+
+
+## Opening: one cut per hero, white flash, then the finished picture.
+func _process(dt: float) -> void:
+	if _op < 0.0:
+		return
+	_op += minf(dt, 0.05)
+	var i := int(_op / CUT)
+	if i >= CAST.size():
+		_finish_opening(true)
+		return
+	var k := fmod(_op, CUT)
+	var col: Color = DB.CLASSES[CAST[i][1]].color
+	var m := _burst.material as ShaderMaterial
+	m.set_shader_parameter("time", _op)
+	m.set_shader_parameter("aspect", size.x / maxf(size.y, 1.0))
+	m.set_shader_parameter("color_a", col.lightened(0.1))
+	m.set_shader_parameter("color_b", Color.from_hsv(fposmod(col.h + 0.07, 1.0), minf(1.0, col.s + 0.1), col.v * 0.42))
+	_heroes.close_up(i, k / CUT)
+	_over.queue_redraw()
+
+
+func _finish_opening(slam: bool) -> void:
+	_op = -1.0
+	_burst.visible = false
+	_left.visible = true
+	_logo.visible = true
+	_heroes.line_up(slam)
+	_over.queue_redraw()
+	if not slam:
+		_logo.k = 1.0
+		return
+	_logo.slam()
+	_flash = 1.0
+	create_tween().tween_method(func(x: float) -> void: _flash = x; _over.queue_redraw(), 1.0, 0.0, 0.5)
+	_left.modulate.a = 0.0
+	var t := create_tween()
+	t.tween_interval(0.45)
+	t.tween_property(_left, "modulate:a", 1.0, 0.25)
+	UIStyle.sfx("ui_title")
+
+
+var _flash := 0.0
+
+
+func _draw_over() -> void:
+	var w := size.x
+	var h := size.y
+	if _flash > 0.0:
+		_over.draw_rect(Rect2(Vector2.ZERO, size), Color(1, 1, 1, _flash))
+	if _op < 0.0:
+		return
+	var i := int(_op / CUT)
+	if i >= CAST.size():
+		return
+	var k := fmod(_op, CUT) / CUT
+	var cls: Dictionary = DB.CLASSES[CAST[i][1]]
+	var col: Color = cls.color
+	var side := 1.0 if i % 2 == 0 else -1.0
+	# letterbox wedges that tilt with every cut
+	_over.draw_colored_polygon(PackedVector2Array([Vector2(0, 0), Vector2(w, 0), Vector2(w, h * (0.13 - 0.05 * side)), Vector2(0, h * (0.13 + 0.05 * side))]), UIStyle.INK)
+	_over.draw_colored_polygon(PackedVector2Array([Vector2(0, h), Vector2(w, h), Vector2(w, h * (0.87 - 0.05 * side)), Vector2(0, h * (0.87 + 0.05 * side))]), UIStyle.INK)
+	var f := UIStyle.font(800, true)
+	var nm := String(cls.get("short", cls.name))
+	var fs := 128
+	while f.get_string_size(nm, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x > w * 0.52:
+		fs -= 4
+	var tw := f.get_string_size(nm, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
+	var ein := Banner._out(k / 0.35)
+	var x := (w * 0.94 - tw + (1.0 - ein) * 400.0 - k * 30.0) if side > 0 else (w * 0.06 - (1.0 - ein) * 400.0 + k * 30.0)
+	_over.draw_set_transform(Vector2(x, h * 0.80), -0.055 * side)
+	Cinema._big(_over, f, Vector2.ZERO, nm, fs, UIStyle.PAPER, col)
+	_over.draw_set_transform(Vector2.ZERO)
+	if k < 0.12:
+		_over.draw_rect(Rect2(Vector2.ZERO, size), Color(1, 1, 1, 0.8 * (1.0 - k / 0.12)))
+
+
+func _input(e: InputEvent) -> void:
+	if _op >= 0.0 and (e is InputEventKey or e is InputEventMouseButton) and e.is_pressed():
+		_finish_opening(true)
+		get_viewport().set_input_as_handled()
 
 
 func _dialog(title: String, w: float) -> PanelContainer:
@@ -132,6 +239,8 @@ func _fit() -> void:
 	_art.position = Vector2.ZERO
 	_art.size = size
 	_art.queue_redraw()
+	if _heroes:
+		_heroes.size = size
 
 
 func _unhandled_input(e: InputEvent) -> void:
@@ -290,3 +399,179 @@ class Skyline extends Control:
 				var px := fposmod(i * 97.3 + _t * (6.0 + i % 4 * 3.0), size.x)
 				var py := size.y - fposmod(i * 61.7 + _t * (9.0 + i % 5 * 4.0), size.y * 0.8)
 				draw_circle(Vector2(px, py), (1.2 + i % 3 * 0.6) * k, Color(1, 0.8, 0.5, 0.35 + 0.25 * sin(_t * 2 + i)), true, -1.0, true)
+
+
+## The cast in one transparent 3D picture over the painted backdrop.
+class HeroStage extends SubViewportContainer:
+	var _vp: SubViewport
+	var _cam: Camera3D
+	var _m: Array[CharacterModel] = []
+	var _line := false
+	var _rise := 1.0
+	var _t := 0.0
+
+	func _init() -> void:
+		stretch = true
+		mouse_filter = MOUSE_FILTER_IGNORE
+		_vp = SubViewport.new()
+		_vp.own_world_3d = true
+		_vp.transparent_bg = true
+		_vp.msaa_3d = Viewport.MSAA_4X
+		_vp.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+		add_child(_vp)
+		var env := Environment.new()
+		env.background_mode = Environment.BG_COLOR
+		env.background_color = Color(0, 0, 0, 0)
+		env.tonemap_mode = Environment.TONE_MAPPER_LINEAR
+		var we := WorldEnvironment.new()
+		we.environment = env
+		_vp.add_child(we)
+		# low sun from behind left, warm fill from the front
+		for l: Array in [[Vector3(-22, 40, 0), Color("ffd9b0"), 1.25, true], [Vector3(-10, -140, 0), Color("ff8a5c"), 1.3, false]]:
+			var d := DirectionalLight3D.new()
+			d.rotation_degrees = l[0]
+			d.light_color = l[1]
+			d.light_energy = l[2]
+			d.shadow_enabled = l[3]
+			d.directional_shadow_max_distance = 14
+			_vp.add_child(d)
+		_cam = Camera3D.new()
+		_vp.add_child(_cam)
+
+	func _ready() -> void:
+		for c: Array in CAST:
+			var m := CharacterModel.new()
+			_vp.add_child(m)
+			_m.append(m)
+			m.setup({"race": c[0], "hair": c[2], "hair_color": Color(c[3]), "eye_color": Color(c[4]), "skin": Color(String(DB.RACES[c[0]].skin[c[5]])), "accent": Color(c[6]), "build": c[7], "height": 1.0, "eye_style": 1 if c[1] in ["dancer", "magical"] else 0})
+			var eq := {}
+			for s in ["head", "body", "hands", "legs", "feet"]:
+				if s == "head" and c[1] == "samurai": # the face is the point
+					continue
+				var it: Dictionary = DB.ITEMS.get("%s_%s" % [c[8], s], {})
+				if not it.is_empty():
+					eq[s] = it
+			eq["weapon"] = DB.ITEMS.get(DB.WEAPON_TIERS[c[1]][2], {})
+			m.set_equipment(eq)
+
+	func close_up(i: int, k: float) -> void:
+		var c: Array = CAST[i]
+		for j in _m.size():
+			_m[j].visible = j == i
+		var m := _m[i]
+		m.position = Vector3.ZERO
+		var side := 1.0 if i % 2 == 0 else -1.0
+		m.rotation.y = 0.30 * side
+		if m.current != "combat_idle":
+			m.play("combat_idle")
+		if m.has_method("set_face"):
+			m.call("set_face", c[10])
+		_cam.fov = 26
+		var y := 1.50 + 0.04 * k
+		_cam.look_at_from_position(Vector3(0, y, 1.75 - 0.18 * k), Vector3(0, y, 0))
+		_cam.h_offset = 0.24 * side + 0.05 * k * side
+
+	func line_up(rise: bool) -> void:
+		_line = true
+		_rise = 0.0 if rise else 1.0
+		const X := [-0.02, 0.36, 0.80, 1.22, 1.62, 1.98]
+		const Z := [0.10, -0.42, 0.30, -0.30, 0.02, -0.55]
+		for j in _m.size():
+			var m := _m[j]
+			m.visible = true
+			m.position = Vector3(X[j], 0, Z[j])
+			m.rotation.y = -0.16 - 0.05 * j
+			m.play(CAST[j][9])
+			if m.has_method("set_face"):
+				m.call("set_face", CAST[j][10] if CAST[j][1] != "grill" else "smug")
+		_cam.fov = 24
+		_cam.h_offset = 0.0
+		_process(0.0)
+
+	func _process(dt: float) -> void:
+		if not _line:
+			return
+		_t += dt
+		_rise = minf(1.0, _rise + dt * 1.6)
+		var e := 1.0 - pow(1.0 - _rise, 3.0)
+		var y := 1.50 + (1.0 - e) * 1.0 + sin(_t * 0.5) * 0.012
+		_cam.look_at_from_position(Vector3(0, y, 5.4), Vector3(0, y, 0))
+
+
+## The logo: brush slash, coral echo, ink outline, cream-to-gold letters and a glint that passes now and then.
+class Logo extends Control:
+	var k := 1.0:
+		set(v):
+			k = v
+			queue_redraw()
+	var _fill: Control
+	var _t := 0.0
+
+	func _init() -> void:
+		mouse_filter = MOUSE_FILTER_IGNORE
+		position = Vector2(70, 110)
+		size = Vector2(980, 260)
+		pivot_offset = Vector2(400, 130)
+		rotation = -0.045
+		_fill = Control.new()
+		_fill.mouse_filter = MOUSE_FILTER_IGNORE
+		var m := ShaderMaterial.new()
+		m.shader = load("res://shaders/ui_bandfill.gdshader")
+		m.set_shader_parameter("split", 118.0)
+		_fill.material = m
+		_fill.draw.connect(func() -> void: _fill.draw_string(UIStyle.font(800, true), Vector2(30, 152), "Akropolis", HORIZONTAL_ALIGNMENT_LEFT, -1, 168, Color.WHITE))
+		add_child(_fill)
+
+	func slam() -> void:
+		k = 0.0
+		scale = Vector2(2.2, 2.2)
+		modulate.a = 0.0
+		var t := create_tween().set_parallel()
+		t.tween_property(self, "scale", Vector2.ONE, 0.30).set_ease(Tween.EASE_IN).set_trans(Tween.TRANS_CUBIC)
+		t.tween_property(self, "modulate:a", 1.0, 0.18)
+		t.tween_property(self, "k", 1.0, 0.35).set_delay(0.28).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_CUBIC)
+
+	func _process(dt: float) -> void:
+		_t += dt
+		(_fill.material as ShaderMaterial).set_shader_parameter("shine", fmod(_t, 5.0) * 1100.0 - 300.0)
+
+	func _draw() -> void:
+		var f := UIStyle.font(800, true)
+		draw_texture_rect(preload("res://assets/ui/brush.png"), Rect2(-60, 26, 1000 * k, 190), false, Color(UIStyle.CORAL, 0.92))
+		draw_string_outline(f, Vector2(37, 162), "Akropolis", HORIZONTAL_ALIGNMENT_LEFT, -1, 168, 34, UIStyle.INK)
+		draw_string_outline(f, Vector2(30, 152), "Akropolis", HORIZONTAL_ALIGNMENT_LEFT, -1, 168, 34, UIStyle.INK)
+		draw_string(f, Vector2(37, 161), "Akropolis", HORIZONTAL_ALIGNMENT_LEFT, -1, 168, Color("c22c50"))
+		# ribbon with the tag line
+		var g := UIStyle.font(700, true)
+		var tx := "A thousand years of marble. One afternoon of you."
+		var w := g.get_string_size(tx, HORIZONTAL_ALIGNMENT_LEFT, -1, 24).x
+		var r := Rect2(92, 196, (w + 60) * k, 42)
+		draw_polyline(LacquerBox.closed(LacquerBox.slab(r, 14)), UIStyle.INK, 6.0, true)
+		draw_colored_polygon(LacquerBox.slab(r, 14), UIStyle.LACQUER)
+		if k > 0.95:
+			draw_string(g, Vector2(122, 225), tx, HORIZONTAL_ALIGNMENT_LEFT, -1, 24, UIStyle.BRONZE_HI)
+
+
+## Blossom petals crossing the picture.
+class Petals extends Control:
+	var _t := 0.0
+
+	func _init() -> void:
+		mouse_filter = MOUSE_FILTER_IGNORE
+		set_anchors_preset(PRESET_FULL_RECT)
+
+	func _process(dt: float) -> void:
+		_t += dt
+		queue_redraw()
+
+	func _draw() -> void:
+		for i in 34:
+			var s := 0.6 + fmod(i * 0.377, 1.0)
+			var u := fmod(_t * (0.035 + 0.03 * s) + i * 0.618, 1.0)
+			var p := Vector2(size.x * (1.1 - u * 1.25), size.y * (fmod(i * 0.271, 1.0) * 0.9 + u * 0.35) + sin(_t * 1.3 + i) * 26.0)
+			var a := _t * (0.8 + s) + i
+			var l := 13.0 * s
+			var w := 6.5 * s * (0.35 + 0.65 * absf(sin(a * 1.7)))
+			draw_set_transform(p, a * 0.6)
+			draw_colored_polygon(PackedVector2Array([Vector2(-l, 0), Vector2(-l * 0.4, -w), Vector2(l * 0.5, -w * 0.9), Vector2(l, -w * 0.25), Vector2(l * 0.72, 0), Vector2(l, w * 0.25), Vector2(l * 0.5, w * 0.9), Vector2(-l * 0.4, w)]), Color("ffc2d4") if i % 3 else Color("ff9dbb"))
+		draw_set_transform(Vector2.ZERO)

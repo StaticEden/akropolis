@@ -1,6 +1,6 @@
 """Skylands monsters"""
 from kit import *
-VOLT = ('#ffe45c', '#e0a010')
+VOLT = ('#ffd437', '#b87c08')
 def bolt(L, p, d, face, mat='Glow.volt', t=.12): return plate(BOLT * .5 * L, L * t, mat).xf(frame(A(d, float) * -1, face), p)
 
 @model('monsters/cloud_ray')
