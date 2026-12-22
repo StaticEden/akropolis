@@ -97,7 +97,7 @@ func _set_filter(f: String) -> void:
 	_filter = f
 	for k in _tabs:
 		(_tabs[k] as Button).set_pressed_no_signal(k == f)
-	if is_node_ready():
+	if visible:
 		refresh()
 
 

@@ -136,7 +136,7 @@ func _process(_dt: float) -> void:
 	dodge.visible = ch != null
 	if ch != null:
 		var left := float(p.get("dodge_t")) if p.get("dodge_t") != null else 0.0
-		dodge.update(int(ch), maxi(2, int(ch)), clampf(1.0 - left / HUD.DODGE_REFILL, 0.0, 1.0) if int(ch) < 2 else 0.0, HUD.DODGE_KEY)
+		dodge.update(int(ch), int(p.dodge_max), clampf(left / HUD.DODGE_REFILL, 0.0, 1.0) if int(ch) < int(p.dodge_max) else 0.0, HUD.DODGE_KEY)
 
 
 func _fill(p: Object, row: Array[HotbarSlot], hot: Array) -> void:

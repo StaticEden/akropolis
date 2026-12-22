@@ -18,7 +18,7 @@ func _init() -> void:
 	mouse_filter = MOUSE_FILTER_IGNORE
 	set_anchors_preset(PRESET_FULL_RECT)
 	_font = UIStyle.font(700)
-	_bold = UIStyle.font(800)
+	_bold = UIStyle.font(800, true)
 	texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 
 
@@ -29,7 +29,7 @@ func add_number(pos: Vector3, amount: int, kind: String) -> void:
 		_numbers.pop_front()
 	var side := 1.0 if _numbers.size() % 2 == 0 else -1.0
 	_numbers.append({"p": pos + Vector3(randf_range(-0.25, 0.25), randf_range(0.0, 0.3), randf_range(-0.25, 0.25)), "n": amount, "k": kind,
-		"t": 0.0, "dx": side * randf_range(18.0, 58.0), "life": 1.5 if kind == "crit" else 1.15})
+		"t": 0.0, "dx": side * randf_range(18.0, 58.0), "life": 1.4 if kind in ["crit", "perfect"] else 1.05})
 
 
 func _process(dt: float) -> void:
@@ -130,9 +130,14 @@ func _monster_plate(p: Vector2, m: Node3D, d: float, is_t: bool, vis: float) -> 
 	if hurt or is_t:
 		var w := 132.0 if is_t else 100.0
 		var r := Rect2(p.x - w * 0.5, y - 9, w, 9)
-		draw_rect(r, Color(UIStyle.INK, 0.85 * a))
-		draw_rect(Rect2(r.position + Vector2(1.5, 1.5), Vector2((w - 3) * clampf(m.hp / m.max_hp, 0, 1), 6)), Color(UIStyle.FOE, a))
-		draw_rect(r, Color(UIStyle.BRONZE_HI if is_t else UIStyle.BRONZE_LO, a), false, 1.5)
+		var pl := LacquerBox.slab(r.grow(1.5), 5)
+		draw_polyline(LacquerBox.closed(pl), Color(UIStyle.INK, a), 5.0, true)
+		draw_colored_polygon(pl, Color(Color("2a1a3c"), a))
+		var hw := (w - 3) * clampf(m.hp / m.max_hp, 0, 1)
+		if hw > 4.0:
+			draw_colored_polygon(LacquerBox.slab(Rect2(r.position + Vector2(0, 0), Vector2(hw + 3, 9)), 4), Color(UIStyle.FOE, a))
+			draw_colored_polygon(LacquerBox.slab(Rect2(r.position + Vector2(2, 0), Vector2(hw, 3)), 1.5), Color(Color("ffb09a"), a))
+		draw_polyline(LacquerBox.closed(pl), Color(UIStyle.PAPER if is_t else Color("cbbfe6"), a), 2.0 if is_t else 1.5, true)
 		var c: Dictionary = m.casting
 		if not c.is_empty():
 			var cr := Rect2(p.x - w * 0.5, y + 3, w, 6)
@@ -208,5 +213,12 @@ func _draw_numbers(cam: Camera3D) -> void:
 				col = Color("d9a2ff"); fs = 25
 			"miss":
 				col = Color("d5dbe6"); fs = 26; s = "Immune"
+			"perfect":
+				col = Color("7ff5e6"); fs = 42; s = "Perfect dodge!"; off.x = 0.0
 		fs = int(fs * pop)
+		if k == "crit": # comic impact star behind the number
+			HudParts.star(self, p + off + Vector2(0, -fs * 0.35), fs * 1.45, Color("ff5a4a", a * 0.9), 0.2 + float(n.dx), 9, 0.62)
+			HudParts.star(self, p + off + Vector2(0, -fs * 0.35), fs * 1.15, Color("fff3da", a * 0.95), 0.2 + float(n.dx), 9, 0.62)
+			_text(_bold, p + off, s, fs, Color(Color("ff4a3a"), a), 6)
+			continue
 		_text(_bold, p + off, s, fs, Color(col, a), 9)

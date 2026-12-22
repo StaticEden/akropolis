@@ -41,7 +41,7 @@ func _ready() -> void:
 			if ap:
 				var full := ""
 				for x in ap.get_animation_list(): if String(x).get_file() == w[0]: full = x
-				if full != "": ap.play(full); ap.seek(float(w[1]), true)
+				if full != "": ap.play(full); ap.seek(float(w[1]), true); ap.pause()
 			piv.rotation_degrees.y = float(w[2]) if w.size() > 2 else 20.0
 			var d := r / tan(deg_to_rad(13)) / z * 0.92; var tgt := Vector3(0, mid.y + (float(w[4]) if w.size() > 4 else 0.0), 0); cam.position = tgt + Vector3(0, sin(deg_to_rad(float(a.get("el", "10")))), cos(deg_to_rad(float(a.get("el", "10"))))) * d; cam.look_at(tgt)
 			for i in 3: await get_tree().process_frame

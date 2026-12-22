@@ -391,13 +391,13 @@ class SectionHead extends Control:
 		_t = text
 		_c = col
 		mouse_filter = MOUSE_FILTER_IGNORE
-		custom_minimum_size = Vector2(font(700, true).get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, S_LEAD).x + 60, 34)
+		custom_minimum_size = Vector2(UIStyle.font(700, true).get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, S_LEAD).x + 60, 34)
 
 	func _draw() -> void:
 		var h := size.y
 		draw_colored_polygon(LacquerBox.slab(Rect2(0, 6, 16, h - 12), 8), CORAL)
 		draw_colored_polygon(LacquerBox.slab(Rect2(12, 6, 13, h - 12), 8), _c)
-		var f := font(700, true)
+		var f := UIStyle.font(700, true)
 		draw_string(f, Vector2(32, h * 0.5 + 8), _t, HORIZONTAL_ALIGNMENT_LEFT, -1, S_LEAD, _c)
 		var x := 42 + f.get_string_size(_t, HORIZONTAL_ALIGNMENT_LEFT, -1, S_LEAD).x
 		if size.x > x + 20:

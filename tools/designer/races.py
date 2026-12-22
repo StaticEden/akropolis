@@ -7,6 +7,7 @@ for r in want:
     reset(); parts = build_race(r); rig = make_rig()
     for k, m in parts.items():
         if k == 'Face': to_obj(k, m, rig, m.V.copy())
+        elif k == 'Ears': to_obj(k, m, rig, m.V.copy(), keys={x: ear_pose(m.V, x) for x in ('droop', 'perk')})
         else: skinned(k, m, rig)
         print(r, k, m.tris())
     export(f'characters/race_{r}.glb')

@@ -173,7 +173,7 @@ MORPHN = True
 def mat(name, color, rough=.7, metal=0., detail=None, scale=.25, nstr=1., emit=None, estr=0., alpha=1., two=False):
     MATS[name] = dict(color=srgb(color), rough=rough, metal=metal, detail=detail, scale=scale, nstr=nstr, emit=None if emit is None else srgb(emit), estr=estr, alpha=alpha, two=two)
 def base_mats():
-    MATS.clear(); mat('Skin', '#d9a07c', .55, detail='skin', scale=.12); mat('Hair', '#5a3620', .52, detail='hair', scale=.10); mat('Eyes', '#4f7f8c', .12); mat('Accent', '#c9973f', .35, .9); mat('Cloth', '#cdbfa6', .85, detail='weave', scale=.14)
+    MATS.clear(); mat('Skin', '#d9a07c', .55, detail='skin', scale=.12); mat('Hair', '#5a3620', .52, detail='hair', scale=.10); mat('Eyes', '#4f7f8c', .12); mat('Accent', '#c9973f', .35, .9); mat('Cloth', '#46577a', .85, detail='weave', scale=.14)
     mat('EyeWhite', '#efe9e0', .15); mat('Pupil', '#0b0a0c', .06); mat('Lash', '#1c1210', .8); mat('Face', '#ffffff', .8); mat('HairTip', '#5a3620', .52)
 def get_mat(name):
     m = bpy.data.materials.get(name)
@@ -221,7 +221,7 @@ def make_rig(bones=None, name='Rig'):
         e = a.edit_bones.new(n); e.head = h; e.tail = t; e.align_roll(Vector(z)); e.use_deform = True
         if p: e.parent = a.edit_bones[p]
     bpy.ops.object.mode_set(mode='OBJECT'); return ob
-def to_obj(name, m, arm, build=None, plain=False, bnames=None, weights=True):
+def to_obj(name, m, arm, build=None, plain=False, bnames=None, weights=True, keys=None):
     me = bpy.data.meshes.new(name); nq = m.F[:, 3] >= 0; lt = np.where(nq, 4, 3); ls = np.r_[0, np.cumsum(lt)[:-1]]; li = m.F[m.F >= 0]
     me.vertices.add(len(m.V)); me.vertices.foreach_set('co', m.V.ravel()); me.loops.add(len(li)); me.loops.foreach_set('vertex_index', li); me.polygons.add(len(m.F)); me.polygons.foreach_set('loop_start', ls); me.polygons.foreach_set('loop_total', lt)
     names = list(dict.fromkeys(m.mat)); 
@@ -245,6 +245,7 @@ def to_obj(name, m, arm, build=None, plain=False, bnames=None, weights=True):
                 kk = k[np.round(W[k, i], 3) == val]; g.add(kk.tolist(), float(val), 'REPLACE')
     if build is not None:
         ob.shape_key_add(name='Basis'); sk = ob.shape_key_add(name='build'); sk.data.foreach_set('co', build.ravel()); sk.value = 0
+        for kn, kv in (keys or {}).items(): k2 = ob.shape_key_add(name=kn); k2.data.foreach_set('co', kv.ravel()); k2.value = 0
     if arm: ob.parent = arm; md = ob.modifiers.new('Armature', 'ARMATURE'); md.object = arm
     return ob
 def skinned(name, m, arm):

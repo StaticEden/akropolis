@@ -29,28 +29,44 @@ def network(f, seeds, r=.0017, n=16, step=.012, jit=.5, branch=3, mat='Accent', 
 def near_tint(m, pts, col, w):
     from scipy.spatial import cKDTree
     d, _ = cKDTree(pts).query(m.V); a = np.exp(-(d / w) ** 2)[:, None]; m.C *= 1 - a * (1 - A(col))
+EARB = CH + v3(.046, .010, .222)
 def fox_ear():
-    """big outward ears on top of the head: shell with fur rim and light inner fur"""
-    b = CH + v3(.047, .012, .228); R_ = basis(unit(v3(.34, .04, 1)), v3(.62, -1, 0)); 
+    """big expressive ears: clean shell, light inner fur in three clumps. Shape keys droop and perk are made by ear_pose"""
+    b = EARB; R_ = basis(unit(v3(.40, .04, 1)), v3(.55, -1, 0)); H = .150
     def f(P):
-        q = (P - b) @ R_; t = np.clip(q[:, 2] / .115, 0, 1); w = .040 * (1 - t ** 1.35) * 1.12 * (1 + .25 * np.sin(t * 3)) + .0015; th = .016 * (1 - t) + .003; y = q[:, 1]; x = q[:, 0]
-        d = np.sqrt((x / th) ** 2 + (y / w) ** 2); e = (d - 1) * np.minimum(th, w); h = np.maximum(-q[:, 2] - .03, q[:, 2] - .117); d1 = smax(e, h, .006); inn = np.sqrt(((x - .013 * (1 - t) - .004) / (th * .9)) ** 2 + (y / (w * .74)) ** 2); return ssub(d1, smax((inn - 1) * np.minimum(th, w) * .8, np.maximum(-q[:, 2] + .004, q[:, 2] - .098), .004), .004)
-    V, F, _ = surface_nets(f, axis(-.0, .14, .0055), axis(-.055, .075, .0055), axis(CH[2] + .19, CH[2] + .35, .006), relax=1); m = M(V, F, 'Hair'); q = (m.centers() - b) @ R_; t = q[:, 2] / .115; inn = (np.abs(q[:, 1]) < .030 * (1 - np.clip(t, 0, 1) ** 1.35)) & (q[:, 0] > -.004) & (t > .02) & (t < .86); n, fn = m.normals(); inn &= (fn @ R_)[:, 0] > .25; m.setmat('Accent', inn); m.tint(lambda P: (1 - .55 * sstep(.62, .95, ((P - b) @ R_)[:, 2] / .115))[:, None]); m.sharp[:] = 180; ms = [m]
-    rs = np.random.RandomState(2)
-    for i in range(9): u = rs.uniform(-.8, .8); s = v3(.004, .020 * u, .004); C = b + (np.array([s, s + v3(.012, .002 * u, .022), s + v3(.010, .006 * u, .050 + .012 * rs.rand())]) @ R_.T); ms.append(strand(C, .0055, 5, 4, .45, mat='Accent', col=.8 + .2 * rs.rand()))
+        q = (P - b) @ R_; t = np.clip(q[:, 2] / H, 0, 1); w = .047 * (1 - t ** 1.5) * (1 + .30 * np.sin(t * 3)) + .0015; th = .017 * (1 - t) + .003; y = q[:, 1]; x = q[:, 0]
+        d = np.sqrt((x / th) ** 2 + (y / w) ** 2); e = (d - 1) * np.minimum(th, w); h = np.maximum(-q[:, 2] - .03, q[:, 2] - H - .002); d1 = smax(e, h, .006); inn = np.sqrt(((x - .013 * (1 - t) - .004) / (th * .9)) ** 2 + (y / (w * .76)) ** 2); return ssub(d1, smax((inn - 1) * np.minimum(th, w) * .8, np.maximum(-q[:, 2] + .004, q[:, 2] - H * .87), .004), .004)
+    V, F, _ = surface_nets(f, axis(-.0, .17, .0062), axis(-.065, .085, .0062), axis(CH[2] + .18, CH[2] + .39, .0068), relax=1); m = M(V, F, 'Hair'); q = (m.centers() - b) @ R_; t = q[:, 2] / H; inn = (np.abs(q[:, 1]) < .036 * (1 - np.clip(t, 0, 1) ** 1.35)) & (q[:, 0] > -.004) & (t > .02) & (t < .88); n, fn = m.normals(); inn &= (fn @ R_)[:, 0] > .25; m.setmat('Accent', inn); m.tint(lambda P: (1 - .60 * sstep(.70, .90, ((P - b) @ R_)[:, 2] / H))[:, None]); m.sharp[:] = 180; ms = [m]
+    for u, l in ((-.55, .062), (.05, .085), (.6, .058)): p0 = v3(.004, .024 * u, .002); C = b + (np.array([p0, p0 + v3(.016, .004 * u, l * .45), p0 + v3(.010, .012 * u, l)]) @ R_.T); ms.append(strand(C, .0120, 6, 6, .5, mat='Accent', col=1., tip=.04))
     return join([x.bind(head=1) for x in ms])
+def ear_pose(V, kind):
+    """bend the ears (both sides) around their base; droop = out and down, perk = up and forward"""
+    o = V.copy(); sg = np.where(V[:, 0] > 0, 1., -1.); q = V * np.c_[sg, sg * 0 + 1, sg * 0 + 1] - EARB; t = np.clip(q[:, 2] / .15, 0, 1.1); a = np.radians(88) * t ** .7 if kind == 'droop' else -np.radians(20) * t; k = 1. if kind == 'droop' else 1.10
+    c, s_ = np.cos(a), np.sin(a); x, z = q[:, 0] * c + q[:, 2] * s_, -q[:, 0] * s_ + q[:, 2] * c; y = q[:, 1] + (.030 * t if kind == 'droop' else -.020 * t); w = sstep(-.01, .03, q[:, 2]); r = np.stack([q[:, 0] + (x * k - q[:, 0]) * w, q[:, 1] + (y - q[:, 1]) * w, q[:, 2] + (z * k - q[:, 2]) * w], 1) + EARB; o[:] = r * np.c_[sg, sg * 0 + 1, sg * 0 + 1]; return o
 def fox_tail():
-    C = resample([v3(0, .085, .965), v3(0, .15, .945), v3(0, .22, .895), v3(0, .35, .80), v3(0, .49, .745), v3(0, .66, .765)], 60); r = np.interp(np.linspace(0, 1, 60), [0, .12, .35, .62, .85, 1], [.022, .044, .080, .098, .070, .008]); T, a, b = frames(C)
+    """one big brush: smooth core and a dozen large tufts, white from the last third"""
+    C = resample([v3(0, .085, .965), v3(0, .15, .945), v3(0, .23, .900), v3(0, .36, .82), v3(0, .50, .785), v3(0, .68, .84)], 60); r = np.interp(np.linspace(0, 1, 60), [0, .10, .32, .60, .82, 1], [.020, .044, .088, .116, .086, .004]); r = np.convolve(np.r_[r[:3][::-1], r, r[-3:]], np.ones(7) / 7, 'valid'); r[-1] = .004; T, a, b = frames(C); m = tube(C, r, 18, 'Hair'); m.sharp[:] = 180; ms = [m]; tt = np.linspace(0, 1, 60)
+    for ring, k in enumerate((14, 24, 34, 43, 50)):
+        n_ = (7, 8, 8, 7, 5)[ring]
+        for i in range(n_):
+            an = (i + .5 * (ring % 2)) / n_ * 2 * np.pi; d = np.cos(an) * a[k] + np.sin(an) * b[k]; L = (.10, .13, .15, .15, .16)[ring]; k2 = min(59, k + 9); p = C[k] + d * r[k] * .93; q = C[k2] + d * (r[k2] * .98 + .010); ms.append(strand(np.array([C[k] + d * r[k] * .55, p, q, q + unit(T[k2] * .75 + d * .45) * L * .42]), r[k] * .50, 8, 7, .34, up=np.cross(T[k], d), tip=.02, col=1., root=.8))
     from scipy.spatial import cKDTree
-    kd = cKDTree(C)
-    def f(P): d, i = kd.query(P); return d - r[i] - .004 * noise(P * v3(1, .4, 1), 40, 4)
-    V, F, _ = surface_nets(f, symaxis(.13, .015), axis(.05, .69, .018), axis(.60, 1.03, .015), relax=2); m = M(V, F, 'Hair'); ms = [m]; rs = np.random.RandomState(5)
-    for i in range(84):   # overlapping fur tufts
-        k = int(6 + 50 * (i / 84)); an = i * 2.39996; d = np.cos(an) * a[k] + np.sin(an) * b[k]; p = C[k] + d * r[k] * .80; g = T[k] * (.065 + .02 * rs.rand()); q = np.array([p, p + g * .5 + d * r[k] * .30, p + g * 1.15 + d * r[k] * .26 + v3(0, 0, -.004)]); ms.append(strand(q, .024 * (.6 + .5 * r[k] / .07), 4, 4, .38, up=np.cross(T[k], d), tip=.08, col=.78 + .3 * rs.rand(), root=.8))
-    m = join(ms); t = kd.query(m.V)[1] / 59; m.mat[(kd.query(m.centers())[1] / 59 > .80)] = 'Accent'; m.C *= (1 - .35 * np.exp(-((t - .74) / .07) ** 2))[:, None]; W = np.zeros((len(m.V), len(R.NAMES))); y = t
+    kd = cKDTree(C); m = join(ms); t = kd.query(m.V)[1] / 59; tc = kd.query(m.centers())[1] / 59; cc = m.centers(); m.mat[tc + .035 * np.sin(np.arctan2(cc[:, 0], cc[:, 2] - .8) * 5) > .66] = 'Accent'; m.C[:] = (.80 + .20 * sstep(.1, .5, t))[:, None]; W = np.zeros((len(m.V), len(R.NAMES))); y = t
     a1, a2 = sstep(.18, .36, y), sstep(.50, .70, y); h = 1 - sstep(-.02, .06, y); W[:, R.ID['hips']] = h; W[:, R.ID['tail_1']] = (1 - a1) * (1 - h); W[:, R.ID['tail_2']] = a1 * (1 - a2); W[:, R.ID['tail_3']] = a1 * a2; m.W = W; m.B = m.V.copy(); m.sharp[:] = 180; return m
 def horn():
-    P0 = CH + v3(.044, -.028, .212); C = resample([P0 - v3(.012, -.012, .018), P0 + v3(.012, .002, .022), P0 + v3(.038, .040, .050), P0 + v3(.052, .092, .044), P0 + v3(.050, .122, .008), P0 + v3(.050, .118, -.026)], 34); t = np.linspace(0, 1, 34); r = .0185 * (1 - t) ** .72 + .0022; r = r * (1 + .075 * np.abs(np.sin(t * 34)) * (1 - t)); m = tube(C, r, 9, 'Skin', flat=.86); g = np.r_[np.repeat(t, 9), 0, 1]; m.C[:] = (.62 - .30 * g + .10 * np.sin(g * 68))[:, None] * A([1, .92, .88]); m.sharp[:] = 180; return m.bind(head=1)
+    """swept back ram-like horns with ember tips"""
+    P0 = CH + v3(.046, -.030, .208); C = resample([P0 - v3(.012, -.014, .020), P0 + v3(.016, -.004, .026), P0 + v3(.046, .030, .062), P0 + v3(.070, .088, .076), P0 + v3(.078, .142, .058), P0 + v3(.082, .182, .078)], 40); t = np.linspace(0, 1, 40); r = .0230 * (1 - t) ** .75 + .0008; r = r * (1 + .07 * np.sign(np.sin(t * 46)) * (1 - t) * (t < .62)); m = tube(C, r, 10, 'Skin', flat=.86); g = np.r_[np.repeat(t, 10), 0, 1]; m.C[:] = (.50 - .22 * g)[:, None] * A([1, .92, .90]); gc = g[np.where(m.F >= 0, m.F, 0)].mean(1); m.mat[gc > .66] = 'Accent'; m.C[g > .64] = 1.; m.sharp[:] = 180; return m.bind(head=1)
+def laurel():
+    """akropolitan sprig: gold laurel leaves tucked into the hair over the left ear"""
+    ms = []; K = lambda P: skullf(P, HP0) - .026; P_ = [scalp_dir(a, e) for a, e in ((66, -4), (72, 12), (76, 28), (80, 44))]; C = resample([march(K, (C0_ + d * .24)[None], -d[None], 40)[0] for d in P_], 14); ms.append(tube(C, .0022, 5, 'Accent')); T = unit(np.gradient(C, axis=0)); N = unit(C - C0_)
+    for i, k in enumerate((1, 3, 5, 7, 9, 11, 13)):
+        g = 1 if i % 2 else -1; sd = np.cross(N[k], T[k]) * g; d = unit(T[k] * .8 + sd * (.75 if i < 6 else 0) + N[k] * .30); L = .040 - .0015 * i; t = np.linspace(0, 1, 7); w = .0095 * np.sin(np.pi * t ** .75) ** .85 + .0003; q = unit(np.cross(d, N[k])); X_ = np.stack([C[k] + d * L * tt + N[k] * .010 * tt * tt for tt in t]); rows = np.stack([X_ + q * (w * s_)[:, None] + N[k] * (.0022 * (1 - s_ * s_) + .001) for s_ in (-1, -.5, 0, .5, 1)], 1); m = grid(rows, mat='Accent'); m = m if (m.normals()[0] @ N[k]).mean() > 0 else m.flip(); m.C *= np.tile([1, 1, .72, .9, .9], 7)[:, None]; m = m.solidify(.0012); ms.append(m)
+    for i, k in enumerate((2, 6)): ms.append(lathe([(.0002, -.005), (.0042, -.002), (.0048, .001), (.0030, .004), (.0002, .005)], 8, 'Accent').move(C[k] + N[k] * .006))
+    o = join_l(ms); o.sharp[:] = 180; return o
+def join_l(ms): return join([m.bind(head=1) for m in ms])
+C0_ = CH + v3(0, .012, .140)
+def dash(f, pts, r, mat='Accent', off=.0006): 
+    C = resample([hit(f, (CH + v3(x, -.2, z))[None], (0, 1, 0), 80)[0] for x, z in pts], 9); m = seam(f, C, r, mat, off); t = np.linspace(0, 1, 9); return m
 def spikes(f):
     ms = []
     for a_, e_, l in ((62, -22, .020), (72, -31, .017), (84, -38, .013)): p = root(f, [a_], [e_])[0]; n = unit(grad(f, p[None], 3e-3))[0]; ms.append(tube([p - n * .006, p + n * l * .5 + v3(0, .003, 0), p + n * l + v3(0, .012, -.002)], [.0075, .005, .0008], 7, 'Skin', n=6)); ms[-1].C[:] = .5
@@ -58,19 +74,20 @@ def spikes(f):
 _PARTS = {}
 def build_race(r, hairs=True):
     """returns {object name: M}"""
-    race_mats(r); hp = dict(HP0); hp.update(RACES[r]['hp']); f = lambda P: head(P, hp); p = body_parts(); p.pop('_torso_full', None); a, b, w = underwear(); hm = head_mesh(hp); hm = hm.remesh_decimate(min(1, 3400 / hm.tris())); hm.sharp[:] = 180; hm.NN = head_normals(hm.V, hp); paint_head(hm, hp); Hd = [hm]; Ex = []
+    race_mats(r); hp = dict(HP0); hp.update(RACES[r]['hp']); f = lambda P: head(P, hp); p = body_parts(); p.pop('_torso_full', None); a, b, w = underwear(); hm = head_mesh(hp); hm = hm.remesh_decimate(min(1, 3400 / hm.tris())); hm.sharp[:] = 180; hm.NN = head_normals(hm.V, hp); paint_head(hm, hp); Hd = [hm]; Ex = []; Ears = []
+    if r == 'akropolitan': Ex = [laurel()]
     if r != 'fennari': e = ear_mesh().bind(head=1); Hd += [e, e.mirror()]
     a = a.remesh_decimate(.5); b = b.remesh_decimate(.5); [p.__setitem__(k_, p[k_].remesh_decimate(.76)) for k_ in ("Arms", "Hands", "Legs", "Feet", "Torso")]; [setattr(v_, "sharp", np.full(len(v_.F), 180.)) for v_ in p.values()]; p['Torso'] = p['Torso'].keep(np.array(((lambda c: (c[:, 2] > 1.385 + .5 * np.abs(c[:, 0]) - 1.1 * np.maximum(0, .045 - np.abs(c[:, 0]))) | (arm_hole(c) < .035) | (c[:, 2] < 1.0))(p['Torso'].centers()))))
     p['Legs'] = p['Legs'].keep(p['Legs'].centers()[:, 2] < .775); ex = {k: [] for k in ('Head', 'Torso', 'Arms', 'Legs')}
     if r == 'marmoreal':
-        fb = body_neck; ms, L = network(f, [(CH + v3(-.045, -.055, .20), v3(.25, 0, -1)), (CH + v3(.060, -.03, .06), v3(-.6, 0, .55))], .0024, 11, .0095, .5, 2, seed=3); ex['Head'] += [m.bind(head=1) for m in ms]; near_tint(hm, L, [.80, .72, .60], .0035)
+        fb = body_neck; fs = lambda P: skull_eye(P, hp); ms = [dash(fs, q, w) for q, w in (([(.026, .205), (.034, .180), (.030, .163), (.040, .146)], .0021), ([(.034, .180), (.050, .172), (.056, .160)], .0014), ([(.030, .163), (.018, .158), (.012, .148)], .0012), ([(.048, .068), (.042, .056), (.050, .044), (.043, .030), (.046, .018)], .0021), ([(.050, .044), (.060, .040), (.066, .050)], .0014), ([(.042, .056), (.031, .050), (.026, .042)], .0012))]; ex['Head'] += [m.bind(head=1) for m in ms]
         for k, sd, fn in (('Torso', [(v3(-.10, -.08, 1.49), v3(1, 0, -.2)), (v3(.05, .1, 1.50), v3(-.5, 0, -1))], fb), ('Arms', [(J['shoulder'] + v3(.05, -.02, .04), ADIR), (J['elbow'] + v3(0, .04, 0), ADIR + v3(0, -.3, 0)), (mx(J['shoulder']) + v3(-.05, -.03, 0), mx(ADIR) + v3(0, .3, 0)), (mx(J['elbow']) + v3(0, -.04, 0), mx(ADIR))], body), ('Legs', [(v3(.16, -.05, .74), v3(-.2, 0, -1)), (v3(-.10, -.08, .45), v3(.1, 0, -1)), (v3(-.17, .0, .72), v3(.1, .3, -1))], body)):
             ms, L = network(fn, sd, .0040, 14, .019, .45, 2, seed=len(k) * 3); 
             if k == 'Torso': ms = [m for m in ms if m.V[:, 2].min() > 1.42]
             ex[k] += ms; near_tint(p[k], L, [.82, .74, .62], .006)
-        g = [torus_ring(CH + v3(.0785, .012, .083), v3(.2, 1, .1), .0085, .0016)]; Ex = [x.bind(head=1) for x in g + [y.mirror() for y in g]]; Ex.append(crest(f))
+        g = [torus_ring(CH + v3(.0785, .012, .083), v3(.2, 1, .1), .0085, .0016)]; Ex = [x.bind(head=1) for x in g + [y.mirror() for y in g]]; 0 and Ex.append(crest(f))
     if r == 'cindral':
-        ms, L = network(f, [(CH + v3(.02, -.07, .20), v3(.35, 0, -1)), (CH + v3(-.055, -.045, .16), v3(.1, 0, -1)), (CH + v3(.055, -.03, .10), v3(-.2, -.3, -1)), (CH + v3(-.02, -.045, -.03), v3(.2, 0, -1)), (CH + v3(.05, .03, .0), v3(-.2, -.2, -1))], .0017, 12, .010, .55, 2, seed=11); ex['Head'] += [m.bind(head=1) if m.V[:, 2].min() > 1.55 else m for m in ms]; near_tint(hm, L, [.55, .36, .30], .006)
+        fs = lambda P: skull_eye(P, hp); ms = [dash(fs, q, w) for q, w in (([(.040, .066), (.0415, .055)], .0032), ([(.0495, .069), (.0520, .056)], .0036), ([(.0590, .073), (.0620, .062)], .0030))]; ms += [m.mirror() for m in ms]; ex['Head'] += [m.bind(head=1) for m in ms]
         for k, sd, fn in (('Torso', [(v3(.09, -.08, 1.49), v3(-1, 0, -.3)), (v3(-.05, .1, 1.50), v3(.5, 0, -1))], body_neck), ('Arms', [(J['shoulder'] + v3(.05, -.02, .04), ADIR), (J['shoulder'] + v3(.05, .04, 0), ADIR), (J['elbow'] + v3(0, .04, 0), ADIR + v3(0, -.3, 0)), (mx(J['shoulder']) + v3(-.05, -.03, 0), mx(ADIR)), (mx(J['shoulder']) + v3(-.05, .05, 0), mx(ADIR)), (mx(J['elbow']) + v3(0, -.04, 0), mx(ADIR))], body), ('Legs', [(v3(.16, -.05, .74), v3(-.2, 0, -1)), (v3(.10, -.09, .50), v3(.1, 0, -1)), (v3(-.10, -.08, .72), v3(-.1, 0, -1)), (v3(-.15, .0, .5), v3(.1, .3, -1))], body)):
             ms, L = network(fn, sd, .0027, 13, .020, .5, 3, seed=len(k) * 5); 
             if k == 'Torso': ms = [m for m in ms if m.V[:, 2].min() > 1.42]
@@ -80,13 +97,13 @@ def build_race(r, hairs=True):
     if r == 'fennari':
         0 and hm.tint(lambda P: 1 - (.45 * np.exp(-(((np.abs(P[:, 0]) - .036) / .017) ** 2 + ((P[:, 2] - CH[2] - .126) / .0085) ** 2)) * (P[:, 1] < -.03) + .6 * np.exp(-(np.linalg.norm(P - CH - v3(0, -.1035, .087), axis=1) / .009) ** 2))[:, None] * A([.8, .9, .95]))
         0 and hm.tint(lambda P: 1 + (.22 * np.exp(-(np.linalg.norm((sym(P) - CH - v3(.02, -.08, .035)) / v3(.035, .06, .035), axis=1)) ** 2))[:, None] * A([.6, .9, 1.2]))
-        e = fox_ear(); Ex = [e, e.mirror(), fox_tail()]
-        q = root(f, [70, 78, 87, 96, 74, 84, 93], [-8, -4, -2, -4, -20, -18, -17]); s = [x.bind(head=1) for x in locks(f, q, lambda P: np.broadcast_to(v3(.35, .75, -.55), P.shape), .058, (.006, .016), .0115, .1, seed=4)]; Ex += s + [x.mirror() for x in s]
+        e = fox_ear(); Ears = [e, e.mirror()]; Ex = [fox_tail()]
     P = {'Head': Hd + ex['Head'], 'Torso': [p['Torso'], a] + ex['Torso'], 'Arms': [p['Arms']] + ex['Arms'], 'Hands': [p['Hands']], 'Legs': [p['Legs'], b, w] + ex['Legs'], 'Feet': [p['Feet']]}
     if Ex: P['Extra'] = Ex
+    if Ears: P['Ears'] = Ears
     fl = {id(p[k_]): body_neck if k_ == 'Torso' else body_foot if k_ == 'Legs' else body_hand if k_ == 'Arms' else None for k_ in p}      # clean shading normals straight from the anatomy field
     for k_ in ('Torso', 'Legs', 'Arms'): p[k_].NN = unit(grad(body_neck if k_ == 'Torso' else body_foot if k_ == 'Legs' else body_hand, p[k_].V, 5e-3))
-    body_ = [m for k_, v in P.items() if k_ not in ('Head', 'Extra') for m in v if set(m.mat) != {'Accent'}]; bake_ao(body_, rays=12, strength=.35, floor=.72); out = {k: join(v) for k, v in P.items()}; out['Face'] = join(features(hp)); return out
+    body_ = [m for k_, v in P.items() if k_ not in ('Head', 'Extra', 'Ears') for m in v if set(m.mat) != {'Accent'}]; bake_ao(body_, rays=12, strength=.35, floor=.72); out = {k: join(v) for k, v in P.items()}; out['Face'] = join(features(hp)); return out
 def torus_ring(c, n, R_, r, mat='Accent', seg=16): a = np.arange(seg) / seg * 2 * np.pi; B = basis(n); return tube(c + (np.cos(a)[:, None] * B[:, 0] + np.sin(a)[:, None] * B[:, 1]) * R_, r, 6, mat, closed=True)
 def crest(f):
     """gold star-shaped mend on the brow"""

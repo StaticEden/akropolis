@@ -20,4 +20,12 @@ vec3 meadow(vec2 p, float j) {
 }
 // shadow side light: violet from the side, sky from above, warm bounce from below; ao only ever tints, never blackens
 vec3 shade(vec3 n, float ao) { vec3 a = mix(toon_ambient.rgb, toon_sky.rgb, clamp(n.y * 0.5 + 0.5, 0.0, 1.0) * 0.45); a += vec3(0.05, 0.03, 0.0) * clamp(-n.y, 0.0, 1.0); return a * mix(vec3(0.66, 0.56, 0.74), vec3(1.0), ao); }
-const float LIT = 0.74;
+const float LIT = 0.66;
+vec3 to_lin(vec3 c) { return pow(max(c, vec3(0.0)), vec3(2.2)); }
+// cliffs: three or four broad painted bands, warm in the south, blue in the pass. r = brush height of the rock layer - 0.5
+vec3 cliff_col(vec3 w, float r) {
+	float cold = map_kind > 0.5 ? 0.0 : smoothstep(-60.0, -150.0, w.z); float y = w.y * 0.055 + vnoise(w.xz * 0.018) * 1.6 + r * 0.10; float b = vnoise(vec2(y * 2.0, 3.0));
+	vec3 a0, a1, a2; if (map_kind > 1.5) { a0 = vec3(0.33, 0.27, 0.50); a1 = vec3(0.46, 0.38, 0.64); a2 = vec3(0.24, 0.18, 0.40); } else if (map_kind > 0.5) { a0 = vec3(0.80, 0.70, 0.74); a1 = vec3(0.93, 0.85, 0.80); a2 = vec3(0.64, 0.58, 0.74); }
+	else { a0 = mix(vec3(0.86, 0.70, 0.60), vec3(0.52, 0.61, 0.85), cold); a1 = mix(vec3(0.95, 0.83, 0.70), vec3(0.68, 0.77, 0.95), cold); a2 = mix(vec3(0.78, 0.58, 0.57), vec3(0.46, 0.48, 0.77), cold); }
+	vec3 c = mix(a0, a1, smoothstep(0.44, 0.50, b)); c = mix(c, a2, smoothstep(0.70, 0.75, b)); return c * mix(0.94, 1.05, smoothstep(0.45, 0.55, vnoise(w.xz * 0.05 + w.y * 0.03) + r * 0.3));
+}

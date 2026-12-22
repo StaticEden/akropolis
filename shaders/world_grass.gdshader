@@ -1,5 +1,5 @@
 shader_type spatial;
-render_mode cull_disabled, ambient_light_disabled, specular_disabled, skip_vertex_transform;
+render_mode cull_disabled, ambient_light_disabled, specular_disabled, skip_vertex_transform, depth_draw_always;
 #include "world_common.gdshaderinc"
 // Grass cells share one MultiMesh. Every clump finds its own ground, colour and size from the terrain maps.
 uniform sampler2D height_map : filter_nearest, repeat_disable;
@@ -19,5 +19,5 @@ void vertex() {
 	vec3 g = meadow(o.xz, 0.0); vec3 tip = g * vec3(1.18, 1.14, 0.98) + vec3(0.05, 0.05, 0.01);
 	gc = mix(g * mix(vec3(0.70, 0.86, 0.80), vec3(1.0), smoothstep(0.0, 0.45, hh)), tip, smoothstep(0.35, 1.0, hh)); gc *= mix(0.94, 1.06, COLOR.r); gc = mix(gc, vec3(0.93, 1.0, 0.62), gs * smoothstep(0.35, 0.8, hh) * 0.50);
 }
-void fragment() { NORMAL = normalize((VIEW_MATRIX * vec4(0.0, 1.0, 0.0, 0.0)).xyz); ALBEDO = clamp(gc, vec3(0.0), vec3(0.96)); EMISSION = ALBEDO * shade(vec3(0, 1, 0), 1.0); ROUGHNESS = 1.0; SPECULAR = 0.0; }
+void fragment() { NORMAL = normalize((VIEW_MATRIX * vec4(0.0, 1.0, 0.0, 0.0)).xyz); ALBEDO = clamp(gc, vec3(0.0), vec3(0.96)); EMISSION = ALBEDO * shade(vec3(0, 1, 0), 1.0); ROUGHNESS = 1.0; SPECULAR = 0.0; ALPHA = 1.0; /* drawn after the ink pass, so blades get no lines */ }
 void light() { float s = toon_ramp(LIGHT_IS_DIRECTIONAL ? 0.6 : dot(NORMAL, LIGHT), ATTENUATION, 0.10, 0.03, LIGHT_IS_DIRECTIONAL); DIFFUSE_LIGHT += LIGHT_COLOR / PI * s * LIT; }

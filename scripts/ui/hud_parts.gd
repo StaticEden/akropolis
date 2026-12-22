@@ -128,7 +128,7 @@ class DodgePips extends Control:
 			maximum = maxi(m, 1)
 			refill = r
 			key = k
-			custom_minimum_size.x = 26 + maximum * 26 + key.length() * 10
+			custom_minimum_size.x = 48 + maximum * 26
 			queue_redraw()
 
 	func _chev(x: float, f: float) -> PackedVector2Array:
@@ -145,11 +145,7 @@ class DodgePips extends Control:
 			elif i == charges and refill > 0.05:
 				draw_colored_polygon(_chev(x, refill), Color(UIStyle.TEAL.darkened(0.35), 0.9))
 			draw_polyline(LacquerBox.closed(_chev(x, 1.0)), UIStyle.PAPER, 2.0, true)
-		var f := UIStyle.font(700, true)
-		var kw := f.get_string_size(key, HORIZONTAL_ALIGNMENT_LEFT, -1, 16).x
-		var p := Vector2(size.x - 34 - (maximum - 1) * 26.0 - kw - 6, 27)
-		draw_string_outline(f, p, key, HORIZONTAL_ALIGNMENT_LEFT, -1, 16, 7, UIStyle.INK)
-		draw_string(f, p, key, HORIZONTAL_ALIGNMENT_LEFT, -1, 16, UIStyle.PAPER)
+		HudParts.keycap(self, Rect2(size.x - 34 - (maximum - 1) * 26.0 - 38, 7, 25, 24), key, 16)
 
 
 ## "27 HITS": punches in on every hit, bleeds away when the chain drops.

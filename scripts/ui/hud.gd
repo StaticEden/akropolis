@@ -78,7 +78,7 @@ func _ready() -> void:
 	_place(tracker, Control.PRESET_TOP_RIGHT, Vector2(0, 300))
 	combo = HudParts.ComboCounter.new()
 	combo.visible = false
-	_place(combo, Control.PRESET_CENTER_RIGHT, Vector2(-30, 40))
+	_place(combo, Control.PRESET_CENTER_LEFT, Vector2(24, -70))
 	log_panel = LogPanel.new()
 	_place(log_panel, Control.PRESET_BOTTOM_LEFT, Vector2(10, -14))
 	loot = Toasts.new()
@@ -87,7 +87,7 @@ func _ready() -> void:
 	notes.centered = true
 	notes.limit = 3
 	notes.alignment = BoxContainer.ALIGNMENT_BEGIN
-	_place(notes, Control.PRESET_CENTER_TOP, Vector2(0, 150))
+	_place(notes, Control.PRESET_CENTER_TOP, Vector2(0, 236))
 	_build_menu()
 	_build_hint()
 	banner = Banner.new()

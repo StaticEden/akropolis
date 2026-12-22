@@ -17,7 +17,9 @@ void fragment() {
 	if (w.z > 0.03) { a += textureGrad(tex_alb, vec3(hz ? p.yx : p.xy, l), hz ? dx.yx : dx.xy, hz ? dy.yx : dy.xy) * w.z; }
 	a /= max(a.a * 0.0 + (w.x > 0.03 ? w.x : 0.0) + (w.y > 0.03 ? w.y : 0.0) + (w.z > 0.03 ? w.z : 0.0), 0.01);
 	vec3 c = COLOR.rgb; float ao = COLOR.a; br = a.a - 0.5;
-	c = max(mix(vec3(dot(c, vec3(0.3, 0.6, 0.1))), c, 1.22), vec3(0.0));   // clean, saturated anime palette
+	c = pow(max(mix(vec3(dot(c, vec3(0.3, 0.6, 0.1))), c, 1.12), vec3(0.0)), vec3(0.84));   // clean, light anime palette: lifts the darks
+	if (k == 0) { c *= vec3(1.0, 0.965, 0.90); }
+	if (k == 5) { c = to_lin(cliff_col(wp, br)) * mix(vec3(1.0), c / max(max(c.r, max(c.g, c.b)), 0.01), 0.25); }
 	if (k == 1) { c *= mix(vec3(0.95, 0.90, 0.90), vec3(1.10, 1.05, 1.0), own); }
 	c *= mix(vec3(1.0), a.rgb * 2.0, DET[k]);
 	// one soft wash per surface: warm high up, cooler and deeper near the ground
@@ -26,10 +28,9 @@ void fragment() {
 	float sn = snow_zone(wp) * smoothstep(0.50, 0.62, n.y + br * 0.35) * smoothstep(0.2, 0.55, ao); if (k == 9) { sn = 0.0; }
 	c = mix(c, vec3(0.90, 0.94, 1.0), sn);
 	if (map_kind > 0.5 && map_kind < 1.5 && k == 5) { float g = smoothstep(0.62, 0.72, n.y + br * 0.4); c = mix(c, meadow(wp.xz, br), g); }
-	NORMAL = normalize((VIEW_MATRIX * vec4(n, 0.0)).xyz); ALBEDO = clamp(c, vec3(0.0), vec3(0.96));
+	NORMAL = normalize((VIEW_MATRIX * vec4(n, 0.0)).xyz); ALBEDO = clamp(c * 0.90, vec3(0.0), vec3(0.84, 0.81, 0.76) + sn * vec3(0.0, 0.05, 0.12));
 	EMISSION = ALBEDO * shade(n, ao);
 	METALLIC = k == 4 ? 1.0 - sn : 0.0; ROUGHNESS = 0.9; SPECULAR = 0.0;
-	if (k == 4) { ALBEDO *= 1.0; }
 }
 void light() {
 	float s = toon_ramp(dot(NORMAL, LIGHT) + br * 0.10, ATTENUATION, 0.10, 0.03, LIGHT_IS_DIRECTIONAL); vec3 L = LIGHT_COLOR / PI; DIFFUSE_LIGHT += L * s * LIT;

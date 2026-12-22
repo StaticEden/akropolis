@@ -1,12 +1,15 @@
 extends Node
 ## Visual test bench: puts every screen into realistic and extreme states and saves screenshots.
 ## xvfb-run -a -s "-screen 0 1280x720x24" $G --path . --resolution 1280x720 res://scenes/ui/ui_test.tscn -- --shots [only=a,b] [out=dir]
+## photo=<png> puts a screenshot behind the interface and switches the main 3D picture off (much faster; live portraits still render).
 ## Without --shots it stays open for playing around (player, monsters and NPCs are the real classes on a mock world).
 
 var out := "res://shots/ui"
 var only: PackedStringArray = []
 var hud: HUD
+var _photo: CanvasLayer
 var world: MockWorld
+var photo := "res://shots/ui/backdrop.png"
 
 
 func _ready() -> void:
@@ -18,7 +21,21 @@ func _ready() -> void:
 			only = a.trim_prefix("only=").split(",")
 		elif a.begins_with("out="):
 			out = a.trim_prefix("out=")
+		elif a.begins_with("photo="):
+			photo = a.trim_prefix("photo=")
 	seed(7)
+	if photo != "" and FileAccess.file_exists(photo):
+		var cl := CanvasLayer.new()
+		cl.layer = 5
+		var tr := TextureRect.new()
+		tr.texture = ImageTexture.create_from_image(Image.load_from_file(ProjectSettings.globalize_path(photo)))
+		tr.set_anchors_preset(Control.PRESET_FULL_RECT)
+		tr.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		tr.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+		cl.add_child(tr)
+		add_child(cl)
+		_photo = cl
+		get_viewport().disable_3d = true
 	if shots:
 		DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(out))
 		await _all()
@@ -77,7 +94,7 @@ func _all() -> void:
 			await _snap(c[0], 14)
 			cr.queue_free()
 			await _wait(2)
-	var hud_states := ["hud", "combat", "low", "npc", "dialogue", "options", "inventory", "tooltip", "character", "journal", "abilities", "map", "shop", "pause", "settings", "death", "boss", "level", "job", "zone", "crowd", "tip_ability", "dancer", "crack", "empty"]
+	var hud_states := ["hud", "combat", "low", "npc", "dialogue", "options", "inventory", "tooltip", "character", "journal", "abilities", "map", "shop", "pause", "settings", "death", "boss", "level", "job", "zone", "crowd", "tip_ability", "dancer", "crack", "empty", "classes", "class_locked", "wardrobe", "wardrobe_try", "wardrobe_face", "wardrobe_pet", "pieces", "boutique", "fountain", "fountain_won", "bounties", "achievements", "vn_player", "cutin", "chapter", "bossintro", "combo", "perfect"]
 	for s in hud_states:
 		if _want(s):
 			await _state(s)
@@ -90,6 +107,20 @@ func _char(cls: String, nm: String, lv: int) -> void:
 		Game.char.equipment[slot] = Game._grant(DB.CLASSES[cls].start_gear[slot], true)
 	for i in 3:
 		Game._grant("potion")
+	Game.char.merge({"stardust": 37, "eye_style": 0, "unlock_all": lv >= 5, "unlocked": [cls], "classes": {}}, true)
+	Game._upgrade_char()
+	if lv >= 5:
+		for k: Array in [["wizard", 7, 300], ["dancer", 12, 900], ["grill", 4, 100]]:
+			if k[0] != cls:
+				Game.char.classes[k[0]] = {"level": k[1], "xp": k[2], "equipment": {}}
+	Game.char.stats = {"kills": 73, "chests": 5, "best_combo": 41, "limits": 1, "bounties": 2}
+	Game.char.ach = ["a_first", "a_chest5", "a_limit"]
+
+
+func _own(ids: Array) -> void:
+	for i in ids:
+		if not i in Game.char.cos.owned:
+			Game.char.cos.owned.append(i)
 
 
 func _quest(q: String, count: Array, done := false) -> void:
@@ -170,13 +201,12 @@ func _state(s: String) -> void:
 		"empty":
 			await _game("vagabond", "Al", 1)
 			Game.char.inventory = Game.char.inventory.filter(func(e: Dictionary) -> bool: return Game.is_equipped(e.uid))
-			hud.banner._q.clear()
-			hud.banner._cur = {}
+			hud.banner.clear()
 			await _snap(s, 10)
 		"combat", "crowd":
 			await _game("samurai", "Test Hero", 10)
 			var p: Player = Game.player
-			hud.banner._q.clear(); hud.banner._cur = {}
+			hud.banner.clear()
 			_quest("mq1", [4], true); _quest("mq6", [4, 1]); _quest("sq2", [4]); _quest("sq1", [2])
 			Game.quests_changed.emit()
 			_logs()
@@ -219,14 +249,14 @@ func _state(s: String) -> void:
 			await _snap(s, 20)
 		"dancer":
 			await _game("dancer", "Mover", 7)
-			hud.banner._q.clear(); hud.banner._cur = {}
+			hud.banner.clear()
 			var pd: Player = Game.player
 			pd.set_physics_process(false)
 			pd.steps = ["noodle", "elbow", "lobster"]; pd.resource = 54.0
 			await _snap(s, 10)
 		"crack":
 			await _game("crackhead", "Rocky", 10)
-			hud.banner._q.clear(); hud.banner._cur = {}
+			hud.banner.clear()
 			var pc: Player = Game.player
 			pc.set_physics_process(false)
 			pc.resource = 91.0
@@ -234,14 +264,14 @@ func _state(s: String) -> void:
 			await _snap(s, 10)
 		"npc":
 			await _game("vagabond", "Test Hero", 1)
-			hud.banner._q.clear(); hud.banner._cur = {}
+			hud.banner.clear()
 			var n1 := get_tree().get_nodes_in_group("npc")[0] as Node3D
 			Game.player.position = n1.position + Vector3(1.4, 0.1, 3.0)
 			Game.player.set_target(n1)
 			await _snap(s, 40)
 		"dialogue", "options":
 			await _game("vagabond", "Test Hero", 1)
-			hud.banner._q.clear(); hud.banner._cur = {}
+			hud.banner.clear()
 			await _wait(8)
 			Game.talk("captain_ione")
 			if s == "options":
@@ -252,7 +282,7 @@ func _state(s: String) -> void:
 			Game.close_dialogue()
 		"inventory", "tooltip", "character":
 			await _game("samurai" if s != "tooltip" else "wizard", "Wolfeschlegelsteinhaus", 10)
-			hud.banner._q.clear(); hud.banner._cur = {}
+			hud.banner.clear()
 			_fill_bag()
 			hud.loot.visible = false
 			hud.toggle("character" if s == "character" else "inventory")
@@ -266,7 +296,7 @@ func _state(s: String) -> void:
 			await _snap(s, 14)
 		"journal":
 			await _game("vagabond", "Test Hero", 7)
-			hud.banner._q.clear(); hud.banner._cur = {}
+			hud.banner.clear()
 			for q in ["mq1", "mq2", "mq3", "mq4", "mq5"]: _quest(q, [9], true)
 			_quest("mq6", [4, 2]); _quest("sq1", [3])
 			Game.quests_changed.emit()
@@ -276,7 +306,7 @@ func _state(s: String) -> void:
 			await _snap(s, 12)
 		"abilities":
 			await _game("wizard", "Test Hero", 5)
-			hud.banner._q.clear(); hud.banner._cur = {}
+			hud.banner.clear()
 			hud.toggle("abilities")
 			await _snap(s, 12)
 			await _game("vagabond", "Test Hero", 5)
@@ -284,7 +314,7 @@ func _state(s: String) -> void:
 			await _snap("abilities_vagabond", 12)
 		"tip_ability":
 			await _game("wizard", "Test Hero", 5)
-			hud.banner._q.clear(); hud.banner._cur = {}
+			hud.banner.clear()
 			UITip.show_ability(hud.frame.slots[8], hud.frame.slots[8].ability)
 			await _snap(s, 10)
 		"map":
@@ -299,7 +329,7 @@ func _state(s: String) -> void:
 			await _snap(s, 12)
 		"shop":
 			await _game("wizard", "Test Hero", 6)
-			hud.banner._q.clear(); hud.banner._cur = {}
+			hud.banner.clear()
 			for id in ["junk_tusk", "junk_tusk", "junk_marble", "hoplite_body_u", "grove_head_e"]: Game._grant(id)
 			Game.inventory_changed.emit()
 			Game.set_ui_open("shop", true)
@@ -307,7 +337,7 @@ func _state(s: String) -> void:
 			await _snap(s, 14)
 		"pause", "settings":
 			await _game("vagabond", "Test Hero", 2)
-			hud.banner._q.clear(); hud.banner._cur = {}
+			hud.banner.clear()
 			hud.toggle("pause")
 			if s == "settings":
 				hud.windows.pause._show(true)
@@ -319,7 +349,7 @@ func _state(s: String) -> void:
 			await _snap(s, 14)
 		"boss":
 			await _game("samurai", "Test Hero", 10)
-			hud.banner._q.clear(); hud.banner._cur = {}
+			hud.banner.clear()
 			var k := _mon("kolossus")
 			k.set_physics_process(false)
 			Game.player.set_physics_process(false)
@@ -330,9 +360,100 @@ func _state(s: String) -> void:
 			k.add_status("petals", 8.0, 1.0)
 			k.casting = {"name": "Load-Bearing Slam", "t": 1.4, "total": 3.0, "marks": []}
 			await _snap(s, 20)
+		"classes", "class_locked":
+			await _game("samurai", "Test Hero", 14 if s == "classes" else 3)
+			hud.banner.clear()
+			hud.toggle("classes")
+			if s == "class_locked":
+				(hud.windows.classes as ClassesWindow)._sel = "grill"
+				hud.windows.classes.refresh()
+			await _snap(s, 30)
+		"wardrobe", "wardrobe_try", "wardrobe_face", "wardrobe_pet", "pieces", "boutique":
+			await _game("samurai", "Test Hero", 12)
+			hud.banner.clear()
+			_own(["yukata", "cat_ears", "wings_paper", "hc_sakura", "pet_sprout", "mount_stag", "dye_pink", "aura_petals", "look_frost_body", "look_grove_legs", "look_hoplite_head"])
+			Game.char.cos.worn = {"haircolor": "hc_sakura", "title": "title_newcomer"}
+			if s == "boutique":
+				Game.open_boutique.emit("shop")
+			else:
+				hud.toggle("wardrobe")
+			var ww := hud.windows.wardrobe as WardrobeWindow
+			match s:
+				"wardrobe_try":
+					ww._set_kind("back")
+					for k in ["wings_neon", "techwear", "shades_star", "aura_petals"]: ww._select(k)
+					ww._kind = "outfit"; ww._select("techwear")
+				"wardrobe_face": ww._set_kind("hair"); ww._select("hair_09")
+				"wardrobe_pet": ww._set_kind("mount"); ww._select("mount_stag")
+				"pieces": ww._set_kind("pieces"); ww._select("look_frost_body")
+				"boutique": ww._select("royal")
+			await _snap(s, 24)
+		"fountain", "fountain_won":
+			await _game("wizard", "Test Hero", 8)
+			hud.banner.clear()
+			Game.open_boutique.emit("fountain")
+			if s == "fountain_won":
+				(hud.windows.fountain as FountainWindow)._draw_one()
+				(hud.windows.fountain as FountainWindow)._art._rt = 1.6
+			await _snap(s, 14)
+		"bounties":
+			await _game("vagabond", "Test Hero", 7)
+			hud.banner.clear()
+			Game.bounties()
+			Game.accept_bounty("b1")
+			Game.char.bounties.b1.have = 2
+			Game.open_board.emit()
+			await _snap(s, 24)
+		"achievements":
+			await _game("vagabond", "Test Hero", 7)
+			hud.banner.clear()
+			hud.toggle("achievements")
+			await _snap(s, 12)
+		"vn_player":
+			await _game("samurai", "Wolfeschlegelsteinhaus", 10)
+			hud.banner.clear()
+			Game.set_ui_open("dialogue", true)
+			Game.dialogue_opened.emit("rival_kassandros", Game.parse_pages("rival_kassandros", ["smug|Ah, the assistant. You may have heard me arrive.", "player:surprised|You fought Kolossus? I was under the impression that I fought Kolossus, at some length, with witnesses, a certain amount of marble in my hair and a bill from the council."]), [{"id": "bye", "text": "Farewell"}])
+			await _wait(4)
+			hud.dialogue._page = 1
+			hud.dialogue._show_page()
+			hud.dialogue._text.visible_characters = -1
+			await _snap(s, 20)
+			Game.close_dialogue()
+		"cutin", "chapter", "bossintro":
+			await _game("samurai" if s != "chapter" else "vagabond", "Test Hero", 10)
+			hud.banner.clear()
+			hud.cinema.prepare()
+			await _wait(6)
+			if s == "cutin":
+				var li: Array = DB.LIMITS.samurai
+				Game.limit_cutin.emit("samurai", li[0], li[1], Color(li[4]))
+			elif s == "chapter":
+				Game.chapter_card.emit("Chapter 2", "The Sky Is Also Unfinished")
+			else:
+				hud.cinema.boss("kolossus", "Kolossus", "The Unfinished")
+			hud.cinema._t = 0.5 if s != "chapter" else 1.4
+			hud.cinema.set_process(false)
+			for i in 6:
+				await _wait(1)
+				hud.cinema.set_process(true); hud.cinema._process(0.03); hud.cinema.set_process(false)
+			await _snap(s, 3)
+			hud.cinema.set_process(true)
+		"combo", "perfect":
+			await _game("grill", "Test Hero", 14)
+			hud.banner.clear()
+			var pg: Player = Game.player
+			pg.set_physics_process(false)
+			pg.limit = 100.0 if s == "combo" else 64.0
+			pg.dodge_charges = 1; pg.dodge_t = 3.0
+			pg.resource = 70
+			pg.cooldowns = {"charcoal_dash": 8.0, "dad_joke": 21.0}
+			for i in 12: Game.combo_changed.emit(87 + i)
+			Game.damage_number.emit(pg.center(), 0, "perfect")
+			await _snap(s, 10)
 		"level", "job", "zone":
 			await _game("vagabond", "Test Hero", 9)
-			hud.banner._q.clear(); hud.banner._cur = {}
+			hud.banner.clear()
 			if s == "level":
 				Game.level_up.emit(10)
 				Game.toast.emit("New ability: Stubborn", "Take 40% less damage for 10 seconds.")

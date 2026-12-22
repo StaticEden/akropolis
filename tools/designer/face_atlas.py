@@ -102,8 +102,8 @@ def iris(st):
     v = .30 + .62 * np.clip(.42 - .85 * y, 0, 1)                                                    # dark under the lid, glowing at the bottom
     cres = np.exp(-(((np.hypot(x / .60, (y + .16) / .66)) - .95) / .16) ** 2) * sm(.10, -.35, y); v = v + .38 * cres
     sp = (np.cos(an * 22 + .6) * .5 + .5) ** 3 * sm(.42, .55, r) * (1 - sm(.80, .90, r)) * sm(.35, -.35, y); v = v + .22 * sp
-    pr = .40 if st == 'round' else .34; pup = aa(np.hypot(x / pr, (y - .02) / (pr * 1.18)) - 1, .06); ring = aa(np.maximum(.86 - r, r - 1.02), .05); up = sm(.30, .75, y) * .40
-    g = np.clip(np.maximum(np.maximum(pup, ring * .92), up * (r < 1)), 0, 1)
+    ring = aa(np.maximum(.86 - r, r - 1.02), .05); up = sm(.30, .75, y) * .40                    # the pupil is drawn by the shader (round, slit)
+    g = np.clip(np.maximum(ring * .92, up * (r < 1)), 0, 1)
     hl = aa(np.hypot((x + .30) / .245, (y - .42) / .285) - 1, .05); hl = np.maximum(hl, aa(np.hypot((x - .32) / .125, (y + .40) / .145) - 1, .09)); hl = np.maximum(hl, aa(np.hypot((x + .02) / .07, (y + .62) / .06) - 1, .15) * .8)
     return np.stack([np.clip(v, 0, 1), g, hl], -1)
 if __name__ == '__main__':

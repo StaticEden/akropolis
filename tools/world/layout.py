@@ -106,7 +106,8 @@ for x,z,q in ((28,208,12),(-22,-150,12)): soil=np.maximum(soil,ss(q+3,q-4,np.hyp
 snow=np.clip(ss(-92,-150,Z+7*n2+5*n1)+ss(52,74,H+5*n2)*(Z<60),0,1); snow=snow*(1-.75*soil*(Z<0))*np.where(arena<33,.35+.25*n2,1); snow=np.where(r<93,0,snow)
 grass=(1-pave)*(1-soil)*(1-np.clip(snow*1.3,0,1))*np.where(r<90,ss(.0,.9,n2+.2)*.8,ss(-1.3,.2,n1+.6*n2+.7)); grass*=ss(44,34,slope)*(H>2.5)
 sp=np.clip(np.dstack([pave,soil*(1-pave),snow*(1-pave*.6),grass]),0,1)
-_n=np.dstack([-gx,np.ones_like(gx),-gz]); _n/=np.linalg.norm(_n,axis=2)[...,None]; Image.fromarray(((_n*.5+.5)*255+.5).astype(np.uint8),'RGB').save(OUT+'/tnormal.png')
+_k=ss(28,46,slope)[...,None]; _g=[np.gradient(gaussian_filter(H,q_)) for q_ in (1.0,4.0)]; _n=np.dstack([-_g[0][1],np.ones_like(gx),-_g[0][0]])*(1-_k)+np.dstack([-_g[1][1],np.ones_like(gx),-_g[1][0]])*_k;   # steep rock is lit from a smoothed shape: broad planes, no comb lines
+ _n/=np.linalg.norm(_n,axis=2)[...,None]; Image.fromarray(((_n*.5+.5)*255+.5).astype(np.uint8),'RGB').save(OUT+'/tnormal.png')
 Image.fromarray((sp*255).astype(np.uint8),'RGBA').save(OUT+'/splat.png'); H.tofile(OUT+'/height.f32')
 # ---------------- placement ----------------
 COL=json.load(open(OUT+'/colliders.json')); I={}; OB=[]; LIGHT=[]; DECK=[]; CHECK=[]

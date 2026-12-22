@@ -15,6 +15,9 @@ uniform float mouth_cell = 0.0;       // 10 = talk wide, 11 = talk small
 uniform vec2 gaze = vec2(0.0);        // x to the character's left, y up
 uniform float iris_scale = 1.0;
 uniform float eye_glow = 0.0;
+uniform vec2 pupil = vec2(0.36, 0.43); // half axes, slit = vec2(0.13, 0.62)
+uniform vec4 iris_ring : source_color = vec4(0.0); // alpha > 0 = coloured outer ring
+uniform float fang = 0.0;
 uniform float blush = 0.25;
 uniform float hatch = 0.0;
 uniform float sweat = 0.0;
@@ -43,8 +46,9 @@ void fragment() {
 		vec2 iu = clamp(vec2(0.5 + 0.5 * p.x, 0.5 - 0.5 * p.y), 0.004, 0.996); vec3 q = texture(iris_tex, vec2(iu.x * 0.5 + 0.5 * eye_style, iu.y)).rgb;
 		float hl = texture(iris_tex, vec2(clamp(0.5 + 0.5 * p.x * side, 0.004, 0.996) * 0.5 + 0.5 * eye_style, iu.y)).b;
 		vec2 er = p / (eye_style > 0.5 ? vec2(0.88, 0.98) : vec2(0.88, 0.95)); float r = length(er); float fw = max(fwidth(r), 0.004); float im = 1.0 - smoothstep(1.0 - fw, 1.0 + fw, r);
-		vec3 dk = t * t * 0.45 + t * 0.10 + vec3(0.015, 0.0, 0.03); vec3 lt = mix(t, vec3(1.0), 0.30) * 1.12; vec3 ic = mix(dk, t, smoothstep(0.22, 0.62, q.r)); ic = mix(ic, lt, smoothstep(0.70, 1.15, q.r)); ic = mix(ic, t * 0.10 + vec3(0.02, 0.008, 0.035), q.g);
-		c = mix(white, ic, im); em = im * (1.0 - q.g) * eye_glow; c = mix(c, vec3(1.0), hl * step(r, 1.25)); em = max(em, hl * 0.35);
+		vec3 dk = t * t * 0.45 + t * 0.10 + vec3(0.015, 0.0, 0.03); vec3 lt = mix(t, vec3(1.0), 0.30) * 1.12; vec3 ic = mix(dk, t, smoothstep(0.22, 0.62, q.r)); ic = mix(ic, lt, smoothstep(0.70, 1.15, q.r)); vec3 pc = t * 0.10 + vec3(0.02, 0.008, 0.035); ic = mix(ic, pc, q.g); float rg = smoothstep(0.70, 0.74, r) * (1.0 - smoothstep(0.90, 0.94, r)) * iris_ring.a; ic = mix(ic, iris_ring.rgb * mix(0.75, 1.25, smoothstep(0.4, -0.5, p.y)), rg);
+		float pr = length((p - vec2(0.0, 0.02)) / pupil); float pf = max(fwidth(pr), 0.01); ic = mix(ic, pc, 1.0 - smoothstep(1.0 - pf, 1.0 + pf, pr));
+		c = mix(white, ic, im); em = im * max((1.0 - q.g) * eye_glow, rg * 0.35); c = mix(c, vec3(1.0), hl * step(r, 1.25)); em = max(em, hl * 0.35);
 		float ln = gain(m.r); float cr = m.b * 0.75; a = max(m.g, max(ln, cr * (1.0 - m.g))); vec3 crease = skin_color.rgb * vec3(0.55, 0.40, 0.42);
 		c = mix(mix(crease, c, clamp(m.g * 1.5, 0.0, 1.0)), ink, ln * step(0.004, m.r)); em *= m.g * (1.0 - ln);
 	} else if (k <= 3) { a = gain(cell(l, brow_cell, 2.0).r); c = mix(hair_color.rgb * 0.42, ink, 0.25); }
@@ -52,6 +56,7 @@ void fragment() {
 		float col = mouth_cell; float row = 3.0; if (mouth_cell > 9.5) { col = mouth_cell - 8.0; row = 4.0; }
 		vec3 m = cell(l, col, row); vec3 in_c = mix(vec3(0.33, 0.045, 0.07), vec3(0.93, 0.36, 0.36), smoothstep(0.2, 0.5, m.b)); in_c = mix(in_c, vec3(1.0, 0.98, 0.96), smoothstep(0.6, 0.95, m.b));
 		vec3 ml = mix(vec3(0.20, 0.05, 0.07), skin_color.rgb * vec3(0.32, 0.16, 0.18), 0.5); float ln = gain(m.r); a = max(m.g, ln); c = mix(in_c, ml, ln);
+		if (fang > 0.5 && (mouth_cell < 0.5 || abs(mouth_cell - 2.0) < 0.5 || abs(mouth_cell - 6.0) < 0.5)) { vec2 fp = l - (mouth_cell > 1.5 && mouth_cell < 2.5 ? vec2(0.255, 0.05) : vec2(0.185, -0.035)); float fd = max(abs(fp.x) - 0.062 * clamp(1.0 + fp.y / 0.155, 0.0, 1.0), fp.y); float fw2 = max(fwidth(fp.y), 0.004); float fi = 1.0 - smoothstep(-fw2, fw2, fd); float fo = 1.0 - smoothstep(-fw2, fw2, fd - 0.022); c = mix(c, ml, fo * (1.0 - ln)); c = mix(c, vec3(1.0), fi * (1.0 - ln)); a = max(a, fo); }
 	} else if (k == 5) { a = cell(l, 4.0, 4.0).r * 0.75; c = skin_color.rgb * vec3(0.62, 0.40, 0.42); }
 	else if (k <= 7) { vec3 m = cell(k == 7 ? vec2(-l.x, l.y) : l, 5.0, 4.0); vec3 bl = mix(vec3(0.95, 0.25, 0.28), skin_color.rgb * vec3(1.05, 0.45, 0.45), 0.35); a = max(m.g * blush * 0.7, m.b * hatch); c = mix(bl, bl * vec3(0.75, 0.35, 0.4), m.b * hatch); }
 	else if (k == 8) { if (sweat < 0.5) { discard; } vec3 m = cell(l, 6.0, 4.0); a = max(m.g, m.r); c = mix(vec3(0.55, 0.82, 1.0), vec3(0.16, 0.30, 0.55), m.r); c = mix(c, vec3(1.0), m.b); }

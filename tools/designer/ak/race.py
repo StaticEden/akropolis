@@ -46,7 +46,7 @@ def underwear():
     a = cloth(body_neck, lambda P: .0045 + .0010 * noise(P, 22, 3), [lambda P: arm_hole(P), lambda P: 1.418 + .55 * np.abs(P[:, 0]) - 1.1 * np.maximum(0, .045 - np.abs(P[:, 0])) + .25 * np.maximum(P[:, 1], 0) - P[:, 2], lambda P: P[:, 2] - .985],
               (symaxis(.24, .0145), axis(-.17, .175, .0145), axis(.96, 1.52, .0165)), inner=False)
     b = cloth(body, lambda P: .0055 + .0022 * fold(P, (.3, 0, 1), 16, 1, seed=4), [lambda P: 1.005 - P[:, 2], lambda P: P[:, 2] - (.735 - .02 * np.abs(P[:, 0]) / .1)], (symaxis(.22, .0145), axis(-.16, .185, .0145), axis(.70, 1.03, .0165)), inner=False)
-    w = band(body, .998, .015, .0085, 'Cloth'); w.C *= .62; a.C *= A([1, .97, .92]); b.C *= A([.62, .60, .60])
+    w = band(body, .998, .015, .0085, 'Cloth'); w.C[:] = A([1.6, 1.5, 1.3]) * .6; b.C *= A([.72, .70, .78])
     return a, b, w
 def arm_hole(P, x=.150, r=.086):
     """>0 on the torso side of a sleeveless arm opening"""

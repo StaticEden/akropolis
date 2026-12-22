@@ -65,7 +65,8 @@ class Mesh:
         """recolour the region g(P) < 0 with an exact, clean edge: triangles are split along the curve"""
         d = g(s.V); F = s.F; act = np.ones(len(F), bool) if only is None else np.isin(s.mat, [only] if isinstance(only, str) else only)
         L = np.sqrt(np.linalg.norm(s.fn(), axis=1)).mean(); u = np.unique(F[act]); m = np.zeros(len(d), bool); m[u] = True; d = np.where(m & (np.abs(d) < L * .06), 0, d)
-        sd = np.sign(d)[F]; cr = act & (sd.max(1) > 0) & (sd.min(1) < 0); s.norm(); s.mat[act & ~cr & (sd.max(1) <= 0)] = mat
+        sd = np.sign(d)[F]; cr = act & (sd.max(1) > 0) & (sd.min(1) < 0); s.norm()
+        if mat is not None: s.mat[act & ~cr & (sd.max(1) <= 0)] = mat
         if not cr.any(): return s
         V, N, C, W = [s.V], [s.N], [s.C], [s.W] if s.W is not None else None; nv = len(s.V); cache = {}; nf, nm, nw = [], [], []
         def mid(a, b):
@@ -84,11 +85,20 @@ class Mesh:
                 if da >= 0: pos.append(a)
                 if da <= 0: neg.append(a)
                 if da * db < 0: e = mid(a, b); pos.append(e); neg.append(e)
-            for poly, mm in ((pos, s.mat[i]), (neg, mat)):
+            for poly, mm in ((pos, s.mat[i]), (neg, s.mat[i] if mat is None else mat)):
                 for j in range(1, len(poly) - 1): nf.append([poly[0], poly[j], poly[j + 1]]); nm.append(mm); nw.append(s.fw[i])
         k = ~cr; s.F = np.r_[F[k], np.array(nf)]; s.mat = np.r_[s.mat[k], np.array(nm, object)]; s.fw = np.r_[s.fw[k], nw]; s.V = np.concatenate(V); s.N = np.concatenate(N); s.C = np.concatenate(C)
         if W is not None: s.W = np.concatenate(W)
         return s
+    def region(s, gs, mat, only=None):
+        """faces where every g < 0; cuts along each g, so thin stripes survive on coarse meshes"""
+        for g in gs: s.paint(g, None, only)
+        c = s.cen(); k = np.all([g(c) < 0 for g in gs], 0)
+        if only is not None: k &= np.isin(s.mat, [only] if isinstance(only, str) else only)
+        s.mat[k] = mat; return s
+    def stripe(s, u, at, w, mat, only=None, more=()):
+        """line where the coordinate u(P) is within w of `at`"""
+        return s.region([lambda P: u(P) - at - w, lambda P: at - w - u(P), *more], mat, only)
     def keep(s, m):
         s.norm(); s.F = s.F[m]; s.mat = s.mat[m]; s.fw = s.fw[m]; u = np.unique(s.F); r = np.full(len(s.V), -1); r[u] = np.arange(len(u)); s.F = r[s.F]; s.V, s.N, s.C = s.V[u], s.N[u], s.C[u]
         if s.W is not None: s.W = s.W[u]
@@ -277,6 +287,19 @@ def eye(fc, w, h, iris='Eyes', at=(0, 0), look=(0, 0), lid=None, low=None, isize
     if shine:
         L.append(fc.shape(circ(r * .30 * shine, 14, r * .36 * shine) + at + c + [-.38 * r, .42 * r], 'Glow.shine', nr=2)); L.append(fc.shape(circ(r * .15 * shine, 12) + at + c + [.40 * r, -.42 * r], 'Glow.shine', nr=2, lift=fc.k))
     return L
+def handm(W, d, n, r=1., curl=(18, 26, 22), spread=6., thumb=30, h=.0062, mat='Skin', dec=.6):
+    """slim anime hand as one body. W wrist, d finger direction, n palm normal (the side fingers curl to); r scale"""
+    d = unit(d); n = A(n, float); n = unit(n - (n @ d) * d); s = np.cross(d, n); F = np.stack([s, d, n], 1); ch = []; c = np.cumsum(rad(A(curl, float)))
+    for i, (x, l) in enumerate(((-.027, .058), (-.0095, .066), (.0085, .062), (.0255, .049))):
+        a = rad(spread * (i - 1.5)); p = v3(x, .082, 0); q = [p - v3(0, .03, 0), p]; seg = (l * .46, l * .32, l * .26)
+        for j in range(3): q.append(q[-1] + v3(sin(a) * cos(c[j]), cos(a) * cos(c[j]), sin(c[j])) * seg[j])
+        ch.append((q, [.0125, .0108, .0098, .0088, .0066]))
+    a = rad(thumb); ch.append(([v3(-.018, .022, .006), v3(-.018 - .030 * sin(a + .25), .040, .012), v3(-.022 - .050 * sin(a + .2), .062, .020), v3(-.024 - .056 * sin(a), .086, .026)], [.0145, .0125, .0108, .0070]))
+    def f(P):
+        q = (P - W) @ F / r; b = smin(ell(q, (0, .048, -.001), (.036, .046, .0150)), cone(q, (0, -.02, 0), (0, .03, 0), .0205, .022), .02)
+        for C, R_ in ch: b = smin(b, chain(q, C, R_, .003), .0045)
+        return b * r
+    o = A(W) + F @ v3(0, .06, .02) * r; e = np.full(3, .125) * r; m = body(f, o - e, o + e, h * r, mat, dec, relax=1); m = m.keep(np.ones(len(m.F), bool)); return m
 def blush(fc, at, w, h, mat='Face.blush'): return fc.shape(circ(w, 18, h) + A(at, float), mat, nr=2)
 
 # ------------------------------------------------------------------ rig and actions
@@ -313,16 +336,16 @@ class Rig:
     def both(s, ms): ms = ms if isinstance(ms, list) else [ms]; return ms + [m.mirror(s) for m in ms]
     def solve(s, pose, st=None, dt=1 / 30.):
         G, P, L = {}, {}, {}; done, ks = {}, {}
-        for c, (u, l, e, pole) in s.chains.items():
+        for c, (u, l, e, pole, *_) in s.chains.items():
             if '>' + c in pose: done[u] = c
         for n, p, h, t in s.b:
             Gp = G[p] if p else np.eye(3); o = A(pose.get('@' + n, (0, 0, 0)), float); L[n] = o; P[n] = (P[p] + Gp @ (h - s.d[p][2]) if p else h) + Gp @ o
             if n in ks: G[n] = ks[n]; continue
             r = pose.get(n); G[n] = Gp @ E(*r) if r is not None else Gp.copy()
             if n in done:
-                u, l, e, pole = s.chains[done[n]]; q = pose['>' + done[n]]; lh, lt = s.d[l][2], s.d[l][3]; T = lt + A(q[:3], float); pw = A(pole, float); k, a_, pp = ik(P[n], T, np.linalg.norm(lh - h), np.linalg.norm(lt - lh), pw); r1, r2 = unit(lh - h), unit(lt - lh)
+                u, l, e, pole, *rl = s.chains[done[n]]; q = pose['>' + done[n]]; lh, lt = s.d[l][2], s.d[l][3]; T = lt + A(q[:3], float); pw = A(pole, float); Gr = G[rl[0]] if rl else np.eye(3); T = P[rl[0]] + Gr @ (T - s.d[rl[0]][2]) if rl else T; pp0 = Gr @ pw; k, a_, pp = ik(P[n], T, np.linalg.norm(lh - h), np.linalg.norm(lt - lh), pp0); r1, r2 = unit(lh - h), unit(lt - lh)
                 G[n] = align(r1, pw, unit(k - P[n]), pp); ks[l] = align(r2, pw, unit(a_ - k), pp)
-                if e: ks[e] = E(-(q[3] if len(q) > 3 else 0), q[4] if len(q) > 4 else 0, q[5] if len(q) > 5 else 0)
+                if e: ks[e] = Gr @ E(-(q[3] if len(q) > 3 else 0), q[4] if len(q) > 4 else 0, q[5] if len(q) > 5 else 0)
             elif st is not None and n in s.springs:
                 k, c, g = s.springs[n]; d = G[n] @ (t - h); T = P[n] + d
                 if n not in st: st[n] = [T.copy(), np.zeros(3), P[n].copy()]
@@ -347,6 +370,16 @@ class Rig:
                 if z is not None and np.abs(dat - z).max() < 1e-6: continue
                 for j in range(k): fc = act.fcurves.new(f'pose.bones["{n}"].{path}', index=j); fc.keyframe_points.add(N); fc.keyframe_points.foreach_set('co', np.stack([np.arange(N), dat[:, j]], 1).ravel()); fc.keyframe_points.foreach_set('interpolation', [1] * N); fc.update()
         act.use_frame_range = True; act.frame_start = 0; act.frame_end = N - 1
+def rescale(ms, rg, acts, K):
+    """design in human units, ship in game size"""
+    for m in ms: m.V = m.V * K
+    rg.b = [(n, p, h * K, t * K) for n, p, h, t in rg.b]; rg.d = {x[0]: x for x in rg.b}; rg.springs = {k: (a, b, g * K) for k, (a, b, g) in rg.springs.items()}
+    for _, fr in acts.values():
+        for f in fr:
+            for k in list(f):
+                if k[0] == '@': f[k] = tuple(x * K for x in f[k])
+                elif k[0] == '>': f[k] = tuple(x * K if i < 3 else x for i, x in enumerate(f[k]))
+    return ms, rg, acts
 def loop(dur, fn): n = int(round(dur * 30)); r = [fn(i / n) for i in range(n + 1)]; return ('loop', r)
 def keys(ks, base=None, dur=None, over=None):
     """[(seconds, pose)] pchip interpolated; poses are added on top of base. over(t) -> pose adds continuous motion"""
@@ -435,3 +468,30 @@ def model(path):
 def build(names):
     for p in REG:
         if any(n == p.split('/')[-1] or n == p or n == p.split('/')[0] for n in names): fresh(); save(p + '.glb', *REG[p]())
+
+# ------------------------------------------------------------------ shared creature helpers
+def cloud(pts, h, mat='Cloud', k=.03, dec=.5, lo=None, hi=None, **kw):
+    """cumulus made of balls [(x, y, z, r)]"""
+    q = A(pts, float); f = lambda P: (lambda d: d)(__import__('functools').reduce(lambda a, b: smin(a, b, k), [sph(P, c[:3], c[3]) for c in q])); m = body(f, (q[:, :3] - q[:, 3:]).min(0) - h * 2, (q[:, :3] + q[:, 3:]).max(0) + h * 2, h, mat, dec, relax=1); return m
+def on(k, m=1.): return ((k * m - 1),) * 3                                   # scale channel: 0 hidden .. 1 shown
+def step(p, stride, lift, duty=.6, toe=30):
+    """foot path for phase p, planted for `duty`: (x, y, z, pitch)"""
+    p = p % 1
+    if p < duty: u = p / duty; return (0, stride * (u - .5), 0, 0)
+    u = (p - duty) / (1 - duty); e = u * u * (3 - 2 * u); return (0, stride * (.5 - e), lift * sin(pi * u), -toe * sin(pi * min(1, u * 1.3)))
+def quadrig(S, tail=3, extra=(), springs=None, jaw=True):
+    """S: hip mid sh nk (base of the neck to skull) nose, t0..tn, f0..f3, h0..h3, e0 e1, eye, jaw0 jaw1; left side"""
+    B = [('root', None, (0, 0, 0), (0, 0, .1)), ('body', 'root', S['hip'], S['mid']), ('chest', 'body', S['mid'], S['sh']), ('neck', 'chest', S['sh'], S['nk']), ('head', 'neck', S['nk'], S['nose'])]; ch = {}
+    if jaw: B.append(('jaw', 'head', S['jaw0'], S['jaw1']))
+    for i in range(tail): B.append((f'tail_{i + 1}', 'body' if i == 0 else f'tail_{i}', S['t'][i], S['t'][i + 1]))
+    for s, q in (('L', 1), ('R', -1)):
+        m = lambda p: A(p, float) * v3(q, 1, 1)
+        for a, k in (('fore', 'f'), ('hind', 'h')): B += [(f'{a}_up_{s}', 'chest' if k == 'f' else 'body', m(S[k + '0']), m(S[k + '1'])), (f'{a}_lo_{s}', f'{a}_up_{s}', m(S[k + '1']), m(S[k + '2'])), (f'{a}_ft_{s}', f'{a}_lo_{s}', m(S[k + '2']), m(S[k + '3']))]; ch[k + s] = (f'{a}_up_{s}', f'{a}_lo_{s}', f'{a}_ft_{s}', (0, 1 if k == 'f' else -1, 0))
+        B += [('ear_' + s, 'head', m(S['e0']), m(S['e1'])), ('eye_' + s, 'head', m(S['eye']), m(S['eye']) + v3(0, 0, .1))]
+    return Rig(B + list(extra), ch, springs)
+FEET = {'>fL': (0, 0, 0, 0), '>fR': (0, 0, 0, 0), '>hL': (0, 0, 0, 0), '>hR': (0, 0, 0, 0)}
+def feet(f=(0, 0, 0), h=None): h = f if h is None else h; return {'>fL': f, '>fR': f, '>hL': h, '>hR': h}
+def quadwalk(t, H, stride, lift, bounce=1.):
+    a = 2 * pi * t; o = {'@body': (.008 * H * sin(a), 0, .022 * H * bounce * sin(2 * a + .5)), 'body': (2 * bounce * sin(2 * a), 4 * sin(a), 2.5 * sin(a)), 'chest': (-2 * bounce * sin(2 * a), -6 * sin(a), -2 * sin(a)), 'neck': (5 * bounce * sin(2 * a - .4), 3 * sin(a), 0), 'head': (-5 * bounce * sin(2 * a - .9), 2 * sin(a), 0), 'ear_L': (0, 0, 6 * sin(2 * a)), 'ear_R': (0, 0, -6 * sin(2 * a))}
+    for c, ph in (('hL', 0), ('fL', .28), ('hR', .5), ('fR', .78)): o['>' + c] = step(t + ph, stride, lift)
+    return o

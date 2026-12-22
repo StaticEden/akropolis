@@ -15,6 +15,7 @@ const FACE_FX := {"neutral": {}, "blink": {}, "happy": {"blush": 0.75, "hatch": 
 	"sad": {"iris": 1.02, "gaze": Vector2(0, -0.05), "blush": 0.45}, "smug": {"blush": 0.45, "gaze": Vector2(0.10, 0.03)}, "hurt": {"blush": 0.6, "sweat": 1.0}, "dead": {"blush": 0.0, "sweat": 0.0}, "focused": {"iris": 0.95, "blush": 0.1}}
 const ANIM_FACE := {"hit": "hurt", "die": "dead", "attack_1": "angry", "attack_2": "angry", "attack_3": "angry", "iaijutsu": "focused", "combat_idle": "focused", "combat_run": "focused", "cast_loop": "focused", "cast_release": "angry", "ultimate": "focused", "shield_bash": "angry",
 	"cheer": "happy", "victory": "happy", "wave": "happy", "sparkle_cast": "happy", "transform": "surprised", "dance_1": "happy", "dance_2": "smug", "dance_3": "smug", "dance_4": "happy", "dance_5": "happy", "dance_6": "smug", "air_spin": "focused", "dash": "focused"}
+const EARS := {"sad": -0.9, "hurt": -1.0, "dead": -1.0, "angry": -0.45, "surprised": 1.0, "happy": 0.7, "focused": 0.4, "smug": 0.3}
 const FACE_SHADER := preload("res://shaders/toon_face.gdshader")
 const HAIR_SHADER := preload("res://shaders/char_hair.gdshader")
 const HAIR_LINE := preload("res://shaders/char_hair_line.gdshader")
@@ -42,6 +43,10 @@ var _blink_t := -1.0
 var _gaze := Vector2.ZERO
 var _gaze_in := 1.5
 var _talk_t := 0.0
+var _ears: MeshInstance3D
+var _ear := 0.0
+var _ear_v := 0.0
+var _twitch := 0.0
 var _sway := Vector3.ZERO
 var _sway_v := Vector3.ZERO
 var _last_head := Vector3.INF
@@ -63,7 +68,7 @@ func setup(d: Dictionary) -> void:
 	look = d.duplicate()
 	for c in get_children(): 
 		remove_child(c); c.queue_free()
-	gear_nodes.clear(); hair_nodes.clear(); _cos_nodes.clear(); weapon_node = null; current = ""; _hidden.clear(); _face_mat = null; _hair_mats.clear(); _face_now = ""; _last_head = Vector3.INF
+	gear_nodes.clear(); hair_nodes.clear(); _cos_nodes.clear(); weapon_node = null; current = ""; _hidden.clear(); _face_mat = null; _ears = null; _hair_mats.clear(); _face_now = ""; _last_head = Vector3.INF
 	var ps := _scene(DIR + "characters/race_%s.glb" % d.get("race", "akropolitan"))
 	if ps == null: ps = _scene(DIR + "characters/race_akropolitan.glb")
 	if ps == null:
@@ -81,8 +86,8 @@ func setup(d: Dictionary) -> void:
 	if _anim_lib and not player_anim.has_animation_library("c"): player_anim.add_animation_library("c", _anim_lib)
 	_scale_head()
 	_make_face()
-	_load_hair()
 	_paint(body, {"Skin": col(d.get("skin")), "Hair": col(d.get("hair_color")), "Accent": col(d.get("accent"))})
+	_load_hair()
 	_set_build(body)
 	_refresh_visibility()
 	if not cosmetics.is_empty(): set_cosmetics(cosmetics)
@@ -130,7 +135,7 @@ func _paint(n: Node, colors: Dictionary) -> void:
 				var key: String = m.resource_name.get_slice(".", 0)
 				if key == "Face": continue
 				var tone: Color = colors.get(key, m.albedo_color)
-				var glow: Color = tone if key == "Glow" or (key == "Accent" and look.get("race", "") == "cindral") else Color.BLACK
+				var glow: Color = tone if key == "Glow" or (key == "Accent" and look.get("race", "") == "cindral") else (tone * 0.35 if key == "Accent" and look.get("race", "") == "marmoreal" else Color.BLACK)
 				n.set_surface_override_material(i, Toon.material(m, key, tone, glow))
 	for c in n.get_children(): _paint(c, colors)
 
@@ -141,9 +146,10 @@ func _load_hair() -> void:
 	var ps := _scene(DIR + "characters/hair_%02d.glb" % id)
 	if ps == null: return
 	var c := col(look.get("hair_color"), Color("5a3620"))
-	var tip := col(look.get("hair_tip"), Color.from_hsv(fposmod(c.h + (0.03 if c.h < 0.17 or c.h > 0.6 else -0.03), 1.0), c.s * 0.82, minf(c.v * 1.25 + 0.06, 1.0)))
+	var ember: bool = look.get("race", "") == "cindral" and not look.has("hair_tip")
+	var tip := col(look.get("accent"), Color("ff6a1c")) if ember else col(look.get("hair_tip"), Color.from_hsv(fposmod(c.h + (0.012 if c.h < 0.17 or c.h > 0.6 else -0.012), 1.0), c.s * 0.88, minf(c.v * 1.22 + 0.05, 1.0)))
 	var hm := ShaderMaterial.new(); hm.shader = HAIR_SHADER
-	hm.set_shader_parameter("tint", c); hm.set_shader_parameter("tip", tip); hm.set_shader_parameter("tip_amount", 1.0 if look.has("hair_tip") else 0.45)
+	hm.set_shader_parameter("tint", c); hm.set_shader_parameter("tip", tip); hm.set_shader_parameter("tip_amount", 1.0 if look.has("hair_tip") or ember else 0.6); hm.set_shader_parameter("tip_glow", 0.9 if ember else 0.0)
 	var lm := ShaderMaterial.new(); lm.shader = HAIR_LINE
 	lm.set_shader_parameter("line", Color.from_hsv(c.h, minf(c.s * 1.1 + 0.1, 0.8), c.v * 0.30))
 	hm.next_pass = lm
@@ -262,7 +268,11 @@ func _make_face() -> void:
 	_face_mat.set_shader_parameter("skin_color", col(look.get("skin"), Color("e8b48c")))
 	_face_mat.set_shader_parameter("eye_style", float(clampi(int(look.get("eye_style", 0)), 0, 1)))
 	_face_mat.set_shader_parameter("eye_glow", 0.55 if look.get("race", "") == "cindral" else 0.12)
+	match look.get("race", ""):
+		"marmoreal": _face_mat.set_shader_parameter("iris_ring", Color(col(look.get("accent"), Color("e0a93a")), 1.0))
+		"fennari": _face_mat.set_shader_parameter("pupil", Vector2(0.14, 0.60)); _face_mat.set_shader_parameter("fang", 1.0)
 	for i in n.mesh.get_surface_count(): n.set_surface_override_material(i, _face_mat)
+	_ears = body.find_child("Ears", true, false) as MeshInstance3D
 	_blink_in = randf_range(1.0, 5.0)
 
 func set_face(face: String) -> void:
@@ -310,6 +320,14 @@ func _process(dt: float) -> void:
 			_face_mat.set_shader_parameter("mouth_cell", [10.0, 11.0, 10.0, 11.0, rest, 11.0][randi() % 6] if fmod(_talk_t, 3.2) < 2.5 else rest)
 	elif _talk_t > 0.0:
 		_talk_t = 0.0; _face_mat.set_shader_parameter("mouth_cell", float(FACES.find(_face_now)))
+	if _ears:      # fox ears: -1 droop .. +1 perk, on a spring, with the odd twitch
+		_twitch -= dt
+		if _twitch < -3.0: _twitch = randf_range(-2.0, 0.12)
+		var goal := float(EARS.get(_face_now, 0.0)) + (0.5 if _twitch > 0.0 else 0.0)
+		_ear_v += ((goal - _ear) * 160.0 - _ear_v * 14.0) * minf(dt, 0.033); _ear = clampf(_ear + _ear_v * minf(dt, 0.033), -1.1, 1.2)
+		var di := _ears.find_blend_shape_by_name("droop"); var pi_ := _ears.find_blend_shape_by_name("perk")
+		if di >= 0: _ears.set_blend_shape_value(di, maxf(-_ear, 0.0))
+		if pi_ >= 0: _ears.set_blend_shape_value(pi_, maxf(_ear, 0.0))
 	# loose hair trails behind the head on a spring
 	if _hair_mats.size() == 2:
 		var h := skel.global_transform * skel.get_bone_global_pose(skel.find_bone("head")).origin
