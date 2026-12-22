@@ -133,7 +133,7 @@ func _all() -> void:
 			cr.queue_free()
 			await _wait(2)
 	_backdrop(true)
-	var hud_states := ["hud", "combat", "low", "npc", "dialogue", "options", "inventory", "tooltip", "character", "journal", "abilities", "map", "shop", "pause", "settings", "death", "boss", "level", "job", "zone", "crowd", "tip_ability", "dancer", "crack", "empty", "classes", "class_locked", "wardrobe", "wardrobe_try", "wardrobe_face", "wardrobe_pet", "pieces", "boutique", "fountain", "fountain_won", "bounties", "achievements", "vn_player", "cutin", "chapter", "bossintro", "combo", "perfect", "emotes", "photo", "waves"]
+	var hud_states := ["hud", "combat", "low", "npc", "dialogue", "options", "inventory", "tooltip", "character", "journal", "abilities", "map", "shop", "pause", "settings", "death", "boss", "level", "job", "zone", "crowd", "tip_ability", "dancer", "crack", "empty", "classes", "class_locked", "wardrobe", "wardrobe_try", "wardrobe_face", "wardrobe_pet", "pieces", "boutique", "fountain", "fountain_won", "bounties", "achievements", "vn_player", "cutin", "chapter", "bossintro", "combo", "perfect", "emotes", "photo", "waves", "input"]
 	for s in hud_states:
 		if _want(s):
 			await _state(s)
@@ -205,6 +205,71 @@ func _game(cls: String, nm: String, lv: int) -> void:
 	await _wait(4)
 
 
+func _mouse(pos: Vector2, button := 0, down := false, rel := Vector2.ZERO) -> void:
+	var e: InputEventMouse
+	if button:
+		var b := InputEventMouseButton.new()
+		b.button_index = button as MouseButton
+		b.pressed = down
+		b.button_mask = (1 << (button - 1)) as MouseButtonMask if down and button < 4 else 0 as MouseButtonMask
+		e = b
+	else:
+		var m := InputEventMouseMotion.new()
+		m.relative = rel
+		m.button_mask = MOUSE_BUTTON_MASK_RIGHT if rel != Vector2.ZERO else 0 as MouseButtonMask
+		e = m
+	e.position = pos
+	e.global_position = pos
+	get_viewport().push_input(e, true)
+
+
+## Camera must get wheel and right-drag everywhere except on an open window.
+func _input_check() -> void:
+	await _game("samurai", "Test Hero", 14)
+	hud._fake_mouse = true
+	var p: Player = Game.player
+	p.set_physics_process(false)
+	var vs := get_viewport().get_visible_rect().size
+	var bad := 0
+	for open_w in [false, true]:
+		if open_w:
+			hud.toggle("wardrobe")
+			await _wait(8)
+		var wr: Rect2 = hud.windows.wardrobe.get_global_rect()
+		for s: Array in [["middle", 0.5, 0.45], ["hero card", 0.06, 0.08], ["minimap", 0.92, 0.12], ["tracker", 0.88, 0.32], ["combo", 0.08, 0.47], ["log", 0.1, 0.9], ["hotbar", 0.45, 0.94], ["limit", 0.76, 0.92], ["menu", 0.92, 0.95]]:
+			var at := Vector2(vs.x * s[1], vs.y * s[2])
+			var inside: bool = open_w and wr.has_point(at)
+			var d0 := p.cam_dist
+			var y0 := p.cam_yaw
+			_mouse(at)
+			_mouse(at, MOUSE_BUTTON_WHEEL_DOWN, true)
+			var wheel := p.cam_dist != d0
+			p.cam_dist = 6.0
+			_mouse(at, MOUSE_BUTTON_RIGHT, true)
+			for i in 5:
+				_mouse(at + Vector2(9 * i, 0), 0, false, Vector2(9, 0))
+			var drag := p.cam_yaw != y0
+			_mouse(at, MOUSE_BUTTON_RIGHT, false)
+			await _wait(2)
+			var ok: bool = (not wheel and not drag) if inside else (wheel and drag)
+			bad += 0 if ok else 1
+			print("INPUT window=", open_w, " ", s[0], " inside=", inside, " wheel=", wheel, " drag=", drag, "" if ok else "  <-- WRONG")
+	hud.windows.wardrobe.close()
+	# every key opens and closes its window
+	for m: Array in HUD.MENU:
+		for n in 2:
+			var k := InputEventKey.new()
+			k.physical_keycode = m[3] if n == 0 or m[0] == "pause" else m[3]
+			k.keycode = k.physical_keycode
+			k.pressed = true
+			get_viewport().push_input(k)
+			await _wait(3)
+			if hud.windows[m[0]].visible != (n == 0):
+				bad += 1
+				print("INPUT key ", m[2], " press ", n + 1, "  <-- WRONG")
+	print("INPUT problems: ", bad)
+
+
 func _mon(id: String) -> Monster:
 	for m in get_tree().get_nodes_in_group("monster"):
 		if m.id == id:
@@ -230,6 +295,8 @@ func _logs() -> void:
 func _state(s: String) -> void:
 	print("state ", s)
 	match s:
+		"input":
+			await _input_check()
 		"hud":
 			await _game("vagabond", "Test Hero", 3)
 			_quest("mq1", [2])

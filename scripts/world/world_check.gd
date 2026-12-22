@@ -128,8 +128,19 @@ func _reach() -> void:   # flood the walkable grid from the spawn, then every ma
 				for j in range(-r, r + 1):
 					var e := Vector2i(roundi(p.x / G) + i, roundi(p.z / G) + j)
 					if reach.has(e) and absf(reach[e] - p.y) < 2.0: hit = true
-			if k.get_meta("jump", false): print("  (%s is a jump and glide reward)" % k.name)
+			if k.get_meta("jump", false): ok(_near_gap(k.global_position), "%s islet within a double jump" % k.name)
 			else: ok(hit, "%s can be reached" % k.name)
+func _near_gap(p: Vector3) -> bool:   # some reached cell less than 7 m from the islet's rim cells, less than 1.5 m apart in height
+	for i in range(-14, 15):
+		for j in range(-14, 15):
+			var e := Vector2i(roundi(p.x / G) + i, roundi(p.z / G) + j)
+			if not reach.has(e) or absf(reach[e] - p.y) > 1.6: continue
+			for q in range(1, 40):
+				var u := Vector2(p.x, p.z).move_toward(Vector2(e) * G, q * 0.5)
+				if w.ground_height(u.x, u.y) < w.void_y:
+					if u.distance_to(Vector2(e) * G) < 6.5: return true
+					break
+	return false
 func _areas() -> void:
 	for n: Node3D in get_nodes_in_group("monster_spawn"):
 		var r: float = n.get_meta("radius"); var c := _v2(n); var good := 0

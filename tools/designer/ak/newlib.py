@@ -68,13 +68,13 @@ def cuffs(t, h, off, mat, sr=1, prof='flat'):
     g = lambda P: arm(sym(P)); c, d = (S_ + ADIR * t * LUA, ADIR) if t < 1 else (E_ + FD * (t - 1) * LLA, FD); return both(ringm(g, c, d, h, off, mat, 30, r=.14, prof=prof))
 def tails(z0, z1, a0, a1, off=.02, flare=.13, mat='Primary', trim='Trim', pleats=6, amp=.018, hem=None, lining=None, seed=2, r=.006, p=1.0, nu=64, nv=11):
     sk = skirt(z0, z1, off, flare, pleats, amp, a0, a1, nu=nu, nv=nv, hem=hem, mat=mat, solid=False, seed=seed, p=p); ms = (hems(sk, r, trim) if trim else []) + [sk.solidify(.005)]
-    if lining: li = skirt(z0 - .01, z1 + .02, off - .008, flare - .012, pleats, amp, a0 + 1.5, a1 - 1.5, nu=nu // 2 + 4, nv=7, hem=hem, mat=lining, seed=seed, p=p); ms.append(li)
+    if lining: li = skirt(z0 - .01, z1 + .025, off - .012, flare - .022, pleats, amp, a0 + 1.5, a1 - 1.5, nu=nu // 2 + 4, nv=7, hem=hem, mat=lining, seed=seed, p=p); ms.append(li)
     return ms
 def stick(L, **b): return [rigid(m, **b) for m in L]
 def feather(L, w, mat, bend=.12, tipm=None):
     m = leaf(L, w, mat, bend=bend, fold_=.18, nx=9)
     if tipm: m.mat[m.centers()[:, 1] > L * .66] = tipm
-    return m
+    m.solid = True; return m
 def longboot(top=.42, mat='Primary', solem='Secondary', heel=.016, off=.004, cuffm='Trim', toe=None):
     f = lambda P: shoe(sym(P)) - off; b = sheet(f, .002, [lambda P: top + .02 * np.cos(np.arctan2(P[:, 0] - .107, -P[:, 1])) - P[:, 2], lambda P: P[:, 0] - .001], (axis(.02, .20, .0105), axis(-.25, .13, .0110), axis(.0, top + .05, .0130)), mat, .55); c = b.centers()
     if toe: b.setmat(toe, (c[:, 1] < -.155) & (c[:, 2] < .09))

@@ -128,7 +128,7 @@ func _show_boss(id: String) -> void:
 			_boss.face("smug")
 		elif _boss.show_prop(path):
 			_boss.set_yaw(0.35, true)
-			_boss.set_zoom(1.55)
+			_boss.set_zoom(1.42)
 	_boss.visible = _boss.prop != null or _boss.model != null and _boss.model.visible
 
 
@@ -163,7 +163,7 @@ func _process(dt: float) -> void:
 		var h2 := size.y * 0.36
 		_boss.size = Vector2(h2 * 1.6, h2 * 1.1)
 		var k2 := Banner._out(_t / 0.3)
-		_boss.position = Vector2(size.x * 0.76 - _boss.size.x * 0.5 + (1.0 - k2) * size.x * 0.4 - _t * 14.0, size.y * 0.27 - _boss.size.y * 0.5)
+		_boss.position = Vector2(size.x * 0.76 - _boss.size.x * 0.5 + (1.0 - k2) * size.x * 0.4 - _t * 14.0, size.y * 0.305 - _boss.size.y * 0.5)
 	_face_clip.queue_redraw()
 	_top.queue_redraw()
 

@@ -6,7 +6,7 @@ extends Node3D
 
 const DIR := "res://assets/models/"
 const HIDES := {"body": ["Torso", "Arms"], "hands": ["Hands"], "legs": ["Legs"], "feet": ["Feet"]}
-const OWN_GLOW := ["grill", "eclipse", "skylander", "kolossus"]      # sets whose glow colour is part of the design, others glow in the rarity colour
+const OWN_GLOW := ["grill", "eclipse", "skylander", "kolossus", "royal", "yukata", "techwear", "cafe"]      # sets whose glow colour is part of the design, others glow in the rarity colour
 const TUCK := ["ragged_head", "tweaker_head"]      # real hats: only the hair below the brim shows
 const LOOPS := ["idle", "walk", "run", "combat_idle", "combat_run", "cast_loop", "fall", "sit", "talk", "twitch_idle", "glide", "ride", "swim", "dance_1", "dance_2", "dance_3", "dance_4", "dance_5", "dance_6"]
 const HEAD_SCALE := 1.18
@@ -283,9 +283,9 @@ func set_cosmetics(d: Dictionary) -> void:
 			ap.play(an)
 		_cos_nodes[k] = at
 	var aura := String(d.get("aura", "")) if d.get("aura") != null else ""
-	if aura != "":
-		var a := CharacterAura.make(aura)
-		if a: add_child(a); _cos_nodes["aura"] = a
+	if DB.COSMETICS.has(aura):
+		var a := Fx.aura(aura, Color(DB.COSMETICS[aura]["color"]))
+		add_child(a); _cos_nodes["aura"] = a
 
 ## ---- face
 func _make_face() -> void:

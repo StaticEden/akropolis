@@ -101,7 +101,7 @@ func ground_height(x: float, z: float) -> float:
 	for d in _decks:
 		var dx: float = x - d[0]
 		var dz: float = z - d[1]
-		if absf(dx) + absf(dz) > d[2] + d[3] + 1.0: continue
+		if absf(dx) + absf(dz) > (d[2] + d[3]) * 1.42 + 1.0: continue
 		var c := cos(d[4]); var s := sin(d[4])
 		var u := dx * c - dz * s
 		var v := dx * s + dz * c

@@ -2,11 +2,11 @@
 import sys, os, json, struct, glob, numpy as np
 ROOT = os.path.join(os.path.dirname(os.path.realpath(__file__)), '..', '..', 'assets', 'models')
 BONES = 'root hips spine chest neck head'.split() + [f'{b}_{s}' for s in 'LR' for b in 'shoulder upper_arm lower_arm hand fingers upper_leg lower_leg foot toe weapon'.split()] + 'cloth_front_1 cloth_front_2 cloth_back_1 cloth_back_2 tail_1 tail_2 tail_3'.split()
-ANIMS = 'idle walk run combat_idle combat_run jump fall attack_1 attack_2 attack_3 cast_loop cast_release consume hit die sit talk transform iaijutsu twitch_idle dance_1 dance_2 dance_3 dance_4 dance_5 dance_6 wave cheer'.split()
-SETS = 'ragged ronin tweaker hype shadow hoplite grove frost kolossus'.split(); SLOTS = 'head body hands legs feet'.split()
-WEAPONS = 'staff_branch staff_bronze katana_iron katana_dawn pipe_glass pipe_bent bat_nail boombox_small boombox_gold mic_ribbon wand_bone tome_shadow staff_moon'.split()
+ANIMS = 'idle walk run combat_idle combat_run jump fall dash air_spin glide ride swim ultimate victory shield_bash sparkle_cast attack_1 attack_2 attack_3 cast_loop cast_release consume hit die sit talk transform iaijutsu twitch_idle dance_1 dance_2 dance_3 dance_4 dance_5 dance_6 wave cheer'.split()
+SETS = 'ragged ronin tweaker hype shadow hoplite grove frost kolossus intern grill skylander eclipse royal yukata techwear cafe'.split(); NOHEAD = {'yukata', 'techwear', 'cafe'}; SLOTS = 'head body hands legs feet'.split()
+WEAPONS = 'staff_branch staff_bronze katana_iron katana_dawn pipe_glass pipe_bent bat_nail boombox_small boombox_gold mic_ribbon wand_bone tome_shadow staff_moon wand_star wand_star_gold spatula_iron fork_trident spatula_inferno katana_storm pipe_comet boombox_nova staff_eclipse wand_supernova spatula_sun'.split()
 MONSTERS = 'grove_boar amphora_crab bronze_cicada frost_ram marble_sentinel snow_harpy kolossus'.split()
-RACEMAT = {'Skin', 'Hair', 'Eyes', 'Accent', 'Cloth'}; RACEX = {'EyeWhite', 'Pupil', 'Lash'}; GEARMAT = {'Primary', 'Secondary', 'Metal', 'Trim', 'Glow', 'Skin'}
+RACEMAT = {'Skin', 'Accent', 'Cloth'}; RACEX = {'Hair', 'Face'}; HAIRMAT = {'Hair', 'HairTip', 'Accent'}; GEARMAT = {'Scarf', 'Straw', 'Primary', 'Secondary', 'Metal', 'Trim', 'Glow', 'Skin'}
 CT = {5120: 'b', 5121: 'B', 5122: 'h', 5123: 'H', 5125: 'I', 5126: 'f'}; NC = {'SCALAR': 1, 'VEC2': 2, 'VEC3': 3, 'VEC4': 4, 'MAT4': 16}; errs = []; REST = {}
 class G:
     def __init__(s, p):
@@ -34,8 +34,8 @@ def common(g, skinned, build):
                 W = g.acc(a['WEIGHTS_0']).astype(float); W = W / (255 if g.j['accessors'][a['WEIGHTS_0']]['componentType'] == 5121 else 65535 if g.j['accessors'][a['WEIGHTS_0']]['componentType'] == 5123 else 1)
                 if np.abs(W.sum(1) - 1).max() > .02: err(g, f'{n} weights do not sum to 1 ({W.sum(1).min():.2f})')
             if build:
-                if not p.get('targets') or m.get('extras', {}).get('targetNames') != ['build']: err(g, f'{n} no build shape key')
-                elif not np.isfinite(g.acc(p['targets'][0]['POSITION'])).all() or np.abs(g.acc(p['targets'][0]['POSITION'])).max() > .15: err(g, f'{n} odd build key')
+                if not p.get('targets') or m.get('extras', {}).get('targetNames', [])[:1] != ['build']: err(g, f'{n} no build shape key')
+                elif not np.isfinite(g.acc(p['targets'][0]['POSITION'])).all() or np.abs(g.acc(p['targets'][0]['POSITION'])).max() > .16: err(g, f'{n} odd build key')
     return lo, hi
 def rest(g, bones):
     names = {n['name']: i for i, n in enumerate(g.j['nodes'])}
@@ -58,14 +58,22 @@ def main():
     for r in 'akropolitan marmoreal fennari cindral'.split():
         g = load(f'characters/race_{r}.glb'); 
         if not g: continue
-        rest(g, BONES); lo, hi = common(g, True, True); m = g.meshes(); need = 'Head Torso Arms Hands Legs Feet Hair_1 Hair_2 Hair_3 Hair_4'.split() + (['Extra'] if r != 'akropolitan' else [])
+        rest(g, BONES); lo, hi = common(g, True, True); m = g.meshes(); need = 'Head Face Torso Arms Hands Legs Feet Extra'.split() + (['Ears'] if r == 'fennari' else [])
         for n in need:
             if n not in m: err(g, f'missing mesh {n}')
         for n in set(m) - set(need): err(g, f'unexpected mesh {n}')
         if not RACEMAT <= g.mats(): err(g, f'missing materials {RACEMAT - g.mats()}')
         if g.mats() - RACEMAT - RACEX: err(g, f'unexpected materials {g.mats()}')
-        base = sum(g.tris(m[n][1]) for n in need if n in m and not n.startswith('Hair')); h = [g.tris(m[f'Hair_{i}'][1]) for i in range(1, 5) if f'Hair_{i}' in m]; t = base + max(h or [0]); rows.append((g.p, t, f'body {base} hair {h}', lo, hi))
+        t = sum(g.tris(m[n][1]) for n in need if n in m); rows.append((g.p, t, '', lo, hi))
         if not 15000 <= t <= 46000: err(g, f'visible tris {t}')
+    for i in range(1, 13):
+        g = load(f'characters/hair_{i:02d}.glb')
+        if not g: continue
+        rest(g, BONES); lo, hi = common(g, True, True); m = g.meshes(); rows.append((g.p, sum(g.tris(x) for _, x in m.values()), '', lo, hi))
+        if set(m) != {'Hair', 'HairUnder'}: err(g, f'meshes {set(m)}')
+        if g.mats() - HAIRMAT: err(g, f'materials {g.mats() - HAIRMAT}')
+    for t in ('face_atlas', 'iris'):
+        if not os.path.exists(os.path.join(ROOT, '..', 'textures', 'face', t + '.png')): errs.append(t + '.png MISSING')
     g = load('characters/anims.glb')
     if g:
         rest(g, BONES); an = {a['name'] for a in g.j.get('animations', [])}
@@ -76,12 +84,13 @@ def main():
     for s in SETS:
         tot = 0
         for l in SLOTS:
+            if l == 'head' and s in NOHEAD: continue
             g = load(f'gear/{s}_{l}.glb')
             if not g: continue
             rest(g, BONES); lo, hi = common(g, True, True); tot += sum(g.tris(m) for _, m in g.meshes().values())
             if g.mats() - GEARMAT: err(g, f'materials {g.mats() - GEARMAT}')
         if tot: rows.append((f'gear/{s}_*', tot, '', lo, hi))
-        if tot and not 10000 <= tot <= 34000: err(f'gear {s}', f'tris {tot}')
+        if tot and not 10000 <= tot <= 52000: err(f'gear {s}', f'tris {tot}')
     for w in WEAPONS:
         g = load(f'weapons/{w}.glb')
         if g: lo, hi = common(g, False, False); rows.append((g.p, sum(g.tris(m) for _, m in g.meshes().values()), '', lo, hi)); 

@@ -29,7 +29,6 @@ var _dodge_dir := Vector3.ZERO
 var _dodge_time := 0.0
 var _air_time := 0.0
 var _mount_node: Node3D
-var _aura: Node3D
 var _slow_id := 0
 var _cam_over := 0.0
 var target = null
@@ -112,10 +111,6 @@ func refresh_gear(initial := false) -> void:
 		model.play(anim if anim in CharacterModel.LOOPS else "idle")
 	model.set_equipment(ap["equipment"])
 	if model.has_method("set_cosmetics"): model.set_cosmetics(ap["cosmetics"])
-	if _aura: _aura.queue_free(); _aura = null
-	if ap["cosmetics"]["aura"] != "":
-		_aura = Fx.aura(ap["cosmetics"]["aura"], Color(DB.COSMETICS[ap["cosmetics"]["aura"]]["color"]))
-		add_child(_aura)
 	_refresh_mount()
 	get_tree().call_group("pet", "refresh")
 	if not initial: refresh_stats()

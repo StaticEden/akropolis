@@ -45,6 +45,8 @@ t=T(.08); save('click',bell(1500,t,.015),.25)
 t=T(.05); save('hover',bell(2200,t,.01),.12)
 t=T(2.2); save('bell',bell(523,t,.9)+.5*bell(784,t,.7),.45)
 t=T(1.6); save('limit',sweep(t,90,900,2.2)*np.minimum(1,t/1.2)**2*(t<1.25)+np.where(t>1.25,.8*bell(1047,np.maximum(0,t-1.25),.4),0)+.35*hp(noise(len(t)),3000)*np.minimum(1,t/1.25)**3*(t<1.25),.6)
+t=T(.045); save('ui_type',np.sin(2*np.pi*820*t)*np.exp(-t/.012),.10)
+t=T(1.2); save('ui_title',sweep(t,140,40)*env(t,.002,.3)+.5*hp(noise(len(t)),1800)*env(t,.002,.12)+.3*bell(1175,t,.5),.6)
 # ---- music: original generative lyre pieces in Greek-sounding modes, seamless loop by wrap-around tails
 def song(name,bpm,root,mode,bars,dens,perc,drone,seed,prog):
     r=np.random.default_rng(seed); beat=60/bpm; n=int(SR*beat*4*bars); L=np.zeros(n);R=np.zeros(n)

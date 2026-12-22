@@ -201,7 +201,7 @@ metadata/count = 1
 metadata/radius = 0.0
 
 [node name="Shard_2" type="Marker3D" parent="Markers" groups=["object_spawn"]]
-transform = Transform3D(-0.85689, 0, 0.51550, 0, 1, 0, -0.51550, 0, -0.85689, 141.500, 42.600, 30.000)
+transform = Transform3D(-0.85689, 0, 0.51550, 0, 1, 0, -0.51550, 0, -0.85689, 141.500, 42.603, 30.000)
 metadata/object_id = "star_shard"
 metadata/count = 1
 metadata/radius = 0.0
@@ -219,7 +219,7 @@ metadata/count = 1
 metadata/radius = 0.0
 
 [node name="Shard_5" type="Marker3D" parent="Markers" groups=["object_spawn"]]
-transform = Transform3D(1.00000, 0, 0.00000, 0, 1, 0, -0.00000, 0, 1.00000, 52.000, 66.090, -118.000)
+transform = Transform3D(1.00000, 0, 0.00000, 0, 1, 0, -0.00000, 0, 1.00000, 65.663, 61.205, -106.917)
 metadata/object_id = "star_shard"
 metadata/count = 1
 metadata/radius = 0.0
@@ -270,19 +270,19 @@ metadata/chest_id = "sky_meadow"
 metadata/tier = 0
 
 [node name="Chest_i_shrine" type="Marker3D" parent="Markers" groups=["chest_spawn"]]
-transform = Transform3D(-0.02920, 0, 0.99957, 0, 1, 0, -0.99957, 0, -0.02920, -74.000, 50.193, 132.000)
+transform = Transform3D(-0.02920, 0, 0.99957, 0, 1, 0, -0.99957, 0, -0.02920, -76.718, 45.332, 133.999)
 metadata/chest_id = "sky_i_shrine"
 metadata/tier = 1
 metadata/jump = true
 
 [node name="Chest_i_grove" type="Marker3D" parent="Markers" groups=["chest_spawn"]]
-transform = Transform3D(-0.41615, 0, -0.90930, 0, 1, 0, 0.90930, 0, -0.41615, 164.000, 47.220, 2.000)
+transform = Transform3D(-0.41615, 0, -0.90930, 0, 1, 0, 0.90930, 0, -0.41615, 157.195, 42.305, 12.253)
 metadata/chest_id = "sky_i_grove"
 metadata/tier = 2
 metadata/jump = true
 
 [node name="Chest_i_bells" type="Marker3D" parent="Markers" groups=["chest_spawn"]]
-transform = Transform3D(0.36236, 0, 0.93204, 0, 1, 0, -0.93204, 0, 0.36236, -146.000, 68.971, -88.000)
+transform = Transform3D(0.36236, 0, 0.93204, 0, 1, 0, -0.93204, 0, 0.36236, -141.547, 65.194, -87.850)
 metadata/chest_id = "sky_i_bells"
 metadata/tier = 2
 metadata/jump = true

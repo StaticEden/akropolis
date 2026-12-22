@@ -36,12 +36,14 @@ PAL['yukata'] = dict(Primary=m_('#3a4fb8'), Secondary=m_('#ff7a9c'), Metal=m_('#
 def burst(r, m1='Trim', m2='Secondary'):
     L = []
     for i in range(8): t = i / 8 * 2 * np.pi; d = v3(math.cos(t), math.sin(t), 0); L += [plate(outline([tuple((d * r * a + np.cross(d, UP) * w)[:2]) for a, w in ((.30, .03 * r), (.95, .11 * r), (1.05, 0), (.95, -.11 * r), (.30, -.03 * r))], 14), .0022, .0006, m1 if i % 2 else m2, n_in=1)]
-    return L + [disc(r * .16, .0028, m1, 10)]
+    L.append(disc(r * .16, .0028, m1, 10))
+    for x in L: x.solid = True
+    return L
 @piece('yukata', 'body')
 def _():
-    c = sheet(body, lambda P: .013 + .004 * fold(P, (.5, .1, 1), 8, 1, .5, 8), [neckline(.10, .040, .0, 1.488, 1.5), lambda P: P[:, 2] - 1.0, lambda P: .30 - np.where(isarm(P), armt(P), -1)], dec=.6); ms = [c.solidify(.004), skin_torso(lambda c: c[:, 2] > 1.34), skin_arms(1.0)]; f = lambda P: body(P) - .014
+    c = sheet(body, lambda P: .013 + .004 * fold(P, (.5, .1, 1), 8, 1, .5, 8), [neckline(.10, .040, .0, 1.488, 1.5), lambda P: P[:, 2] - 1.0, lambda P: .55 - np.where(isarm(P), armt(P), -1)], dec=.6); ms = [c.solidify(.004), skin_torso(lambda c: c[:, 2] > 1.34), skin_arms(1.0)]; f = lambda P: body(P) - .014
     for sg, o in ((1, .010), (-1, .005)): ms.append(ribbonw(f, [(sg * .055, .06, 1.505), (sg * .066, -.03, 1.485), (sg * .046, -.12, 1.40), (-sg * .010, -.16, 1.27), (-sg * .060, -.13, 1.13)], .017, o, 'Metal' if sg > 0 else 'Secondary', 34))
-    b = bell(-.05, 1.70, .072, .125, .30, 4, .006, nu=38, nv=14, p=1.5, solid=False, back=.05); ms += both(*hems(b, .0060, 'Secondary', lambda P: armt(P) > 1.2), b.solidify(.004))
+    b = bell(.36, 1.72, .064, .098, .30, 4, .005, nu=38, nv=14, p=1.3, solid=False, back=.10); ms += both(*hems(b, .0060, 'Secondary', lambda P: armt(P) > 1.2), b.solidify(.004))
     sk = tails(1.04, .115, -8, 368, .016, .060, 'Primary', 'Secondary', 5, .008, None, seed=4, nu=84, nv=14, p=.8); ms += sk; S0 = skirt(1.04, .115, .016, .060, 5, .008, -8, 368, nu=84, nv=14, solid=False, seed=4, p=.8); V = S0.V.reshape(14, 84, 3); N = S0.normals()[0].reshape(14, 84, 3)
     for i, j, r in ((9, 10, .070), (6, 22, .050), (10, 34, .080), (5, 44, .055), (9, 54, .065), (11, 68, .060), (4, 72, .045), (12, 20, .040)):
         P0 = V[i, j]; s_ = 1 if (N[i, j] * (P0 * v3(1, 1, 0))).sum() > 0 else -1; w = R.weights(P0[None], 'skirt')[0]; ms += allw([placed(x, P0 + s_ * N[i, j] * .0055, s_ * N[i, j]) for x in burst(r)], w)

@@ -277,7 +277,7 @@ func add_stardust(n: int) -> void:
 
 func cos_buy(id: String) -> bool:
 	var c: Dictionary = DB.COSMETICS.get(id, {})
-	if c.is_empty() or cos_owned(id) or c["currency"] == "none": return false
+	if c.is_empty() or cos_owned(id) or c["currency"] == "none" or not cos_ready(c): return false
 	var purse: String = c["currency"]
 	if int(char[purse]) < c["price"]:
 		log_line.emit("Not enough %s." % ("gold" if purse == "gold" else "Stardust"), "error")
@@ -370,11 +370,21 @@ func title() -> String:
 
 ## Fortune Fountain: 10 Stardust, always something you do not own yet. Odds are shown to the player.
 const FOUNTAIN_COST := 10
+
+## False while the model of a cosmetic has not been made yet, so nobody can buy an empty box.
+func cos_ready(c: Dictionary) -> bool:
+	match c["kind"]:
+		"outfit": return ResourceLoader.exists("res://assets/models/gear/%s_body.glb" % c["model"])
+		"head", "back": return c["model"] == "" or ResourceLoader.exists("res://assets/models/cosmetics/%s.glb" % c["model"])
+		"pet": return ResourceLoader.exists("res://assets/models/pets/%s.glb" % c["id"])
+		"mount": return ResourceLoader.exists("res://assets/models/mounts/%s.glb" % c["id"])
+	return true
+
 func fountain_pool() -> Dictionary:
 	var p := {0: [], 1: [], 2: [], 3: []}
 	for id in DB.COSMETICS:
 		var c: Dictionary = DB.COSMETICS[id]
-		if c["currency"] != "none" and not cos_owned(id): p[c["rarity"]].append(id)
+		if c["currency"] != "none" and not cos_owned(id) and cos_ready(c): p[c["rarity"]].append(id)
 	return p
 
 func fountain_odds() -> Array:   # [{rarity, chance 0..1, left}]

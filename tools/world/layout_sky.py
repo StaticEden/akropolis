@@ -2,8 +2,11 @@
 from maplib import *
 M=Map('skylands',-200,-290,401,561,5); M.start(); R=M.R
 # ---------------- islands: name, x, z, top, radius
-for a in (('arrival',0,226,57,21,11,.5,1.3),('nephele',0,112,46,58,12,.5,.9),('falls',-112,58,54,36,13,1.3,1.0),('grove',114,46,43,41,14,1.4,.9),('meadow',2,-22,56,43,15,1.5,.95),('bells',-98,-72,66,33,16,.8,1.1),('foxes',100,-76,62,32,17,1.2,1.1),('backstage',0,-122,69,25,18,.5,1.2),('stage',0,-214,79,41,19,.0,.9),
-    ('i_shrine',-74,132,50,8.5,31,.2,1.5),('i_grove',164,2,47,8,32,.2,1.6),('i_bells',-146,-88,69,8,33,.2,1.7),('i_high',52,-118,66,7.5,34,.2,1.7)): M.island(*a[:6],amp=a[6],depth=a[7])
+for a in (('arrival',0,226,57,21,11,.5,1.3),('nephele',0,112,46,58,12,.5,.9),('falls',-112,58,54,36,13,1.3,1.0),('grove',114,46,43,41,14,1.4,.9),('meadow',2,-22,56,43,15,1.5,.95),('bells',-98,-72,66,33,16,.8,1.1),('foxes',100,-76,62,32,17,1.2,1.1),('backstage',0,-122,69,25,18,.5,1.2),('stage',0,-214,79,41,19,.0,.9)): M.island(*a[:6],amp=a[6],depth=a[7])
+IS={}
+for n,par,deg,r,sd in (('i_shrine','nephele',164,8.5,31),('i_grove','grove',-38,8,32),('i_bells','bells',200,8,33),('i_high','foxes',222,7.5,34)):   # a double jump away, both ways
+    P=M.isl[par]; th=math.radians(deg); q=float(P['rim'](th))+4.4+r*1.04; x,z=P['x']+math.cos(th)*q,P['z']+math.sin(th)*q; y=P['y']-.8; M.island(n,x,z,y,r,sd,amp=.15,depth=1.6); IS[n]=(x,z)
+    e=(P['x']+math.cos(th)*(float(P['rim'](th))-3),P['z']+math.sin(th)*(float(P['rim'](th))-3)); M.level(e[0],e[1],3,P['y'],6); M.OB.append((*e,2,2,0))
 M.sp[...,3]=1
 B=M.bridge
 b1=B('arrival','nephele',7,.6); b2=B('nephele','falls',6,2.0); b3=B('nephele','grove',6,2.4); b4=B('nephele','meadow',7,2.4); b5=B('falls','bells',6,2.4); b6=B('grove','foxes',6,2.6); b7=B('meadow','bells',6,2.2); b8=B('meadow','foxes',6,2.2); b9=B('meadow','backstage',7,1.6); b10=B('backstage','stage',8,1.4)
@@ -80,8 +83,8 @@ for k,x,z,tx,tz in (('elder_nimbus',-5.2,142.5,0,152),('trader_zephyra',10.6,140
 for i,(k,x,z,q,c,l) in enumerate(SP): N(f'Spawn_{i:02d}_{k}','monster_spawn',x,z,0 if k!='aello' else 0,dict(monster_id=k,count=c,radius=float(q),level=l))
 for k,(x,z,y) in S.items(): N('Stone_'+k,'aetherstone',x,z,y,dict(stone_id=k))
 for k,x,z,q in (('nephele_tree',0,125,12),('wind_shrine',-34,122,9),('aello_stage',0,-184,14),('great_bell',-100,-74,10),('waterfall',-108,62,10)): N('Landmark_'+k,'landmark',x,z,0,dict(landmark_id=k,radius=float(q)))
-M.spread('Bell','object_spawn',[(-34.5,129),(-94,30),(112,72),(28,2),(-112,-94)],lambda i:dict(object_id='wind_bell',count=1,radius=0.0)); M.spread('Shard','object_spawn',[(12,222),(-34,60),(140,30),(-26,-50),(118,-94),(52,-118,0,0)],lambda i:dict(object_id='star_shard',count=1,radius=0.0,**(dict(jump=True) if i==5 else {}))); M.spread('Bento','object_spawn',[(36,60),(88,34),(-130,54),(-34,-8)],lambda i:dict(object_id='cherry_bento',count=1,radius=0.0))
-CH=[('tree',12,86,.4,0),('falls',-136,60,1.4,1),('grove',146,58,-1.6,0),('meadow',38,-34,-1.4,0),('i_shrine',-74,132,1.6,1),('i_grove',164,2,-2.0,2),('i_bells',-146,-88,1.2,2),('stage',21,-192,-2.6,2)]
+M.spread('Bell','object_spawn',[(-34.5,129),(-94,30),(112,72),(28,2),(-112,-94)],lambda i:dict(object_id='wind_bell',count=1,radius=0.0)); M.spread('Shard','object_spawn',[(12,222),(-34,60),(140,30),(-26,-50),(118,-94),(*IS['i_high'],0,0)],lambda i:dict(object_id='star_shard',count=1,radius=0.0,**(dict(jump=True) if i==5 else {}))); M.spread('Bento','object_spawn',[(36,60),(88,34),(-130,54),(-34,-8)],lambda i:dict(object_id='cherry_bento',count=1,radius=0.0))
+CH=[('tree',12,86,.4,0),('falls',-136,60,1.4,1),('grove',146,58,-1.6,0),('meadow',38,-34,-1.4,0),('i_shrine',*IS['i_shrine'],1.6,1),('i_grove',*IS['i_grove'],-2.0,2),('i_bells',*IS['i_bells'],1.2,2),('stage',21,-192,-2.6,2)]
 for k,x,z,y,t in CH:
     if not k.startswith('i_') and k!='stage': x,z=M.snap(x,z,.8)
     N('Chest_'+k,'chest_spawn',x,z,y,dict(chest_id='sky_'+k,tier=t,**(dict(jump=True) if k.startswith('i_') else {})))
