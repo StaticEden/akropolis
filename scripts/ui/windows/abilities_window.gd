@@ -8,7 +8,7 @@ var _cls := ""
 
 
 func _init() -> void:
-	super("abilities", "Abilities", Vector2(1120, 660))
+	super("abilities", "Abilities", Vector2(1240, 720))
 
 
 func build() -> void:
@@ -21,7 +21,7 @@ func build() -> void:
 	_grid.add_theme_constant_override("h_separation", 10)
 	_grid.add_theme_constant_override("v_separation", 10)
 	var s := UIStyle.scroll(_grid)
-	s.custom_minimum_size.y = 440
+	s.custom_minimum_size.y = 500
 	body.add_child(s)
 
 
@@ -48,12 +48,13 @@ func refresh() -> void:
 	_note.text = cls.resource + ": " + cls.resource_desc
 	UIStyle.clear(_grid)
 	var ids := []
-	for id in cls.hotbar:
-		if id != "":
+	var bar: Array = cls.hotbar + cls.get("hotbar2", [])
+	for id in bar:
+		if id != "" and DB.ABILITIES.has(id):
 			ids.append(id)
-	ids.sort_custom(func(a: String, b: String) -> bool: return DB.ABILITIES[a].level < DB.ABILITIES[b].level if DB.ABILITIES[a].level != DB.ABILITIES[b].level else cls.hotbar.find(a) < cls.hotbar.find(b))
+	ids.sort_custom(func(a: String, b: String) -> bool: return DB.ABILITIES[a].level < DB.ABILITIES[b].level if DB.ABILITIES[a].level != DB.ABILITIES[b].level else bar.find(a) < bar.find(b))
 	for id in ids:
-		_grid.add_child(_card(DB.ABILITIES[id], cls.hotbar.find(id)))
+		_grid.add_child(_card(DB.ABILITIES[id], bar.find(id)))
 
 
 func _card(a: Dictionary, slot: int) -> Control:
@@ -70,10 +71,10 @@ func _card(a: Dictionary, slot: int) -> Control:
 	var v := UIStyle.vbox(1)
 	v.size_flags_horizontal = SIZE_EXPAND_FILL
 	var t := UIStyle.hbox(8)
-	t.add_child(UIStyle.ellipsis(UIStyle.label(a.name, UIStyle.S_LEAD, UIStyle.MUTED if locked else UIStyle.IVORY, 700)))
-	t.add_child(UIStyle.label("Level %d" % a.level if locked else "Key %d" % ((slot + 1) % 10), UIStyle.S_SMALL, UIStyle.BAD if locked else UIStyle.BRONZE_HI, 700))
+	t.add_child(UIStyle.ellipsis(UIStyle.label(a.name, UIStyle.S_LEAD - 2, UIStyle.MUTED if locked else UIStyle.IVORY, 700, true)))
+	t.add_child(UIStyle.label("Level %d" % a.level if locked else ("Key %d" if slot < 10 else "Shift + %d") % ((slot + 1) % 10), UIStyle.S_SMALL, UIStyle.BAD if locked else UIStyle.BRONZE_HI, 700))
 	v.add_child(t)
-	var de := UIStyle.wrap(UIStyle.label(a.desc, UIStyle.S_SMALL, UIStyle.MUTED if locked else UIStyle.IVORY), 380)
+	var de := UIStyle.wrap(UIStyle.label(a.desc, UIStyle.S_SMALL, UIStyle.MUTED if locked else UIStyle.IVORY), 440)
 	v.add_child(de)
 	var bits := []
 	for f in UITip.ability_facts(a):

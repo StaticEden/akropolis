@@ -2,9 +2,9 @@
 import os, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from iconkit import Icon
-import icons_abilities, icons_items
+import icons_abilities, icons_items, icons_new, icons_cos
 
-ALL = {**icons_abilities.R, **icons_items.R}
+ALL = {**icons_abilities.R, **icons_items.R, **icons_new.R, **icons_cos.R}
 
 
 def main():

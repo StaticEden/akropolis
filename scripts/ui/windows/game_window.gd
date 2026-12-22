@@ -11,6 +11,8 @@ var _title: TitleTab
 var _drag := false
 var _dirty := true
 var _placed := false
+var _settle := 0 ## frames left in which wrapped text may still change the height
+var _moved := false
 
 
 func _init(win_id := "", title := "", min_size := Vector2(600, 400)) -> void:
@@ -62,6 +64,11 @@ func _process(_dt: float) -> void:
 	if visible and _dirty:
 		_dirty = false
 		refresh()
+	if visible and _settle > 0:
+		_settle -= 1
+		reset_size()
+		if not _moved:
+			_center()
 
 
 func open() -> void:
@@ -85,6 +92,7 @@ func open() -> void:
 	t.tween_property(self, "modulate:a", 1.0, 0.10)
 	t.tween_property(self, "scale", Vector2.ONE, 0.22).set_trans(Tween.TRANS_BACK)
 	_title.pop()
+	_settle = 4
 	Game.set_ui_open(id, true)
 	UIStyle.sfx("ui_open")
 
@@ -118,6 +126,7 @@ func _gui_input(e: InputEvent) -> void:
 				move_to_front()
 	elif e is InputEventMouseMotion and _drag:
 		position += e.relative
+		_moved = true
 		_clamp()
 
 

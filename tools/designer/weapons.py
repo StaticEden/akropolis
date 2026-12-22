@@ -124,10 +124,100 @@ def _():
     ms += [ltube([(.016, .84), (.025, .855), (.021, .88), (.034, .905), (.030, .925), (.016, .935)], 'Gold', 14), M(*sph_(q, .046, 12), 'GlowViolet')]; b = np.arange(30) / 30 * 2 * np.pi; ms.append(tube(q + np.stack([np.cos(b) * .072, np.sin(b) * .072, .022 * np.cos(b)], 1), .0026, 5, 'Gold', closed=True)); ms.append(wrapgrip(.0168, -.14, .12, 'Leather'))
     for i, (x, l) in enumerate(((-.115, .10), (-.07, .15), (.115, .08), (.075, .13))): p = q + v3(x, 0, -math.sqrt(Rr ** 2 - x ** 2) - .012 if abs(x) < .1 else -.10); C = np.array([p, p - v3(0, 0, l)]); ms.append(tube(C, .0012, 4, 'Gold', n=3)); ms.append(orient(leaf(.030, .010, 'GlowViolet', bend=0), C[1], (0, 0, -1), (0, -1, 0)))
     return ms
+# ------------------------------------------------------------------ anime weapons: flat colours, big readable shapes
+from ak.newlib import star5_ as _s5, flame, bow
+def mats2():
+    for n, c, me, em in (('White', '#fbf7ff', 0, None), ('Pink', '#ff8fbe', 0, None), ('Rose', '#d94a86', 0, None), ('GoldF', '#ffc93c', 1., None), ('SteelF', '#c9d3e6', 1., None), ('IronF', '#59607a', 1., None), ('Red', '#d63a2c', 0, None), ('Navy', '#27335c', 0, None), ('Black', '#211f2e', 0, None), ('WoodF', '#b06a35', 0, None),
+        ('GlowStar', '#ffd23a', 0, '#7a4a00'), ('GlowPink', '#ff6fb0', 0, '#80204a'), ('GlowFire', '#ff7a1c', 0, '#8a3000'), ('GlowBlue', '#4ac8ff', 0, '#1a5a90'), ('GlowViolet2', '#a060ff', 0, '#40189a'), ('GlowSun', '#ffc021', 0, '#8a4400'), ('GlowWhite', '#e8f4ff', 0, '#404a60')): mat(n, c, .5, me, emit=em, estr=1.)
+def flatm(m, c=(0, 0, 0), n=(0, -1, 0), up=(0, 0, 1)): return placed(m, c, n, up)
+def both_sides(mk, c, up=(0, 0, 1), off=0.):
+    return [placed(mk(), A(c, float) + v3(0, s * off, 0), (0, s, 0), up) for s in (-1, 1)]
+def ring2d(R0, w, a0=0., a1=360., mat='GoldF', c=(0, 0, 0), flat=.8, taper=False, n=40):
+    a = np.radians(np.linspace(a0, a1, n + (a1 - a0 >= 359.9))[:n]); t = np.linspace(0, 1, n); r = w * (np.sin(np.pi * t) ** .7 * .95 + .05) if taper else w; return tube(A(c, float) + np.stack([np.cos(a) * R0, 0 * a, np.sin(a) * R0], 1), r, 8, mat, closed=a1 - a0 >= 359.9, flat=flat, up=v3(0, 1, 0) if a1 - a0 < 359.9 else None)
+def bolt(L, w, mat, t=.008): return plate(outline([(-.10 * w, L * .5), (w * .9, L * .5), (w * .30, L * .12), (w * .95, L * .12), (-w * .35, -L * .5), (w * .02, -L * .06), (-w * .70, -L * .06)], 40), t, .002, mat, n_in=1)
+def wing(L, mat, n=4, sgn=1):
+    o = []
+    for i in range(n): t = i / (n - 1); a = np.radians(8 + 24 * i); d = v3(sgn * math.cos(a), 0, math.sin(a)); o.append(orient(leaf(L * (1 - .20 * i), L * .16, mat, bend=.10, fold_=.15), v3(sgn * .006, 0, .012 * i), d, (0, -1, 0)))
+    return o
+def wand(gold=False):
+    a, b = ('White', 'Pink') if not gold else ('Rose', 'GoldF'); ms = [ltube([(.0, -.155), (.012, -.150), (.0135, -.138), (.0095, -.125), (.0085, .02), (.0095, .20), (.013, .225), (.017, .235), (.013, .245), (.008, .27)], a, 14), wrapgrip(.0092, -.10, .045, b, .012, .0028), M(*sph_(v3(0, 0, -.165), .014, 8), 'GoldF')]
+    q = v3(0, 0, .365); ms += both_sides(lambda: _s5(.098, .016, 'GlowStar'), q, off=.0) + both_sides(lambda: _s5(.052, .012, 'White'), q, off=.013); ms += [ring2d(.122, .0060, mat='GoldF', c=q)]
+    for g in (1, -1): ms += [x.move(v3(g * .012, 0, .232)) for x in wing(.105 if not gold else .145, 'White', 3 if not gold else 4, g)]
+    ms += bow((0, -.020, .232), .058, b if not gold else 'Pink', n=v3(0, -1, 0), tails=.8, spread=.5)
+    if gold:
+        for i in range(8): t = np.radians(22.5 + i * 45); d = v3(math.cos(t), 0, math.sin(t)); ms.append(orient(leaf(.050, .010, 'GoldF', bend=0), q + d * .124, d, (0, -1, 0)))
+        ms += both_sides(lambda: _s5(.020, .006, 'GlowPink'), q + v3(0, 0, .185), off=0)
+    return ms
+@weapon('wand_star')
+def _(): return wand()
+@weapon('wand_star_gold')
+def _(): return wand(True)
+@weapon('wand_supernova')
+def _():
+    ms = [ltube([(.0, -.21), (.014, -.20), (.016, -.185), (.011, -.17), (.0105, .02), (.012, .25), (.018, .28), (.011, .30), (.010, .33)], 'Navy', 14), wrapgrip(.0112, -.13, .06, 'GoldF', .010, .0028), M(*sph_(v3(0, 0, -.225), .018, 8), 'GlowPink')]; q = v3(0, 0, .50)
+    ms += [M(*sph_(q, .064, 14), 'GlowPink'), ring2d(.155, .0095, 200, 520, 'GoldF', q, taper=True), ring2d(.125, .0045, 20, 340, 'GlowStar', q, taper=True)]; b = np.arange(40) / 40 * 2 * np.pi; ms.append(tube(q + np.stack([np.cos(b) * .205, np.sin(b) * .205, .075 * np.cos(b)], 1), .0050, 6, 'GlowStar', closed=True))
+    for i in range(12): t = np.radians(i * 30); d = v3(math.cos(t), 0, math.sin(t)); L = .150 if i % 3 == 0 else .070; ms.append(orient(leaf(L, .016 if i % 3 == 0 else .010, 'GlowStar', bend=0, fold_=.1), q + d * .068, d, (0, -1, 0))); 
+    for k, an in enumerate((.4, 2.5, 4.4)): p = q + v3(math.cos(an) * .205, math.sin(an) * .205, .075 * math.cos(an)); ms.append(M(*sph_(p, (.021, .021, .021)[k], 8), ('GlowBlue', 'White', 'GlowPink')[k]))
+    for g in (1, -1): ms += [x.move(v3(g * .014, 0, .285)) for x in wing(.19, 'White', 4, g)]
+    return ms + bow((0, -.024, .285), .075, 'Rose', n=v3(0, -1, 0), tails=1.0, spread=.5)
+def spatula(head, w, h, z0, L=-.42, handle='WoodF', metal='IronF', slots=4, slotm='Black', rimm=None):
+    """oversized grill spatula: handle, neck, slotted blade"""
+    ms = [ltube([(.0, L), (.017, L + .006), (.020, L + .022), (.017, L + .05), (.0165, .10), (.019, .13), (.013, .145)], handle, 14), wrapgrip(.0168, -.13, .10, 'Red', .016, .003), ltube([(.0195, L + .06), (.023, L + .066), (.023, L + .084), (.0195, L + .09)], metal, 14), ltube([(.0185, .125), (.024, .132), (.024, .152), (.012, .165)], metal, 14), ring2d(.018, .0045, mat=metal, c=(0, 0, L - .016))]
+    ms.append(tube([v3(0, 0, .14), v3(0, .008, z0 * .6), v3(0, .010, z0 - .03), v3(0, 0, z0 + .02)], [.0125, .0110, .0125, .0170], 9, metal, n=16)); o = [(-w * .55, 0), (w * .55, 0), (w * .92, h * .16), (w, h * .88), (w * .88, h), (-w * .88, h), (-w, h * .88), (-w * .92, h * .16)]; pl_ = plate(outline(o, 56), .018, .005, head, n_in=2); ms.append(placed(pl_, v3(0, .009, z0), (0, -1, 0)))
+    if rimm: ms.append(placed(plate(outline([(x * 1.06, (y - h * .5) * 1.05 + h * .5) for x, y in o], 56), .010, .003, rimm, n_in=1), v3(0, .005, z0), (0, -1, 0)))
+    for i in range(slots): x = (i - (slots - 1) / 2) * w * 1.55 / slots; ms += both_sides(lambda: plate(outline([(-w * .085, -h * .30), (w * .085, -h * .30), (w * .085, h * .30), (-w * .085, h * .30)], 20), .0035, .001, slotm, n_in=1), v3(x, 0, z0 + h * .52), off=.0085)
+    return ms
+@weapon('spatula_iron')
+def _(): return spatula('SteelF', .105, .27, .36)
+@weapon('spatula_inferno')
+def _():
+    w, h, z = .135, .33, .38; ms = spatula('IronF', w, h, z, -.46, 'Black', 'GoldF', 5, 'GlowFire', 'GoldF')
+    for g in (1, -1):
+        for i in range(4): ms.append(placed(flame(.115 - .012 * i, .032, 'GlowFire', .012), v3(g * (w * 1.0), .006, z + .05 + i * .075), (0, -1, 0), unit(v3(g * .9, 0, .75))))
+    for i in range(5): ms.append(placed(flame(.13 if i % 2 == 0 else .09, .034, 'GlowFire', .012), v3((i - 2) * w * .42, .006, z + h - .010), (0, -1, 0)))
+    return ms
+@weapon('spatula_sun')
+def _():
+    w, h, z = .150, .34, .46; ms = spatula('White', w, h, z, -.52, 'Navy', 'GoldF', 0, 'Black', 'GoldF'); q = v3(0, 0, z + h * .52); ms += both_sides(lambda: disc(.082, .014, 'GlowSun', 28, rim=.2), q, off=.008)
+    for i in range(16): t = np.radians(i * 22.5); d = v3(math.cos(t), 0, math.sin(t)); L = .125 if i % 2 == 0 else .075; ms.append(orient(plate(outline([(-.022, 0), (.022, 0), (.006, L * .62), (0, L), (-.006, L * .62)], 24), .010, .003, 'GlowSun' if i % 2 == 0 else 'GoldF', n_in=1).move((0, 0, -.005)), q + d * (.155 if abs(d[0]) > .5 else .185), d, (0, -1, 0)))
+    ms.append(ring2d(.215, .0090, -60, 240, 'GoldF', q, taper=True)); return ms
+@weapon('fork_trident')
+def _():
+    ms = [ltube([(.0, -.62), (.014, -.61), (.019, -.585), (.0155, -.56), (.0150, 0), (.0150, .62), (.020, .65), (.026, .665), (.017, .69)], 'WoodF', 14), wrapgrip(.0152, -.14, .13, 'Red', .016, .003)] + [ltube([(.015, z - .012), (.0215, z - .008), (.0215, z + .008), (.015, z + .012)], 'GoldF', 14) for z in (-.54, -.20, .20, .60)]
+    ms.append(tube([v3(-.095, 0, .86), v3(-.090, 0, .775), v3(-.045, 0, .715), v3(0, 0, .700), v3(.045, 0, .715), v3(.090, 0, .775), v3(.095, 0, .86)], .0150, 9, 'SteelF', n=34)); ms.append(tube([v3(0, 0, .68), v3(0, 0, .90)], .0165, 9, 'SteelF', n=5))
+    for x, L in ((-.095, .19), (0, .26), (.095, .19)): ms.append(placed(plate(outline([(-.014, 0), (.014, 0), (.027, .035), (.013, L * .55), (0, L), (-.013, L * .55), (-.027, .035)], 32), .014, .005, 'SteelF', n_in=1), v3(x, .007, .85 if x else .89), (0, -1, 0)))
+    s = [lathe([(.0002, -.010), (.030, -.008), (.034, 0), (.030, .008), (.0002, .010)], 16, m).move(v3(0, 0, z)) for m, z in (('Red', .935), ('GlowFire', .958))]; return ms + s
+@weapon('katana_storm')
+def _():
+    ms = katana('SteelF', 'GlowBlue', 'GoldF', 'Navy'); ms = [m for m in ms]
+    for i, (z, sg, L) in enumerate(((.20, 1, .13), (.36, -1, .15), (.54, 1, .13))): y = .050 * ((z - .035) / .74) ** 2; b = bolt(L, .032, 'GlowBlue', .008); ms.append(placed(b, v3(-.004, y + sg * .030, z), (1, 0, 0), v3(0, .25 * sg, 1)))
+    for k in range(6): t = k * np.pi / 3; d = v3(math.cos(t), math.sin(t), 0); ms.append(orient(leaf(.060, .013, 'GoldF', bend=.25), d * .026 + v3(0, 0, .010), d + v3(0, 0, .35), (0, 0, 1)))
+    ms.append(tassel_(v3(0, .012, -.262), .15, 'Navy')); return ms
+@weapon('pipe_comet')
+def _():
+    C = resample([v3(0, 0, -.22), v3(0, 0, .15), v3(0, 0, .38), v3(0, -.012, .48), v3(0, -.045, .56)], 34); ms = [tube(C, .0190, 12, 'Navy'), wrapgrip(.0195, -.15, .10, 'GoldF', .014, .003)] + [ltube([(.018, z - .014), (.0275, z - .012), (.0275, z + .012), (.018, z + .014)], 'GoldF', 6) for z in (-.20, .20, .40)]; q = v3(0, -.095, .645)
+    m = M(*sph_(q, .078, 16), 'IronF'); m.V += .010 * noise(m.V, 26, 3)[:, None] * unit(m.V - q); ms += [m, M(*sph_(q + v3(0, -.012, .010), .072, 12), 'GlowBlue')]; d0 = unit(v3(0, .62, .78))
+    for i in range(7): t = i / 7 * 2 * np.pi; B = basis(d0); o = np.cos(t) * B[:, 0] + np.sin(t) * B[:, 1]; L = .30 if i % 2 == 0 else .19; ms.append(strand([q + o * .050, q + o * .060 + d0 * L * .45, q + o * .012 + d0 * L], .026, 8, 6, .6, mat='GlowBlue' if i % 2 == 0 else 'White', tip=.03, up=np.cross(d0, o)))
+    for i in range(5): t = i * 1.3; ms.append(placed(_s5(.016 - .001 * i, .005, 'GlowStar'), v3(.020 * math.cos(t), .020 * math.sin(t), .26 + .035 * i), v3(math.cos(t), math.sin(t), 0)))
+    return ms
+@weapon('boombox_nova')
+def _():
+    ms, c, w, h, d = boombox(1.12, 'Navy', 'Black', 'GlowPink', True); ms += [ring2d(h * .78, .008, 200, 520, 'GlowBlue', c + v3(s * w * .60, -d * 1.30, -h * .10), taper=True) for s in (1, -1)]
+    for g in (1, -1): ms += [x.scale((1, 1, 1)).move(c + v3(g * w * .96, .0, -h * .2)) for x in wing(.24, 'GlowPink', 4, g)]
+    ms += both_sides(lambda: _s5(.050, .012, 'GlowStar'), c + v3(0, -d * .2, h + .055), off=0.); ms += [M(*sph_(c + v3(0, 0, h + .058), .014, 7), 'White')]; return ms
+@weapon('staff_eclipse')
+def _():
+    ms = [ltube([(.0, -.84), (.010, -.80), (.019, -.72), (.013, -.70), (.0150, 0), (.0145, .84), (.024, .87), (.018, .90), (.030, .93), (.014, .95)], 'Black', 12), wrapgrip(.0155, -.15, .14, 'GoldF', .010, .0026)] + [ltube([(.015, z - .010), (.0225, z), (.015, z + .010)], 'GoldF', 12) for z in (-.68, -.30, .30, .60)]; q = v3(0, 0, 1.13)
+    ms += both_sides(lambda: disc(.100, .016, 'Black', 36, rim=.08), q) + [ring2d(.112, .0110, mat='GlowSun', c=q, flat=1.)]; ms.append(ring2d(.185, .0150, 215, 505, 'GoldF', q, taper=True))
+    for i in range(16): t = np.radians(11.25 + i * 22.5); d = v3(math.cos(t), 0, math.sin(t)); L = .085 if i % 2 else .045; ms.append(orient(leaf(L, .013, 'GlowSun', bend=0, fold_=.1), q + d * .118, d, (0, -1, 0)))
+    for g in (1, -1): p = q + v3(g * .150, 0, -.110); ms += [tube([p, p - v3(0, 0, .11)], .0018, 4, 'GoldF', n=3), orient(leaf(.045, .014, 'GlowViolet2', bend=0), p - v3(0, 0, .10), (0, 0, -1), (0, -1, 0))]
+    return ms
 if __name__ == '__main__':
+    from ak import core
+    core.SMOOTH = True
     want = sys.argv[sys.argv.index('--') + 1:] or list(W_)
     for n in want:
-        reset(); mats(); ms = W_[n](); 
+        reset(); mats(); mats2(); ms = W_[n](); 
         for m in ms:
             if not hasattr(m, 'F'): raise SystemExit(n)
         bake_ao([m for m in ms if not str(m.mat[0]).startswith(('Glow', 'Glass'))], (), dist=.05, rays=14); m = join_raw([M(x.V, x.F, x.mat, x.C, uv=x.uv, sharp=float(min(x.sharp.min(), 50))) for x in ms]); m.W = None; to_obj(n, m, None, weights=False); export(f'weapons/{n}.glb')

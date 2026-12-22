@@ -64,7 +64,7 @@ def weights(P, mode='body'):
             for k, v in (('upper_leg_', 1 - kn), ('lower_leg_', kn * (1 - an)), ('foot_', kn * an * (1 - to)), ('toe_', kn * an * to)): W[:, ID[k + s]] += leg * m * v
     return W
 def norm4(W):
-    W = np.where(W < .008, 0, W); k = np.argsort(-W, 1)[:, :4]; o = np.zeros_like(W); r = np.arange(len(W))[:, None]; o[r, k] = W[r, k]
+    W = np.where(W < .008, 0, W); W[W.sum(1) < 1e-6, ID['hips']] = 1; k = np.argsort(-W, 1)[:, :4]; o = np.zeros_like(W); r = np.arange(len(W))[:, None]; o[r, k] = W[r, k]
     return o / o.sum(1, keepdims=True).clip(1e-9)
 _B = dict(hips=(1.15, 1.14), spine=(1.24, 1.20), chest=(1.17, 1.15), neck=(1.12, 1.12), head=(1, 1))
 _L = dict(upper_arm=1.27, lower_arm=1.20, hand=1.05, fingers=1.04, upper_leg=1.17, lower_leg=1.15, foot=1.05, toe=1.05, shoulder=1.0)
@@ -100,7 +100,7 @@ PT = _prop()
 def pbone(n, P): M_, o, q = PT[n]; return q + (A(P, float) - o) @ M_.T
 def prop(P, W):
     """move points (n,3) with weights (n, bones) to the anime figure"""
-    P = A(P, float); o = np.zeros_like(P); s = W.sum(1, keepdims=True).clip(1e-9)
+    P = A(P, float); o = np.zeros_like(P); W = A(W, float).copy(); z0 = W.sum(1) < 1e-6; W[z0, ID['hips']] = 1; s = W.sum(1, keepdims=True)
     for i, n in enumerate(NAMES):
         k = W[:, i] > 0
         if k.any(): o[k] += (W[k, i:i + 1] / s[k]) * pbone(n, P[k])

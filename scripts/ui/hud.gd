@@ -28,6 +28,7 @@ var death: DeathScreen
 var cinema: Cinema
 var card: HeroCard
 var combo: HudParts.ComboCounter
+var emotes: EmoteWheel
 var windows := {}
 
 var _root: Control
@@ -81,6 +82,7 @@ func _ready() -> void:
 	_place(combo, Control.PRESET_CENTER_LEFT, Vector2(24, -70))
 	log_panel = LogPanel.new()
 	_place(log_panel, Control.PRESET_BOTTOM_LEFT, Vector2(10, -14))
+	_place(HudParts.WaveCounter.new(), Control.PRESET_TOP_LEFT, Vector2(18, 290))
 	loot = Toasts.new()
 	_place(loot, Control.PRESET_BOTTOM_RIGHT, Vector2(-16, -146))
 	notes = Toasts.new()
@@ -99,6 +101,8 @@ func _ready() -> void:
 	_win_layer.set_anchors_preset(Control.PRESET_FULL_RECT)
 	_win_layer.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_root.add_child(_win_layer)
+	emotes = EmoteWheel.new()
+	_root.add_child(emotes)
 	cinema = Cinema.new()
 	_root.add_child(cinema)
 	death = DeathScreen.new()
@@ -387,6 +391,8 @@ func _input(e: InputEvent) -> void:
 
 
 func _unhandled_input(e: InputEvent) -> void:
+	if e is InputEventKey and not e.pressed and e.physical_keycode == KEY_X:
+		emotes.released()
 	if e is InputEventMouseButton and e.pressed and e.button_index in [MOUSE_BUTTON_LEFT, MOUSE_BUTTON_RIGHT]:
 		_world_drag(true)
 		return
@@ -396,6 +402,11 @@ func _unhandled_input(e: InputEvent) -> void:
 	var used := true
 	if dialogue.handle_key(k):
 		pass
+	elif emotes.visible:
+		if k in [KEY_X, KEY_ESCAPE]:
+			emotes.close()
+	elif k == KEY_X and not Game.any_ui_open():
+		emotes.open()
 	elif k == KEY_ESCAPE:
 		var w := _top_window()
 		if w:

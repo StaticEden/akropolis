@@ -45,7 +45,7 @@ void sky() {
 			vec3 co = vec3(1.0, 0.80, 0.45) * (exp(-(ml - 1.0) * mix(6.5, 1.5, ray * ray)) * 0.95) + vec3(1.0, 0.25, 0.42) * exp(-(ml - 1.0) * 0.75) * 0.42; c += co * step(1.0, ml) * eclipse; c = mix(c, vec3(1.0, 0.95, 0.85) * 1.6, smoothstep(1.045, 1.02, ml) * eclipse); c = mix(c, vec3(0.020, 0.008, 0.045), smoothstep(1.0, 0.985, ml) * eclipse);
 			c = mix(c, vec3(1.0, 0.97, 0.9) * 1.7, smoothstep(0.13, 0.05, length(p - vec2(0.72, 0.70))) * eclipse);   // the diamond on the ring
 		}
-		if (y < 0.0) { c = mix(c, horizon * 0.92, smoothstep(0.0, -0.05, y)); }
+		if (y < 0.0) { c = mix(c, horizon * mix(1.0, 0.92, ranges), smoothstep(0.0, -0.05, y)); }
 		COLOR = c;
 	}
 }

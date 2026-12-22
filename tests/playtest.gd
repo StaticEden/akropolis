@@ -7,6 +7,7 @@ var ttk := {}
 var fails: Array = []
 var t0 := 0.0
 var dodge_skill := 0.5
+var errs: Array = []
 
 func check(ok: bool, what: String) -> void:
 	if not ok: fails.append(what); print("FAIL ", what)
@@ -20,6 +21,7 @@ func _ready() -> void:
 	Engine.max_physics_steps_per_frame = 40
 	var boot := Node.new(); boot.set_script(load("res://scripts/core/boot.gd")); add_child(boot)
 	Game.level_up.connect(func(l): print("  level ", l, " at ", snappedf(_time(), 1), "s"))
+	Game.log_line.connect(func(t, k): if k == "error": errs.append(t))
 	Game.player_died.connect(func(): log_deaths += 1)
 	Game.dialogue_opened.connect(func(_n, pages, opts): check(not pages.is_empty() and not opts.is_empty(), "empty dialogue"))
 	await get_tree().process_frame
@@ -137,7 +139,7 @@ func _kill(mid: String, _n: int) -> void:
 	p.warp(m.global_position + off)
 	p.set_target(m)
 	var start := _time()
-	while is_instance_valid(m) and not m.dead and _time() - start < 400.0:
+	while is_instance_valid(m) and not m.dead and _time() - start < 200.0:
 		if p.dead:
 			await _wait(1.0); Game.respawn(); await _wait(6.0)
 			p.warp(m.global_position + off)
@@ -162,6 +164,7 @@ func _kill(mid: String, _n: int) -> void:
 		await get_tree().physics_frame
 		await get_tree().physics_frame
 	p.bot_move = Vector2.ZERO
+	if not m.dead: print("   stuck: ", mid, " at ", m.global_position.round(), " me ", p.global_position.round(), " state ", m.state, " hp ", snappedf(m.hp / m.max_hp, 0.01), " last errors ", errs.slice(-3), " res ", p.resource, " mp ", p.mp)
 	check(m.dead, "killed " + mid)
 	kills[mid] = kills.get(mid, 0) + 1
 	ttk[mid] = ttk.get(mid, 0.0) + _time() - start

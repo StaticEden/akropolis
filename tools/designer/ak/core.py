@@ -96,7 +96,11 @@ class M:
         ob = to_obj('tmp', s, None, plain=True); md = ob.modifiers.new('s', 'SUBSURF'); md.levels = n; md.render_levels = n; md.boundary_smooth = 'PRESERVE_CORNERS' if crease else 'ALL'
         return _from_eval(ob, s)
     def remesh_decimate(s, ratio):
-        ob = to_obj('tmp', s, None, plain=True); md = ob.modifiers.new('s', 'DECIMATE'); md.ratio = ratio; return _from_eval(ob, s)
+        ob = to_obj('tmp', s, None, plain=True); md = ob.modifiers.new('s', 'DECIMATE'); md.ratio = ratio; o = _from_eval(ob, s); lo, hi = s.V.min(0) - .004, s.V.max(0) + .004; bad = ~(np.isfinite(o.V).all(1) & (o.V > lo).all(1) & (o.V < hi).all(1))
+        if bad.any():                              # a degenerate quadric can throw a vertex away: put it back on its neighbours
+            e = edges_of(o.F); e = np.r_[e, e[:, ::-1]]
+            for i in np.nonzero(bad)[0]: k = e[e[:, 0] == i, 1]; k = k[~bad[k]]; o.V[i] = o.V[k].mean(0) if len(k) else s.V.mean(0)
+        return o
 def _from_eval(ob, s):
     dg = bpy.context.evaluated_depsgraph_get(); me = ob.evaluated_get(dg).to_mesh(); n = len(me.vertices); V = np.zeros(n * 3); me.vertices.foreach_get('co', V)
     ls = np.zeros(len(me.polygons), int); lt = ls.copy(); mi = ls.copy(); me.polygons.foreach_get('loop_start', ls); me.polygons.foreach_get('loop_total', lt); me.polygons.foreach_get('material_index', mi)

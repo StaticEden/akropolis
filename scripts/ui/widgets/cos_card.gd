@@ -94,7 +94,7 @@ func _padlock(c: Vector2) -> void:
 	draw_rect(Rect2(c + Vector2(-7, -1), Vector2(14, 9)), UIStyle.MUTED)
 
 
-static func _wrap2(f: Font, s: String, fs: int, w: float) -> Array:
+static func _wrap2(f: Font, s: String, fs: int, w: float, most := 2) -> Array:
 	var out := [""]
 	for word in s.split(" "):
 		var t: String = word if out[-1] == "" else out[-1] + " " + word
@@ -102,9 +102,8 @@ static func _wrap2(f: Font, s: String, fs: int, w: float) -> Array:
 			out.append(word)
 		else:
 			out[-1] = t
-	if out.size() > 2:
-		out = [out[0], " ".join(PackedStringArray(out.slice(1)))]
-	if out.size() == 2:
-		while out[1].length() > 2 and f.get_string_size(out[1], HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x > w:
-			out[1] = out[1].left(-2) + "…"
+	if out.size() > most:
+		out = out.slice(0, most - 1) + [" ".join(PackedStringArray(out.slice(most - 1)))]
+		while out[-1].length() > 2 and f.get_string_size(out[-1], HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x > w:
+			out[-1] = out[-1].left(-2) + "…"
 	return out

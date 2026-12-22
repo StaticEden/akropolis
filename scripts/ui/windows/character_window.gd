@@ -6,7 +6,7 @@ var _root: HBoxContainer
 
 
 func _init() -> void:
-	super("character", "Character", Vector2(1000, 600))
+	super("character", "Character", Vector2(1240, 640))
 
 
 func build() -> void:
@@ -32,14 +32,21 @@ func refresh() -> void:
 	h.add_child(ic)
 	var nv := UIStyle.vbox(0)
 	nv.size_flags_horizontal = SIZE_EXPAND_FILL
-	nv.add_child(UIStyle.wrap(UIStyle.label(c.name, UIStyle.S_HEAD, UIStyle.IVORY, 700), 320))
+	var nl := UIStyle.label(c.name, 34, UIStyle.PAPER, 800, true)
+	var nfs := 34
+	while nfs > 18 and UIStyle.font(800, true).get_string_size(c.name, HORIZONTAL_ALIGNMENT_LEFT, -1, nfs).x > 320:
+		nfs -= 1
+	nl.add_theme_font_size_override("font_size", nfs)
+	nv.add_child(nl)
+	if Game.char.has("cos") and Game.title() != "":
+		nv.add_child(UIStyle.label(Game.title(), UIStyle.S_SMALL, UIStyle.BRONZE_HI, 700))
 	nv.add_child(UIStyle.wrap(UIStyle.label("Level %d %s" % [c.level, cls.name], UIStyle.S_BODY, cls.color.lightened(0.15), 700), 320))
 	nv.add_child(UIStyle.label("%s, %s" % [race.name, race.bonus_text], UIStyle.S_SMALL, UIStyle.MUTED))
 	h.add_child(nv)
 	left.add_child(h)
 	var xp := Gauge.new(24, UIStyle.XP)
 	var need: int = Game.xp_needed(c.level)
-	if int(c.level) >= Game.MAX_LEVEL:
+	if int(c.level) >= Game.level_cap():
 		xp.set_values(1, 1)
 		xp.left_text = "Highest level reached"
 	else:

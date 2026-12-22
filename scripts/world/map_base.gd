@@ -13,7 +13,7 @@ const PLANTS := ["bush_a", "bush_b", "bush_pink", "lavender", "poppy", "daisy", 
 const NO_SHADOW := ["lavender", "poppy", "daisy", "rock_s0", "rock_s1", "wet_marble", "laundry"]
 const LEAVES := {  # sway, highlight, middle, shadow tone, odd-one-out
 	olive = [0.05, "b9e27a", "64b35a", "2c7f66", "d5e87c"], broad = [0.05, "b4ee5c", "4fbb4c", "1d8258", "f0e070"], pine = [0.03, "6fd0a0", "2c9478", "175f6c", "8fdc9c"], cypress = [0.022, "7fd068", "2f9a58", "17685a", "a4dc70"],
-	sakura = [0.05, "ffe6ef", "ffa6c9", "f283b2", "ffd0de"], lavender = [0.13, "", "", "", ""], poppy = [0.15, "", "", "", ""], daisy = [0.15, "", "", "", ""]}
+	sakura = [0.05, "ffdbe8", "ffa3c8", "f07fb2", "ffc8da"], lavender = [0.13, "", "", "", ""], poppy = [0.15, "", "", "", ""], daisy = [0.15, "", "", "", ""]}
 
 ## day, gold (low sun), night
 const MOODS := {
@@ -46,6 +46,8 @@ var _rings: Array = []
 var _grass: Array = []
 var _fx := {}
 var _waters: Array = []
+var _cloudy: Array = []      # materials that share the tones of the sky's clouds
+var _spins: Array = []       # [node, axis, turns per second]
 var _post: MeshInstance3D
 var _post_mat: ShaderMaterial
 var _shaft_mat: ShaderMaterial
@@ -177,6 +179,7 @@ func _process(dt: float) -> void:
 		var n: Node3D = r[0]
 		n.rotation = r[1] + r[2] * _t
 		n.position.y = r[3] + sin(_t * 0.9 + r[4]) * 0.10
+	for s in _spins: (s[0] as Node3D).rotate_object_local(s[1], TAU * s[2] * dt)
 	_blend(1.0 - exp(-dt * 1.4))
 	for k in _fx: (_fx[k] as Node3D).global_position = _focus + Vector3(0, 9.0 if k == "snow" else (0.0 if k == "shafts" else 3.0), 0)
 	_move_grass()
@@ -213,6 +216,8 @@ func _blend(k: float) -> void:
 	for w in _waters:
 		var wl: Color = (m.water as Color).srgb_to_linear()
 		w.set_shader_parameter("tint", Vector3(wl.r, wl.g, wl.b)); w.set_shader_parameter("horizon", (m.horizon as Color).lerp(m.middle, 0.25)); w.set_shader_parameter("sun_dir", m.light_dir if night < 0.5 else m.moon_dir); w.set_shader_parameter("sun_col", m.sun); w.set_shader_parameter("glitter", m.water_glitter)
+	for cm: ShaderMaterial in _cloudy:
+		for p in ["c_lit", "c_mid", "c_deep", "horizon", "light_dir"]: cm.set_shader_parameter(p, m[p])
 	var lp := _lamp_power()
 	for n in ["Glow", "Terrain", "Solid"]:
 		if _mats.has(n): (_mats[n] as ShaderMaterial).set_shader_parameter("lamp", lp)
@@ -243,7 +248,8 @@ func _shader(n: String) -> ShaderMaterial:
 			"tex_alb": m.set_shader_parameter("tex_alb", _mats["_alb"])
 			"height_map": m.set_shader_parameter("height_map", _mats["_height"])
 			"splat_map": m.set_shader_parameter("splat_map", _mats["_splat"])
-			"normal_map": m.set_shader_parameter("normal_map", _mats["_tnormal"])
+			"normal_map":
+				if _mats.has("_tnormal"): m.set_shader_parameter("normal_map", _mats["_tnormal"])
 			"map_kind": m.set_shader_parameter("map_kind", kind)
 			"origin": m.set_shader_parameter("origin", Vector2(ox, oz))
 			"msize": m.set_shader_parameter("msize", Vector2(nx, nz))
@@ -256,8 +262,11 @@ func _make_materials() -> void:
 	_mats["_height"] = ImageTexture.create_from_image(load(_tex("height")) as Image)
 	_mats["_splat"] = load(_tex("splat"))
 	if ResourceLoader.exists(_tex("tnormal")): _mats["_tnormal"] = load(_tex("tnormal"))
-	for n in ["Solid", "Cloth", "Glow", "Ice", "Fall", "Portal"]: _mats[n] = _shader(n.to_lower())
-	if _mats.has("_tnormal"): _mats["Terrain"] = _shader("terrain")
+	for n in ["Solid", "Cloth", "Glow", "Ice", "Fall", "Portal", "Cloud", "Terrain"]: _mats[n] = _shader(n.to_lower())
+	if not _mats.has("_tnormal"): (_mats["Terrain"] as ShaderMaterial).set_shader_parameter("use_mesh", 1.0)
+	if data.has("arena"):
+		var ar: Array = data["arena"]; (_mats["Terrain"] as ShaderMaterial).set_shader_parameter("arena", Vector4(ar[0], ar[1], ar[2], ar[3]))
+	_cloudy.append(_mats["Cloud"])
 	for l: String in LEAVES:
 		var def: Array = LEAVES[l]
 		var m := _shader("foliage"); m.set_shader_parameter("leaf", load(DIR + "tex/leaf_%s.res" % l)); m.set_shader_parameter("sway", def[0]); m.set_shader_parameter("snowy", 1.0 if l == "pine" else 0.6)
@@ -461,10 +470,32 @@ func _make_colliders(d: Dictionary) -> void:
 			if absf(e[0]) > 178.0: continue
 			var cy := CylinderShape3D.new(); cy.radius = (0.38 if kit.begins_with("olive") or kit.begins_with("sakura") else 0.33) * e[4]; cy.height = 5.0
 			var n := CollisionShape3D.new(); n.shape = cy; n.position = Vector3(e[0], e[1] + 2.2, e[2]); _solid.add_child(n)
+	for b in d.get("bridges", []): _bridge_body(b)
 	# low borders where the land simply stops (cliff tops above the sea, city rim, valley rims)
 	for w in d["walls"]:
 		var yaw: float = w[3] if w.size() > 5 else (0.0 if w[3] == 0 else PI * 0.5)
 		_add_box(Transform3D(Basis(Vector3.UP, yaw), Vector3(w[0], w[1] + 3.5, w[2])), Vector3(w[5] if w.size() > 5 else 4.1, (w[4] if w.size() <= 5 else 5.0) + 7.0, 0.3))   # tall enough for a double jump
+
+## One smooth walkable strip for an arched bridge [x0,z0,y0,x1,z1,y1,width,arch], plus railings.
+func _bridge_body(b: Array) -> void:
+	var p0 := Vector3(b[0], b[2], b[1]); var p1 := Vector3(b[3], b[5], b[4]); var flat := Vector3(p1.x - p0.x, 0, p1.z - p0.z); var ln := flat.length(); var side := flat.normalized().cross(Vector3.UP) * float(b[6]) * 0.5; var n := maxi(6, int(ln / 1.5)); var pts: Array[Vector3] = []; var f := PackedVector3Array()
+	var ext := 0.4 / ln
+	for i in n + 1:
+		var t := lerpf(-ext, 1.0 + ext, i / float(n)); var tc := clampf(t, 0.0, 1.0)
+		pts.append(p0 + flat * t + Vector3(0, (p1.y - p0.y) * tc + float(b[7]) * (1.0 - pow(2.0 * tc - 1.0, 2.0)), 0))
+	for i in n:
+		var a := pts[i]; var c := pts[i + 1]
+		for t in [[a - side, a + side, c + side], [a - side, c + side, c - side]]: f.append_array(PackedVector3Array(t))
+		for sg: float in [-1.0, 1.0]:   # rails
+			var m := (a + c) * 0.5 + side * sg * 1.03; var d := c - a; _add_box(Transform3D(Basis.looking_at(d.normalized(), Vector3.UP), m + Vector3(0, 0.5, 0)), Vector3(0.3, 1.5, d.length() + 0.1))
+	var sh := ConcavePolygonShape3D.new(); sh.backface_collision = true; sh.set_faces(f); var cs := CollisionShape3D.new(); cs.shape = sh; _solid.add_child(cs)
+
+## Instances a kit that has a turning part called `spin`. pivot in kit space, axis = the way it faces (+Z).
+func _place_spinner(parent: Node3D, kit: String, e: Array, pivot: Vector3, turns: float) -> void:
+	var root := Node3D.new(); root.transform = _xf(e); parent.add_child(root)
+	for m in _mesh_of(kit):
+		var mi := MeshInstance3D.new(); mi.mesh = m[1]; root.add_child(mi)
+		if m[0] == "spin": mi.position = pivot; _spins.append([mi, Vector3(0, 0, 1), turns])
 
 func _add_box(t: Transform3D, size: Vector3) -> void:
 	var b := BoxShape3D.new(); b.size = size

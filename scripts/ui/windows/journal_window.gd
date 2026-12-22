@@ -7,7 +7,7 @@ var _sel := ""
 
 
 func _init() -> void:
-	super("journal", "Quest Journal", Vector2(1060, 640))
+	super("journal", "Quest Journal", Vector2(1180, 700))
 
 
 func build() -> void:
@@ -17,7 +17,7 @@ func build() -> void:
 	_list = UIStyle.vbox(6)
 	var s := UIStyle.scroll(_list)
 	s.size_flags_horizontal = SIZE_FILL
-	s.custom_minimum_size.x = 390
+	s.custom_minimum_size.x = 420
 	row.add_child(s)
 	var p := UIStyle.panel("well")
 	(p.get_theme_stylebox("panel") as LacquerBox).set_margins(24, 20)
@@ -118,7 +118,9 @@ static func objective_line(text: String, n: int, total: int) -> Control:
 	var h := UIStyle.hbox(10)
 	var done := n >= total
 	h.add_child(Tick.new(done))
-	h.add_child(UIStyle.wrap(UIStyle.ellipsis(UIStyle.label(text, UIStyle.S_BODY, UIStyle.MUTED if done else UIStyle.IVORY))))
+	var l := UIStyle.wrap(UIStyle.label(text, UIStyle.S_BODY, UIStyle.MUTED if done else UIStyle.IVORY))
+	l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	h.add_child(l)
 	if total > 1:
 		h.add_child(UIStyle.label("%d / %d" % [n, total], UIStyle.S_BODY, UIStyle.GOOD if done else UIStyle.BRONZE_HI, 700))
 	return h

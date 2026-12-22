@@ -212,6 +212,8 @@ def under(ms):
         q = m.copy(); z = q.V[:, 2] - CH[2]; d = _K(q.V); lim = np.where(z > .05, .013, .035); ax = C0 * v3(1, 1, 0) + v3(0, 0, 1) * np.maximum(q.V[:, [2]], C0[2] - .06); near = sstep(-.03, .05, z) * (m.tag != 'tail'); ex = np.maximum(d - lim, 0) * near * .85; q.V = q.V - unit(q.V - ax) * ex[:, None]; c = q.centers(); k = hatline(c) < 0
         if m.tag == 'tail' and (c[:, 2] - CH[2] > .10).mean() > .9: continue
         if k.sum() < 3: continue
+        if m.tag == 'tail': k &= c[:, 2] - CH[2] < .105
+        if k.sum() < 3: continue
         q.keep(k); o.append(q)
     return o
 def build_hair(i): s = ALL[i - 1](); return {'Hair': join(s.ms), 'HairUnder': join(under(s.ms))}

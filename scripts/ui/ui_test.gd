@@ -74,7 +74,7 @@ func _snap(n: String, frames := 6) -> void:
 	if hud:
 		for k in hud.windows:
 			var w: Control = hud.windows[k]
-			if w.visible and (w.size.x > 1700 or w.position.x < 0):
+			if w.visible and (w.size.x > 1590 or w.size.y > 890 or w.position.x < 0):
 				print("ERROR wide window ", k, " ", w.size, " ", w.get_combined_minimum_size())
 				for c in w.find_children("*", "Control", true, false):
 					if c.get_combined_minimum_size().x > 700: print("  ", c.get_path(), " ", c.get_combined_minimum_size())
@@ -133,7 +133,7 @@ func _all() -> void:
 			cr.queue_free()
 			await _wait(2)
 	_backdrop(true)
-	var hud_states := ["hud", "combat", "low", "npc", "dialogue", "options", "inventory", "tooltip", "character", "journal", "abilities", "map", "shop", "pause", "settings", "death", "boss", "level", "job", "zone", "crowd", "tip_ability", "dancer", "crack", "empty", "classes", "class_locked", "wardrobe", "wardrobe_try", "wardrobe_face", "wardrobe_pet", "pieces", "boutique", "fountain", "fountain_won", "bounties", "achievements", "vn_player", "cutin", "chapter", "bossintro", "combo", "perfect"]
+	var hud_states := ["hud", "combat", "low", "npc", "dialogue", "options", "inventory", "tooltip", "character", "journal", "abilities", "map", "shop", "pause", "settings", "death", "boss", "level", "job", "zone", "crowd", "tip_ability", "dancer", "crack", "empty", "classes", "class_locked", "wardrobe", "wardrobe_try", "wardrobe_face", "wardrobe_pet", "pieces", "boutique", "fountain", "fountain_won", "bounties", "achievements", "vn_player", "cutin", "chapter", "bossintro", "combo", "perfect", "emotes", "photo", "waves"]
 	for s in hud_states:
 		if _want(s):
 			await _state(s)
@@ -478,6 +478,43 @@ func _state(s: String) -> void:
 				hud.cinema.set_process(true); hud.cinema._process(0.03); hud.cinema.set_process(false)
 			await _snap(s, 3)
 			hud.cinema.set_process(true)
+		"emotes":
+			await _game("dancer", "Test Hero", 8)
+			hud.banner.clear()
+			hud.emotes.open()
+			await _wait(4)
+			hud.emotes.set_process(false)
+			hud.emotes._t = 1.0
+			hud.emotes._sel = 5
+			hud.emotes.queue_redraw()
+			await _snap(s, 6)
+			hud.emotes.close()
+			hud.emotes.set_process(true)
+		"photo":
+			await _game("dancer", "Test Hero", 8)
+			hud.visible = false
+			var pl := CanvasLayer.new()
+			pl.layer = 90
+			var po := PhotoOverlay.new()
+			pl.add_child(po)
+			add_child(pl)
+			po.put("combat_idle", "surprised")
+			po.saved("C:/Users/Somebody/Pictures/Akropolis/akropolis_2026-12-22.png")
+			await _snap(s, 40)
+			pl.queue_free()
+		"waves":
+			await _game("grill", "Test Hero", 12)
+			hud.banner.clear()
+			var ga := Gauntlet.new()
+			ga.set_process(false)
+			world.add_child(ga)
+			ga.set_process(false)
+			ga.wave = 7
+			ga.twist = 1
+			ga.alive = [1, 2, 3]
+			Gauntlet.current = ga
+			await _snap(s, 30)
+			Gauntlet.current = null
 		"combo", "perfect":
 			await _game("grill", "Test Hero", 14)
 			hud.banner.clear()

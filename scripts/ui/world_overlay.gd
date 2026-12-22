@@ -107,9 +107,58 @@ func _draw() -> void:
 			_monster_plate(p, u, float(e[0]), bool(e[3]), goal)
 		else:
 			_npc_plate(p, u, float(e[0]), goal, plates)
+	_pickups(cam, from)
+	_objective(cam, from)
 	_draw_numbers(cam)
 	if _vis.size() > 200:
 		_vis.clear()
+
+
+## Names over things that can be picked up, opened or entered.
+func _pickups(cam: Camera3D, from: Vector3) -> void:
+	for n: Node3D in get_tree().get_nodes_in_group("pickup"):
+		if not n.visible:
+			continue
+		var d := n.global_position.distance_to(from)
+		var far := 60.0 if n.get("kind") == "portal" else 16.0
+		if d > far:
+			continue
+		if n.get("kind") == "chest" and n.get("id") in Game.char.get("chests", []):
+			continue
+		var wp := n.global_position + Vector3.UP * (4.2 if n.get("kind") == "portal" else 1.9)
+		if not cam.is_position_behind(wp):
+			_text(_font, cam.unproject_position(wp).round(), String(n.get("display_name")), 19, Color(Color("ffe7a0"), clampf((far - d) / 4.0, 0.0, 1.0)), 9)
+
+
+var _goal := {}
+var _goal_t := 0.0
+
+
+## Diamond with distance over the current objective, for places and things that carry no marker of their own.
+func _objective(cam: Camera3D, from: Vector3) -> void:
+	_goal_t -= get_process_delta_time()
+	if _goal_t <= 0.0:
+		_goal_t = 0.5
+		_goal = {}
+		var q := QuestGuide.current()
+		if q != "" and DB.QUESTS.has(q) and Game.quest_state(q) == "active":
+			_goal = QuestGuide.goal(q)
+	if _goal.is_empty():
+		return
+	var d := from.distance_to(_goal.pos)
+	if d < 7.0:
+		return
+	var wp: Vector3 = _goal.pos + Vector3.UP * 3.2
+	if cam.is_position_behind(wp):
+		return
+	var p := cam.unproject_position(wp)
+	if not Rect2(Vector2.ZERO, size).grow(-30).has_point(p):
+		return
+	var y := sin(_t * 3.0) * 3.0
+	var k := 13.0
+	for w: Array in [[k + 5.0, UIStyle.INK], [k, UIStyle.GOLD], [k - 6.0, UIStyle.INK]]:
+		draw_colored_polygon(PackedVector2Array([p + Vector2(0, y - w[0] * 1.2), p + Vector2(w[0], y), p + Vector2(0, y + w[0] * 1.2), p + Vector2(-w[0], y)]), w[1])
+	_text(_font, p + Vector2(0, y + 36), String(_goal.get("note", "%d m" % int(d))), 17, Color("ffe9a8"), 8)
 
 
 func _text(f: Font, c: Vector2, s: String, fs: int, col: Color, outline := 7) -> void:

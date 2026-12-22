@@ -254,7 +254,10 @@ class Face:
     def __init__(s, f, c, n, up=(0, 0, 1), back=.3, unitoff=.0028):
         s.f = f; s.n = unit(n); up = A(up, float); s.v = unit(up - (up @ s.n) * s.n); s.u = np.cross(s.v, s.n); s.c = A(c, float) + s.n * back; s.far = back * 3; s.o = unitoff; s.k = 0
     def patch(s, P2, F, mat, lift=None, C=None):
-        s.k += 1; P = s.c + P2[:, :1] * s.u + P2[:, 1:2] * s.v; Q = march(s.f, P, -s.n[None], far=s.far); N = unit(grad(s.f, Q, 2e-3)); l = s.o * (s.k if lift is None else lift); m = Mesh(Q + s.n * l * .6 + N * l * .6, F, mat, N, C); a = m.fn() @ s.n
+        s.k += 1; P = s.c + P2[:, :1] * s.u + P2[:, 1:2] * s.v; Q = march(s.f, P, -s.n[None], far=s.far); ok = np.abs(s.f(Q)) < .02 * np.ptp(P2, 0).max() + .001
+        if not ok.all() and ok.any():
+            from scipy.spatial import cKDTree; dq = ((Q - P) @ -s.n)[ok]; Q[~ok] = P[~ok] - s.n * dq[cKDTree(P2[ok]).query(P2[~ok])[1]][:, None]      # past the edge: keep the depth of the nearest hit
+        N = unit(grad(s.f, Q, 2e-3)); l = s.o * (s.k if lift is None else lift); m = Mesh(Q + s.n * l * .6 + N * l * .6, F, mat, N, C); a = m.fn() @ s.n
         return m if a.sum() > 0 else m._f()
     def shape(s, o, mat, c=None, nr=3, lift=None, C=None): P, F = polar(o, c, nr); return s.patch(P, F, mat, lift, None if C is None else C(P))
     def stroke(s, pts, w, mat='Lash', n=16, lift=None):
@@ -472,6 +475,20 @@ def build(names):
     for p in REG:
         if any(n == p.split('/')[-1] or n == p or n == p.split('/')[0] for n in names): fresh(); save(p + '.glb', *REG[p]())
 
+def rock(c, r, mat='Raw', seed=0, n=16, bevel=.06):
+    """chiselled stone: convex hull of random points, crisp bevelled facets"""
+    from scipy.spatial import ConvexHull
+    rs = np.random.RandomState(seed); r = np.broadcast_to(A(r, float), 3); d = unit(rs.randn(n * 3, 3)); K = []
+    for x in d:
+        if all(x @ k < .80 for k in K): K.append(x)
+        if len(K) >= n: break
+    V = A(K) * (.86 + .20 * rs.rand(len(K)))[:, None]; h = ConvexHull(V); return poly(V * r, [list(f) for f in h.simplices], mat, r.min() * bevel).move(c)
+def facets(P, c, r, n=26, seed=0):
+    """distance to a chiselled ellipsoid (max of planes)"""
+    rs = np.random.RandomState(seed); D = unit(rs.randn(n * 6, 3)); K = []
+    for x in D:
+        if all(x @ k < .84 for k in K): K.append(x)
+    r = A(r, float); q = P - A(c, float); return np.max([q @ k - np.linalg.norm(k * r) * (.90 + .10 * rs.rand()) for k in K], 0)
 # ------------------------------------------------------------------ shared creature helpers
 def cloud(pts, h, mat='Cloud', k=.03, dec=.5, lo=None, hi=None, **kw):
     """cumulus made of balls [(x, y, z, r)]"""

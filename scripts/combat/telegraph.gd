@@ -54,5 +54,5 @@ func _process(dt: float) -> void:
 
 func finish() -> void:
 	var tw := create_tween()
-	tw.tween_method(func(f): _mat.set_shader_parameter("flash", f); _mat.set_shader_parameter("color", Color(1.0, 0.55, 0.2, f)), 1.0, 0.0, 0.35)
+	tw.tween_method(func(f): _mat.set_shader_parameter("flash", f); _mat.set_shader_parameter("color", Color(1.0, 0.4, 0.35, f)), 1.0, 0.0, 0.35)
 	tw.tween_callback(queue_free)

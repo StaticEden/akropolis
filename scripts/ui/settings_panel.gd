@@ -6,13 +6,15 @@ const DEFAULTS := {"ui_scale": 1.0, "nameplates": true, "damage_numbers": true, 
 
 
 func _init() -> void:
-	add_theme_constant_override("separation", 10)
+	add_theme_constant_override("separation", 4)
 	theme = UIStyle.theme()
 	_slider("Sound effects", "volume", 0.0, 1.0, 0.05, func(v: float) -> String: return "%d%%" % roundi(v * 100))
 	_slider("Music", "music", 0.0, 1.0, 0.05, func(v: float) -> String: return "%d%%" % roundi(v * 100))
 	_slider("Camera speed", "mouse", 0.2, 3.0, 0.1, func(v: float) -> String: return "%.1f" % v)
 	_slider("Interface size", "ui_scale", 0.8, 1.2, 0.05, func(v: float) -> String: return "%d%%" % roundi(v * 100))
-	_choice("Graphics", "quality", ["Low", "Medium", "High"])
+	_choice("Graphics", "quality", ["Low", "Medium", "High", "Ultra"])
+	_check("Ink lines on the world", "outline")
+	_slider("Screen shake", "shake", 0.0, 1.0, 0.1, func(v: float) -> String: return "%d%%" % roundi(v * 100))
 	_check("Invert camera", "invert_y")
 	_check("Show nameplates", "nameplates")
 	_check("Show damage numbers", "damage_numbers")
@@ -96,7 +98,7 @@ func _choice(text: String, k: String, names: Array) -> void:
 	for i in names.size():
 		var b := UIStyle.button(names[i], Callable(), 92)
 		b.toggle_mode = true
-		b.custom_minimum_size.y = 40
+		b.custom_minimum_size.y = 38
 		b.set_pressed_no_signal(int(get_value(k)) == i)
 		b.pressed.connect(func() -> void:
 			for j in bs.size():
@@ -111,7 +113,7 @@ func _check(text: String, k: String) -> void:
 	h.add_child(UIStyle.spacer())
 	var b := UIStyle.button("On", Callable(), 92)
 	b.toggle_mode = true
-	b.custom_minimum_size.y = 40
+	b.custom_minimum_size.y = 38
 	b.set_pressed_no_signal(bool(get_value(k)))
 	b.text = "On" if b.button_pressed else "Off"
 	b.toggled.connect(func(on: bool) -> void:

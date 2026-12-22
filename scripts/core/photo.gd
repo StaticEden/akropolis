@@ -16,7 +16,7 @@ var pose := 0
 var face := 0
 var hour := 15.0
 var _drag := 0
-var _hint: Label
+var _hint: PhotoOverlay
 var _bars: Array = []
 var _frame := 0
 
@@ -31,14 +31,11 @@ func _ready() -> void:
 	Game.hud_visible.emit(false)
 	for i in 2:
 		var b := ColorRect.new(); b.color = Color("0d1018"); b.visible = false; b.mouse_filter = Control.MOUSE_FILTER_IGNORE; add_child(b); _bars.append(b)
-	_hint = Label.new(); add_child(_hint)
-	_hint.position = Vector2(28, 24)
-	_hint.add_theme_font_size_override("font_size", 20); _hint.add_theme_color_override("font_outline_color", Color("1a1424")); _hint.add_theme_constant_override("outline_size", 8)
-	if ResourceLoader.exists("res://assets/fonts/AlegreyaSans-700.ttf"): _hint.add_theme_font_override("font", load("res://assets/fonts/AlegreyaSans-700.ttf"))
+	_hint = PhotoOverlay.new(); add_child(_hint)
 	_text()
 
 func _text() -> void:
-	_hint.text = "PHOTO MODE\nDrag: orbit   Right-drag: move   Wheel: distance   Shift+wheel: zoom\n1-0: pose (%s)   F: face (%s)   Q/E: tilt   T: time of day   B: film bars   H: hide text\nENTER: save picture   P or Esc: leave" % [POSES[pose], FACES[face]]
+	_hint.put(POSES[pose], FACES[face])
 
 func _input(e: InputEvent) -> void:
 	if e is InputEventMouseButton:
@@ -94,7 +91,7 @@ func _save() -> void:
 	im.save_png(f)
 	Sfx.play("click")
 	_hint.visible = was
-	_text(); _hint.text += "\nSaved: " + f
+	_hint.saved(f)
 
 func close() -> void:
 	Game.set_ui_open("photo", false)

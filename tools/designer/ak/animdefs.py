@@ -17,7 +17,7 @@ def _():
     def f(t):
         a = 2 * pi * t; b = sin(a * 2 - .5)
         return tail(P(hx=.012 * sin(a), hz=-.016 + .003 * b, hr=1.6 * sin(a), hyaw=1.5 * sin(a), sr=-1.4 * sin(a), sp=1.5 + .6 * b, cp=1.5 - 1.8 * b, cr=-.6 * sin(a), dy=7 * sin(a + .8), dp=1.5 * sin(a * 2 + 1), dr=1.5 * sin(a), Bsh=1.0 + 1.6 * b, **pl('L', .118, .012, 0, 14), **pl('R', .112, .045, 0, 18),
-              **hand('L', .100 + .004 * b, -.045 + .008 * sin(a), -.482 + .004 * b, f=16 + 3 * b), **hand('R', .100 + .004 * b, -.055 - .008 * sin(a), -.480 + .004 * b, f=46 - 3 * b), **w3('R', .10, -.80, -.60)), a, 10, 5)
+              **hand('L', .070 + .004 * b, -.045 + .008 * sin(a), -.482 + .004 * b, f=16 + 3 * b), **hand('R', .070 + .004 * b, -.055 - .008 * sin(a), -.480 + .004 * b, f=46 - 3 * b), **w3('R', .10, -.80, -.60)), a, 10, 5)
     return loopf(4, f)
 
 def gait(dur, st, y0, y1, lift, width, hipz, bob, fn, heel=38, strike=16, kick=.0, side=.02):
@@ -36,24 +36,24 @@ def gait(dur, st, y0, y1, lift, width, hipz, bob, fn, heel=38, strike=16, kick=.
 def _():
     def fn(a, t, c):    # left heel strikes at t=0
         s = cos(a - .15); q = P(hz=-.030 + .014 * -cos(2 * a - .35), hx=.018 * sin(a), hy=-.01, hp=2, hyaw=-7 * s, hr=2.6 * sin(a), sp=2, sy=5 * s, sr=-2.0 * sin(a), cp=1.5 + 1.2 * cos(2 * a), cy=8 * s, cr=-.8 * sin(a), ny=-2 * s, dy=-4 * s, dp=-1.5 - 1.2 * cos(2 * a),
-              Lx=.10 , Ly=-.05 + .19 * s, Lz=-.475 + .022 * abs(s), Rx=.10, Ry=-.05 - .19 * s, Rz=-.475 + .022 * abs(s), Lb=6 - 8 * s, Rb=6 + 8 * s, Lf=20, Rf=46, Lsf=-4 * s, Rsf=4 * s, cbx=2, **w3('R', .10, -.80, -.62 + .12 * s), **c); return tail(q, a, 9, 5)
+              Lx=.075, Ly=-.06 + .21 * s, Lz=-.475 + .022 * abs(s), Rx=.075, Ry=-.06 - .21 * s, Rz=-.475 + .022 * abs(s), Lb=6 - 8 * s, Rb=6 + 8 * s, Lf=20, Rf=46, Lsf=-4 * s, Rsf=4 * s, cbx=2, **w3('R', .10, -.80, -.62 + .12 * s), **c); return tail(q, a, 9, 5)
     return lag(gait(.9667, .60, -.36, .40, .055, .085, 0, 0, fn, 40, 18), ['dp', 'Lf', 'Rf'], 2, True)
-def runner(armf, lean=11, hz=-.075):
+def runner(armf, lean=20, hz=-.085):
     def fn(a, t, c):
         s = cos(a - .55); q = dict(hz=hz + .032 * -cos(2 * a - .9), hx=.012 * sin(a - .3), hy=-.02, hp=lean * .55, hyaw=-11 * s, hr=4 * sin(a - .4), sp=lean * .5, sy=9 * s, sr=-3 * sin(a - .4), cp=lean * .45 + 2 * cos(2 * a), cy=14 * s, ny=-5 * s, np=-lean * .45, dy=-7 * s, dp=-lean * .6 - 1.5 * cos(2 * a - 1), cbx=16, cfx=-3, **c); q.update(armf(s, a)); q = P(**q); q = tail(q, a, 12, 9); q['t1'] += 14; return q
-    return lag(gait(.6, .32, -.36, .56, .17, .070, 0, 0, fn, 52, 8, .9), ['dp', 'dy'], 1, True)
-@anim('run', .6, True)
+    return lag(gait(.6, .30, -.44, .66, .25, .062, 0, 0, fn, 58, 4, 1.2), ['dp', 'dy'], 1, True)
+@anim('run', .6, True)        # big sprint: elbows high behind, fists to the chin in front
 def _():
-    def arms(s, a): 
+    def arms(s, a):
         o = {}
-        for k, v in (('L', s), ('R', -s)): o.update(hand(k, .055 - .055 * max(-v, 0) , -.10 + .235 * v, -.330 + .11 * -v * (1 if v < 0 else .35) - .01, ex=.75, ey=.9, ez=.05, b=6, f=48, sf=-9 * v, sh=2))
+        for k, v in (('L', s), ('R', -s)): f = max(v, 0); b = max(-v, 0); o.update(hand(k, .050 - .10 * f + .10 * b, -.10 - .24 * f + .30 * b, -.30 + .20 * f + .02 * b, ex=.80, ey=.9, ez=.10 + .35 * b, b=6, f=58, sf=9 * v, sh=3 + 6 * b))
         return o
-    return runner(arms)
-@anim('combat_run', .6, True)
+    return runner(arms, 20)
+@anim('combat_run', .6, True) # low and fast, both arms swept back, blade trailing
 def _():
-    def arms(s, a): 
-        o = hand('L', .055 - .05 * max(-s, 0), -.10 + .22 * s, -.335 - .06 * s, ex=.75, ey=.9, ez=.05, f=50, sf=-8 * s); o.update(hand('R', .20 + .02 * s, .10 - .06 * s, -.415 + .015 * sin(2 * a), ex=.6, ey=.8, ez=.3, f=62, sf=-6)); o.update(w3('R', .35, .80, -.42 + .06 * sin(2 * a))); return o
-    return runner(arms, 17, -.095)
+    def arms(s, a):
+        o = hand('L', .20 + .02 * s, .22 - .05 * s, -.33 + .03 * sin(2 * a), ex=.6, ey=.6, ez=.5, f=30, sf=-10, sh=4, b=-10); o.update(hand('R', .22 + .02 * s, .24 - .05 * s, -.34 + .02 * sin(2 * a), ex=.6, ey=.7, ez=.45, f=62, sf=-10, sh=4)); o.update(w3('R', .30, .88, -.18 + .06 * sin(2 * a))); return o
+    return runner(arms, 30, -.125)
 CI = P(hz=-.085, hy=.0, hx=0, hp=4, hyaw=-24, sp=5, sy=5, cp=5, cy=6, np=-4, ny=6, dy=10, dp=-5, **pl('L', .125, -.20, 0, 2), **pl('R', .150, .24, 14, 38),
        **hand('R', .10, -.20, -.315, ex=.8, ey=.75, ez=-.1, f=62, sh=1), **w3('R', -.10, -.62, .78), **hand('L', .02, -.330, -.225, ex=.85, ey=.3, ez=-.4, f=30, t=35, b=14))
 @anim('combat_idle', 1.8, True)
@@ -217,3 +217,58 @@ def _():
         b = beat(t, 4.); c = b % 8; s1 = sstep(0, 3.2, c) if c < 4 else 1 - np.clip((np.floor((c - 4) * 2) + sstep(0, .35, ((c - 4) * 2) % 1)) / 8, 0, 1); x = 2 * s1 - 1; bo = bump(b); q = P(hz=-.17 - .05 * abs(x) + .025 * bo, hx=.16 * x, hyaw=16 * x, hr=-3 * x, sr=5 * x, sp=5, cp=0, sy=12 * x, cy=26 * x, ny=6 * x, dy=14 * x, dp=-6 + 4 * (1 - bo), **pl('L', .30, .0, 0, 26), **pl('R', .30, .0, 0, 26))
         q['Lkn'] = q['Rkn'] = 8; q.update(hand('L', .10, -.51, .05 + .012 * bo, ex=.8, ey=.4, ez=-.6, f=-6, t=8, sf=12)); q.update(hand('R', -.02, -.14, .21, ex=1., ey=.15, ez=.0, f=4, t=88, b=16, sh=12)); q['Rz'] += .012 * bo; return tail(q, pi * b, 24, 12)
     return loopf(4, f)
+
+# ---- anime additions
+def spin(c, deg):
+    """turn the whole figure by deg around the vertical axis, feet included"""
+    c = dict(c); r = np.radians(deg); co, si = cos(r), sin(r)
+    for s_, g in (('L', 1), ('R', -1)): x, y = c[s_ + 'ax'] * g, c[s_ + 'ay']; c[s_ + 'ax'] = (x * co - y * si) * g; c[s_ + 'ay'] = x * si + y * co; c[s_ + 'fy'] += g * deg
+    hx, hy = c['hx'], c['hy']; c['hx'] = hx * co - hy * si; c['hy'] = hx * si + hy * co; c['hyaw'] += deg; return c
+def spun(fr, fn): n = len(fr) - 1; return [spin(c, fn(i / n)) for i, c in enumerate(fr)]
+AIR = dict(Lax=.10, Lay=-.20, Laz=.42, Lfp=-30, Lto=6, Rax=.11, Ray=.22, Raz=.22, Rfp=-62, Rto=8)
+@anim('dash', .45)            # burst forward: one long low streak, settles into the run lean
+def _():
+    a = P(hz=-.10, hp=18, sp=14, cp=10, dp=-30, np=-8, **pl('L', .10, -.30, 0, 2), **pl('R', .10, .30, 40, 6), **hand('L', .12, .10, -.40, f=40), **hand('R', .16, .14, -.38, f=62), **w3('R', .25, .9, -.2))
+    d = P(hz=-.20, hy=-.10, hp=40, sp=16, cp=6, dp=-46, np=-14, cbx=52, cfx=-6, t1=50, t2=16, Lax=.08, Lay=-.42, Laz=.20, Lfp=-10, Lto=0, Rax=.09, Ray=.78, Raz=.34, Rfp=-80, Rto=10, **hand('L', .20, .30, -.26, ex=.6, ey=.5, ez=.6, f=18, sh=6, b=-14), **hand('R', .22, .32, -.26, ex=.6, ey=.5, ez=.6, f=62, sh=6), **w3('R', .22, .96, .05))
+    return track([(0, a), (.08, d), (.30, add(d, hz=.01, Raz=.02)), (.45, P(a, hz=-.12))], .45, False)
+@anim('air_spin', .6)         # double jump: a tight tucked pirouette that opens at the top
+def _():
+    a = P(hz=.02, hp=6, sp=4, dp=-6, **AIR, **hand('B', .20, -.16, -.10, f=20)); t = P(hz=.10, hp=10, sp=14, cp=10, dp=-4, Lax=.07, Lay=-.12, Laz=.50, Lfp=-40, Rax=.07, Ray=.04, Raz=.46, Rfp=-50, **hand('L', -.16, -.24, -.16, ex=.9, ey=.2, f=55), **hand('R', -.14, -.20, -.20, ex=.9, ey=.2, f=62), t1=30, cbx=14)
+    o = P(hz=.12, hp=-4, sp=-6, cp=-8, dp=-8, Lax=.13, Lay=-.10, Laz=.24, Lfp=-40, Rax=.12, Ray=.26, Raz=.34, Rfp=-60, **hand('L', .40, -.06, .12, ex=.5, ey=.6, ez=-.5, f=-4, sh=8), **hand('R', .40, -.02, .02, ex=.5, ey=.7, ez=-.4, f=60, sh=6), cbx=30, cfx=20, t1=26); v = P(hz=.06, hp=5, sp=4, cp=2, dp=2, **AIR, **hand('L', .30, -.12, -.10, f=16), **hand('R', .30, -.05, -.16, f=16))
+    return spun(track([(0, a), (.10, t), (.32, t), (.46, o), (.6, v)], .6, False), lambda u: 720 * sstep(0, .80, u))
+@anim('glide', 1.6, True)     # arms spread wide, coat full of wind
+def _():
+    v = P(hz=.06, hp=34, sp=10, cp=2, dp=-34, np=-10, Lax=.09, Lay=.44, Laz=.42, Lfp=-70, Lto=6, Rax=.10, Ray=.56, Raz=.34, Rfp=-76, Rto=6, **hand('B', .46, .04, .10, ex=.3, ey=.8, ez=-.5, t=20, b=-10, f=-6, sh=9), cbx=46, cfx=-10, t1=44, t2=10, t3=-6)
+    return loopf(1.6, lambda t: add(v, hr=5 * sin(2 * pi * t), hz=.02 * sin(4 * pi * t), Lz=.05 * sin(2 * pi * t + .4), Rz=-.05 * sin(2 * pi * t + .4), Lay=.04 * sin(2 * pi * t), Ray=-.04 * sin(2 * pi * t), cbx=7 * sin(4 * pi * t + 1), cr=-3 * sin(2 * pi * t), dy=6 * sin(2 * pi * t - .6), ty=10 * sin(2 * pi * t)))
+@anim('ride', .8, True)       # seated on a mount, both hands forward on the reins; hips sit where the Seat marker is
+def _():
+    c = P(hz=-.42, hy=.02, hp=8, sp=4, cp=2, dp=-8, Lax=.27, Lay=-.16, Laz=.16, Lfp=8, Lfy=18, Lkn=36, Rax=.27, Ray=-.16, Raz=.16, Rfp=8, Rfy=18, Rkn=36, **hand('B', -.05, -.34, -.30, ex=.85, ey=.55, ez=-.2, f=62, t=6), cfx=6, cbx=22, t1=24)
+    def f(t): a = 2 * pi * t; b = sin(a); return tail(add(c, hz=.022 * b, hp=2.5 * cos(a), sp=-1.5 * b, cp=-2 * sin(a - .5), dp=1.8 * sin(a - .9), Lz=.014 * sin(a - .7), Rz=.014 * sin(a - .7), Laz=.008 * b, Raz=.008 * b, cbx=5 * sin(a - .8)), a, 6, 8)
+    return loopf(.8, f)
+@anim('swim', 1.4, True)      # relaxed breaststroke, body almost flat
+def _():
+    def f(t):
+        a = 2 * pi * t; p = .5 - .5 * cos(a); r = sin(a); k = .5 - .5 * cos(a - 1.6); q = P(hz=-.12 + .03 * sin(a - .5), hp=66 + 5 * r, sp=2 - 4 * p, cp=-4, np=-14, dp=-46 + 8 * p, cbx=20, cfx=-8, t1=20)
+        q.update(hand('B', .02 + .40 * p, -.30 + .36 * p * p, .42 - .52 * p, ex=.8, ey=.4, ez=-.5, f=-4, b=-6 - 16 * p, t=30))
+        for s_ in 'LR': q.update({s_ + 'ax': .09 + .13 * k, s_ + 'ay': .74 - .26 * k, s_ + 'az': .56 - .02 * k, s_ + 'fp': -70 + 46 * k, s_ + 'fy': 10 + 26 * k, s_ + 'kn': 26 * k, s_ + 'to': 0})
+        return tail(q, a, 14, 12)
+    return loopf(1.4, f)
+@anim('ultimate', 2.2)        # gather, freeze in the hero pose for the cut-in, then release everything forward
+def _():
+    g = P(hz=-.26, hp=14, sp=16, cp=14, dp=6, hyaw=-30, cy=-14, dy=30, **pl('L', .19, -.14, 0, 8), **pl('R', .20, .22, 10, 40), **hand('L', -.12, -.28, -.20, ex=.9, ey=.2, ez=-.5, f=60, t=30), **hand('R', .16, .14, -.32, ex=.8, ey=.7, f=64), **w3('R', .35, .70, -.55), t1=-16)
+    h = P(hz=-.17, hy=.02, hp=-4, sp=-6, cp=-10, hyaw=-34, sy=-6, cy=-12, dy=48, dp=2, np=0, **pl('L', .22, -.24, 0, 0), **pl('R', .24, .26, 0, 52), **hand('L', .06, -.47, .20, ex=.8, ey=.4, ez=-.6, f=-8, t=60, b=-46, sh=8), **hand('R', .20, .06, .43, ex=.95, ey=.3, ez=-.1, f=64, sh=16), **w3('R', .30, .10, .95), cbx=30, cfx=16, t1=26, t2=20)
+    c = add(h, hz=-.05, hyaw=-6, cp=-4, hy=.03, Rz=.02); r = P(hz=-.30, hy=-.26, hp=22, sp=14, cp=12, hyaw=14, cy=16, dy=-14, dp=-28, np=-8, **pl('L', .15, -.56, 0, 0), **pl('R', .18, .30, 46, 26), **hand('R', -.10, -.49, -.06, ex=.7, ey=.5, ez=-.4, f=64, sf=14), **w3('R', -.05, -.99, .08), **hand('L', .34, .24, .10, ex=.6, ey=.8, ez=-.2, f=10, sh=6), cbx=40, t1=20)
+    ks = [(0, CI), (.30, g), (.46, add(g, hz=-.02)), (.66, h)] + [(.76 + .08 * i, add(h, cr=.8 * (-1) ** i, hz=-.003 * i, cbx=5 * (-1) ** i)) for i in range(8)] + [(1.42, c), (1.52, r), (1.62, add(r, hz=-.015, hy=-.015)), (1.86, add(r, hz=.02)), (2.2, CI)]; return track(ks, 2.2, False)
+@anim('victory', 2.6)         # small hop, twirl, one hand on the hip, two fingers to the sky
+def _():
+    b = P(hz=-.018, **FE, **hand('B', .10, -.05, -.48, f=16)); c = P(hz=-.16, hp=10, sp=10, cp=6, dp=-8, **FE, **hand('B', .05, -.14, -.30, ex=.9, ey=.7, f=60)); u = P(hz=.24, hp=-3, cp=-8, dp=-10, Lax=.09, Lay=.10, Laz=.38, Lfp=-44, Rax=.10, Ray=-.02, Raz=.32, Rfp=-36, **hand('L', .30, -.12, .10, f=10, sh=8), **hand('R', .12, -.10, .44, f=62, sh=16), cbx=20, cfx=14, t1=20)
+    p = P(hz=-.05, hx=.055, hr=7, sr=-8, cr=-5, hyaw=-10, cy=-6, cp=-5, dr=9, dy=14, dp=-6, **pl('L', .12, -.02, 0, 10), **pl('R', .22, .0, 0, 34), **hand('L', .13, .04, -.33, ex=1., ey=.25, ez=.1, f=50, t=-20, b=20, sh=3), **hand('R', .14, -.12, .46, ex=.95, ey=.1, f=10, sh=16), **w3('R', .20, -.10, .97, 0), t1=8); fr = track([(0, b), (.24, c), (.46, u), (.72, add(p, hz=-.08)), (.90, p), (1.7, add(p, dr=-3, hz=.006)), (2.2, p), (2.6, p)], 2.6, False)
+    return spun(fr, lambda t: 360 * sstep(.10, .28, t))
+@anim('shield_bash', .7)      # left shoulder and forearm first, the whole weight behind it
+def _():
+    w = P(CI, hz=-.16, hy=.09, hyaw=-46, sy=-6, cy=-10, cp=6, dy=46, dp=-4, **pl('L', .13, -.10, 10, 0), **pl('R', .17, .26, 0, 46), **hand('L', -.04, -.24, -.10, ex=.95, ey=.1, ez=-.4, f=64, t=20, sh=8), **hand('R', .22, .10, -.34, f=64))
+    h = P(CI, hz=-.19, hy=-.24, hyaw=-62, sy=-6, cy=-6, hp=8, sp=10, cp=8, dy=60, dp=-6, **pl('L', .13, -.52, 0, 0), **pl('R', .17, .26, 46, 40), **hand('L', .16, -.36, .02, ex=.95, ey=.0, ez=-.6, f=66, t=30, sh=12), **hand('R', .26, .24, -.30, f=64), cbx=22, t1=18); return track([(0, CI), (.18, w), (.26, h), (.38, add(h, hz=-.01, hy=-.015)), (.7, CI)], .7, False)
+@anim('sparkle_cast', 1.0)    # twirl on the toes, wand draws a circle, ends with a pointed finish
+def _():
+    a = P(CL, hz=-.08, **hand('R', -.10, -.32, -.16, f=60), **w3('R', -.3, -.5, .8)); u = P(hz=.02, hp=-3, sp=-4, cp=-8, dp=-10, Lax=.05, Lay=-.03, Laz=.17, Lfp=-56, Lto=50, Rax=.07, Ray=.16, Raz=.42, Rfp=-50, Rkn=20, **hand('R', .12, -.10, .46, ex=.9, ey=.2, f=60, sh=16), **w3('R', .05, -.10, 1.), **hand('L', .40, -.02, .04, ex=.5, ey=.7, ez=-.4, f=-6, sh=6), cbx=26, cfx=18, t1=22)
+    p = P(CL, hz=-.07, hx=.03, hy=-.05, hyaw=-24, hr=5, sr=-6, cy=-8, dy=30, dr=8, dp=-4, **pl('L', .11, -.24, 0, 2), **pl('R', .13, .16, 40, 30), **hand('R', .06, -.50, .10, ex=.8, ey=.4, ez=-.5, f=60, sf=12), **w3('R', .06, -.96, .28), **hand('L', .13, .05, -.33, ex=1., ey=.25, ez=.1, f=50, t=-20, b=20)); return spun(track([(0, a), (.20, u), (.44, u), (.60, p), (.80, p), (1.0, P(CL))], 1.0, False), lambda t: -360 * sstep(.10, .56, t))

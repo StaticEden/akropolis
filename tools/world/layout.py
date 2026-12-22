@@ -256,7 +256,7 @@ def spd(x,z): return min(math.hypot(x-s[1],z-s[2])-s[3] for s in SP)
 def nocamp(x,z,m=0): return all(math.hypot(x-c[0],z-c[1])>c[2]+m for c in CAMPS)
 put('colossus_legs',2,330,pi+0.0*pi,y=14.6+1.0,ob=(20,19)); I['colossus_legs'][-1][3]=pi   # toes point back at the city
 opt('smile_head',-21,313,yawto(-21,313,26,284),y=gh(-21,313)-1.0,ob=(16,13)); opt('great_olive',-21,146,yawto(-21,146,0,132),1.3,dy=-.3,ob=(19,19)); [lamp(-21+math.cos(a)*7,146+math.sin(a)*7,4.6,1.8,13,'w') for a in (0,1.57,3.14,4.71)]
-put('ruin_temple',-8,399,pi-.12,ob=(19,25)); put('theatre',-84,352,pi*.5+.5 - .0,ob=(36,24)); put('ruin_arch',6,376,.0,ob=(8.5,4)); put('sign_ruin',12.5,370,pi,ob=(2,1))
+OB.append((-9,298,9,10,.3)); put('ruin_temple',-8,399,pi-.12,ob=(19,25)); put('theatre',-84,352,pi*.5+.5 - .0,ob=(36,24)); put('ruin_arch',6,376,.0,ob=(8.5,4)); put('sign_ruin',12.5,370,pi,ob=(2,1))
 for i,x in enumerate(range(-140,-22,11)): 
     if i!=6: put('aqueduct',x,292+.0*x,0,y=gh(x,292)-.6,ob=(11,3))
 for x in (52,63,74,85): put('aqueduct',x,292,0,y=gh(x,292)-.6,ob=(11,3))

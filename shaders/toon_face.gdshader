@@ -22,9 +22,9 @@ uniform float blush = 0.25;
 uniform float hatch = 0.0;
 uniform float sweat = 0.0;
 uniform float vein = 0.0;
-uniform float flash = 0.0;
-uniform vec4 flash_color : source_color = vec4(1.0);
-uniform float dissolve = 0.0;
+instance uniform float flash : instance_index(0) = 0.0;
+instance uniform vec4 flash_color : source_color, instance_index(1) = vec4(1.0);
+instance uniform float dissolve : instance_index(2) = 0.0;
 varying float kind;
 void vertex() {
 	kind = floor(UV.x * 0.5);

@@ -19,7 +19,7 @@ func _init() -> void:
 	add_child(c)
 	_box = UIStyle.vbox(16)
 	c.add_child(_box)
-	var t := UIStyle.world_label("You have fallen", 72, Color("ffb3a0"), 700, true)
+	var t := UIStyle.world_label("You have fallen", 84, UIStyle.PAPER, 800, true)
 	t.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_box.add_child(t)
 	var m := MeanderRule.new()
@@ -46,4 +46,8 @@ func appear() -> void:
 
 
 func _draw() -> void:
-	draw_rect(Rect2(Vector2.ZERO, size), Color(0.09, 0.02, 0.05, 0.66))
+	draw_rect(Rect2(Vector2.ZERO, size), Color(0.10, 0.02, 0.16, 0.70))
+	var c := size * 0.5 + Vector2(0, -52)
+	var w := size.x
+	draw_colored_polygon(PackedVector2Array([Vector2(0, c.y - 96), Vector2(w, c.y - 176), Vector2(w, c.y + 26), Vector2(0, c.y + 106)]), UIStyle.CORAL)
+	draw_colored_polygon(PackedVector2Array([Vector2(0, c.y - 82), Vector2(w, c.y - 162), Vector2(w, c.y + 12), Vector2(0, c.y + 92)]), Color("1a0f2c"))

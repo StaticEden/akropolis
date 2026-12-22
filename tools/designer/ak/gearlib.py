@@ -209,11 +209,12 @@ def gear_mats(st):
     base_mats(); 
     for k, a in PAL[st].items(): mat(k, *a[0], **a[1])
 def m_(c, rough=.8, metal=0., **k): return ((c, rough, metal), k)
-BUDGET = dict(body=10500, head=5600, hands=3200, legs=4200, feet=3600)
+BUDGET = dict(body=16000, head=7000, hands=4200, legs=5200, feet=4400)
 def build_piece(st, slot, ao=True):
     ms = SETS[st][slot](); ms = [m for m in ms if m is not None and len(m.F)]; [m.w() for m in ms]
-    J_ = join([x for x in ms]); bud = BUDGET[slot]; J_.B = None
+    keep = [m for m in ms if getattr(m, 'solid', False)]; ms = [m for m in ms if not getattr(m, 'solid', False)]; J_ = join([x for x in ms]); bud = BUDGET[slot]; J_.B = None
     if J_.tris() > bud: J_ = J_.remesh_decimate(max(.25, bud / J_.tris()))
+    if keep: J_.uv = None; J_ = join([J_] + keep); J_.B = None
     ms = [J_]
     under = []
     if slot == 'head': under = []

@@ -10,9 +10,9 @@ uniform float tip_glow = 0.0;
 uniform float edge = 0.02;
 uniform float rim = 0.35;
 uniform float shine = 1.0;
-uniform float flash = 0.0;
-uniform vec4 flash_color : source_color = vec4(1.0);
-uniform float dissolve = 0.0;
+instance uniform float flash : instance_index(0) = 0.0;
+instance uniform vec4 flash_color : source_color, instance_index(1) = vec4(1.0);
+instance uniform float dissolve : instance_index(2) = 0.0;
 uniform vec3 sway = vec3(0.0);        // world space push for loose hair, CharacterModel feeds a spring; COLOR.a = how loose
 varying vec3 wn; varying vec3 op;
 void vertex() {

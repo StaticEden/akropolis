@@ -3,7 +3,7 @@ extends GameWindow
 ## Wardrobe (O) and Madame Chroma's boutique in one: pick a tab, click a card to try it on, wear or buy it.
 ## Try-ons stack up until they are cleared, so a whole look can be put together before paying for it.
 
-const KINDS := [["outfit", "Outfits"], ["pieces", "Pieces"], ["hair", "Hair"], ["haircolor", "Hair colour"], ["eyes", "Eyes"], ["head", "Head"], ["back", "Back"], ["aura", "Aura"], ["weapon", "Weapon look"], ["dye", "Dyes"], ["pet", "Pets"], ["mount", "Mounts"], ["title", "Titles"]]
+const KINDS := [["outfit", "Outfits"], ["pieces", "Pieces"], ["hair", "Hair"], ["haircolor", "Hair colour"], ["eyes", "Eyes"], ["head", "Head"], ["back", "Back"], ["aura", "Aura"], ["weapon", "Weapon"], ["dye", "Dyes"], ["pet", "Pets"], ["mount", "Mounts"], ["title", "Titles"]]
 const FACE_KINDS := ["hair", "haircolor", "eyes", "head"]
 
 var shop := false
@@ -26,10 +26,11 @@ var _hide: CheckSlab
 var _fountain: Button
 var _count: Label
 var _view_sig := ""
+var _was_face := false
 
 
 func _init() -> void:
-	super("wardrobe", "Wardrobe", Vector2(1600, 850))
+	super("wardrobe", "Wardrobe", Vector2(1500, 820))
 
 
 func build() -> void:
@@ -48,7 +49,7 @@ func build() -> void:
 	row.size_flags_vertical = SIZE_EXPAND_FILL
 	body.add_child(row)
 	_tabs = UIStyle.vbox(5)
-	_tabs.custom_minimum_size.x = 214
+	_tabs.custom_minimum_size.x = 204
 	row.add_child(_tabs)
 	var mid := UIStyle.vbox(10)
 	mid.size_flags_horizontal = SIZE_EXPAND_FILL
@@ -60,7 +61,7 @@ func build() -> void:
 	_grid.add_theme_constant_override("h_separation", 9)
 	_grid.add_theme_constant_override("v_separation", 9)
 	_scroll = UIStyle.scroll(_grid)
-	_scroll.custom_minimum_size = Vector2(740, 560)
+	_scroll.custom_minimum_size = Vector2(752, 540)
 	well.add_child(_scroll)
 	var foot := UIStyle.hbox(12)
 	mid.add_child(foot)
@@ -72,14 +73,14 @@ func build() -> void:
 	_count = UIStyle.label("", UIStyle.S_BODY, UIStyle.MUTED, 700)
 	foot.add_child(_count)
 	var right := UIStyle.vbox(8)
-	right.custom_minimum_size.x = 480
+	right.custom_minimum_size.x = 430
 	row.add_child(right)
 	var holder := Control.new()
-	holder.custom_minimum_size = Vector2(480, 540)
+	holder.custom_minimum_size = Vector2(430, 510)
 	holder.size_flags_vertical = SIZE_EXPAND_FILL
 	holder.mouse_filter = MOUSE_FILTER_IGNORE
 	right.add_child(holder)
-	_plate = BurstPlate.new(Vector2(470, 530), 40)
+	_plate = BurstPlate.new(Vector2(420, 500), 38)
 	_plate.set_anchors_preset(PRESET_FULL_RECT)
 	holder.add_child(_plate)
 	_tag = BurstPlate.Tag.new()
@@ -88,7 +89,7 @@ func build() -> void:
 	holder.add_child(_tag)
 	_name = UIStyle.ellipsis(UIStyle.label("", 28, UIStyle.PAPER, 800, true))
 	right.add_child(_name)
-	_desc = UIStyle.wrap(UIStyle.label("", UIStyle.S_SMALL, UIStyle.MUTED, 500), 470)
+	_desc = UIStyle.wrap(UIStyle.label("", UIStyle.S_SMALL, UIStyle.MUTED, 500), 420)
 	_desc.custom_minimum_size.y = 50
 	right.add_child(_desc)
 	var b := UIStyle.hbox(8)
@@ -96,9 +97,9 @@ func build() -> void:
 	_act = UIStyle.button("Wear", _action)
 	_act.custom_minimum_size.y = 56
 	_act.size_flags_horizontal = SIZE_EXPAND_FILL
-	_act.add_theme_font_size_override("font_size", 25)
+	_act.add_theme_font_size_override("font_size", 21)
 	b.add_child(_act)
-	_clear = UIStyle.button("Undo try-on", _reset_try)
+	_clear = UIStyle.button("Reset", _reset_try)
 	_clear.custom_minimum_size.y = 56
 	b.add_child(_clear)
 
@@ -279,6 +280,10 @@ func _action() -> void:
 func _preview() -> void:
 	var over := _try.duplicate()
 	var a: Dictionary = Game.cos_try(over)
+	if _kind in ["hair", "haircolor", "eyes"]: # nothing may cover what is being chosen
+		var hd: Dictionary = a.equipment.get("head", {})
+		if not bool(hd.get("keep_hair", true)) or _kind == "eyes":
+			a.equipment.erase("head")
 	for s in _try_parts:
 		a.equipment[s] = DB.ITEMS[_try_parts[s]].duplicate()
 	var sig := str(a.look, a.equipment.keys(), a.equipment.values().map(func(i: Dictionary) -> String: return str(i.get("model", ""), i.get("dye", ""))), a.cosmetics, _kind, _try.get("pet", ""), _try.get("mount", ""), Game.char.cos.worn.get("pet", ""), Game.char.cos.worn.get("mount", ""))
@@ -304,8 +309,9 @@ func _preview() -> void:
 	_plate.pose("cast_loop" if _kind == "weapon" else "idle")
 	if _kind in FACE_KINDS:
 		v.set_zoom(2.35)
-	elif v._zoom > 2.2:
+	elif _was_face:
 		v.set_zoom(1.0)
+	_was_face = _kind in FACE_KINDS
 	if _kind == "back":
 		v.set_yaw(PI + 0.5)
 	elif absf(wrapf(v._yaw, -PI, PI)) > 2.0:
@@ -338,7 +344,7 @@ class TabSlab extends Control:
 		_m = m
 		_on = on
 		_cb = cb
-		custom_minimum_size = Vector2(214, 47)
+		custom_minimum_size = Vector2(204, 46)
 		texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 		mouse_entered.connect(func() -> void: _h = true; UIStyle.sfx("ui_hover"); queue_redraw())
 		mouse_exited.connect(func() -> void: _h = false; queue_redraw())

@@ -225,3 +225,46 @@ class ComboCounter extends Control:
 			var q := Vector2(size.x - 20 - ww, 122) + o
 			draw_string_outline(g, q, WORDS[rank][1], HORIZONTAL_ALIGNMENT_LEFT, -1, 26, 10, Color(UIStyle.INK, a))
 			draw_string(g, q, WORDS[rank][1], HORIZONTAL_ALIGNMENT_LEFT, -1, 26, Color(col, a))
+
+
+## Wave counter for the endless arena, under the target frame's corner of the screen.
+class WaveCounter extends Control:
+	var _w := 0
+	var _left := 0
+	var _tw := ""
+	var _punch := 0.0
+	var _tick := 0.0
+
+	func _init() -> void:
+		custom_minimum_size = Vector2(300, 96)
+		mouse_filter = MOUSE_FILTER_IGNORE
+		visible = false
+
+	func _process(dt: float) -> void:
+		_punch = move_toward(_punch, 0.0, dt * 3.0)
+		_tick -= dt
+		if _tick <= 0.0:
+			_tick = 0.15
+			var g := Gauntlet.current
+			visible = is_instance_valid(g)
+			if visible:
+				if g.wave != _w:
+					_w = g.wave
+					_punch = 1.0
+				_left = g.alive.size()
+				_tw = String(Gauntlet.TWISTS[g.twist][0]) if g.twist >= 0 and g.twist < Gauntlet.TWISTS.size() else ""
+		if visible:
+			queue_redraw()
+
+	func _draw() -> void:
+		var f := UIStyle.font(800, true)
+		var g := UIStyle.font(700)
+		var p := LacquerBox.slab(Rect2(4, 6, 200, 56), 18)
+		draw_colored_polygon(LacquerBox.slab(Rect2(12, 14, 200, 56), 18), UIStyle.CORAL)
+		draw_polyline(LacquerBox.closed(p), UIStyle.INK, 7.0, true)
+		draw_colored_polygon(p, UIStyle.LACQUER.lerp(UIStyle.CORAL, _punch))
+		draw_polyline(LacquerBox.closed(p), UIStyle.PAPER, 2.5, true)
+		draw_string(f, Vector2(28, 46), "Wave %d" % _w, HORIZONTAL_ALIGNMENT_LEFT, -1, 32, UIStyle.PAPER)
+		var s := ("%d left" % _left if _left > 0 else "Get ready") + ("   " + _tw if _tw != "" else "")
+		draw_string_outline(g, Vector2(14, 90), s, HORIZONTAL_ALIGNMENT_LEFT, -1, 18, 8, UIStyle.INK)
+		draw_string(g, Vector2(14, 90), s, HORIZONTAL_ALIGNMENT_LEFT, -1, 18, UIStyle.BRONZE_HI)

@@ -38,14 +38,22 @@ class Icon:
             self.backing(back)
 
     def backing(self, col):
+        """Flat two-tone card with a hard diagonal, brush stripes and a halftone corner."""
         c = self.c
-        g = cairo.RadialGradient(42, 34, 4, 50, 52, 78)
-        g.add_color_stop_rgb(0, *lighten(col, 0.12))
-        g.add_color_stop_rgb(0.5, *darken(col, 0.38))
-        g.add_color_stop_rgb(1, *darken(col, 0.80))
-        c.rectangle(0, 0, 100, 100)
-        c.set_source(g)
-        c.fill()
+        h, sat, v = colorsys.rgb_to_hsv(*rgb(col))
+        v = max(v, .5); sat = min(1, sat * 1.12 + .06)
+        hi = colorsys.hsv_to_rgb(h, sat * .86, min(1, v * 1.30)); lo = colorsys.hsv_to_rgb((h + (.035 if h > .4 else -.03)) % 1, min(1, sat * 1.08), v * .74)
+        c.rectangle(0, 0, 100, 100); c.set_source_rgb(*hi); c.fill()
+        self.poly([(100, 22), (100, 100), (0, 100), (0, 86)]); c.set_source_rgb(*lo); c.fill()
+        for x, w, a in ((8, 9, .16), (24, 4, .16)):
+            self.poly([(x + 22, 0), (x + 22 + w, 0), (x + w - 34, 100), (x - 34, 100)]); c.set_source_rgba(1, 1, 1, a); c.fill()
+        c.set_source_rgba(*lighten(hi, .35), .55)
+        for j in range(9):
+            for i in range(9):
+                x = 100 - i * 6.2 - (3.1 if j % 2 else 0); y = 100 - j * 5.4
+                r = 2.5 * max(0, 1 - (i + j) / 9)
+                if r > .35:
+                    c.arc(x, y, r, 0, math.tau); c.fill()
 
     def rays(self, col, n=14, cx=50, cy=50, a=0.16, seed=0):
         c = self.c
@@ -132,15 +140,20 @@ class Icon:
         if shadow:
             c.save(); c.translate(1.6, 2.6)
             c.new_path(); c.append_path(p)
-            c.set_source_rgba(0.02, 0.01, 0.05, 0.45 * a)
+            c.set_source_rgba(0.10, 0.03, 0.22, 0.40 * a)
             c.set_line_width(ol * 1.6); c.stroke_preserve(); c.fill(); c.restore()
         c.new_path(); c.append_path(p)
         if ol:
-            c.set_source_rgba(*darken(col, 0.82), a); c.set_line_width(ol * 1.7); c.stroke_preserve()
-        g = cairo.LinearGradient(x0 + (x1 - x0) * .2, y0, x0 + (x1 - x0) * .75, y1)
-        g.add_color_stop_rgba(0, *lighten(col, lt), a)
-        g.add_color_stop_rgba(0.45, *rgb(col), a)
-        g.add_color_stop_rgba(1, *darken(col, dk), a)
+            c.set_source_rgba(.10, .05, .18, a); c.set_line_width(ol * 2.0); c.stroke_preserve()
+        # cel shading: light, base, shadow with hard edges; the shadow leans towards violet
+        hc, sc, vc = colorsys.rgb_to_hsv(*rgb(col))
+        dh = (.70 - hc + .5) % 1 - .5
+        shade = colorsys.hsv_to_rgb((hc + dh * .10) % 1, min(1, sc * 1.10 + (.10 if sc > .02 else .13)), vc * (1 - .30 * min(1, dk / .42)))
+        base = colorsys.hsv_to_rgb(hc, min(1, sc * 1.06), min(1, vc * 1.06))
+        light = lighten(base, lt * .62)
+        g = cairo.LinearGradient(x0 + (x1 - x0) * .18, y0, x0 + (x1 - x0) * .78, y1)
+        for st, cc in ((0, light), (.30, light), (.315, base), (.66, base), (.675, shade), (1, shade)):
+            g.add_color_stop_rgba(st, *cc, a)
         c.set_source(g); c.fill()
         if hi:
             c.save(); c.append_path(p); c.clip()
@@ -165,8 +178,8 @@ class Icon:
         c = self.c
         f = self.blob if smooth else self.poly
         c.save(); c.translate(1.6, 2.6); f(pts, False); c.set_line_width(w + ol * 1.5)
-        c.set_source_rgba(0.02, 0.01, 0.05, 0.45); c.stroke(); c.restore()
-        for ww, cc, off in ((w + ol * 1.7, darken(col, 0.82), 0), (w, darken(col, 0.25), 0), (w * .62, rgb(col), -w * .1), (w * .2, lighten(col, 0.55), -w * .2)):
+        c.set_source_rgba(0.10, 0.03, 0.22, 0.40); c.stroke(); c.restore()
+        for ww, cc, off in ((w + ol * 2.0, (.10, .05, .18), 0), (w, darken(col, 0.24), 0), (w * .66, lighten(col, .04), -w * .15), (w * .18, lighten(col, 0.7), -w * .24)):
             c.save(); c.translate(off, off); f(pts, False); c.set_line_width(ww); c.set_source_rgb(*cc); c.stroke(); c.restore()
 
     def star(self, x, y, r, n=4, inner=0.28, rot=0):
@@ -194,10 +207,7 @@ class Icon:
 
     def save(self, path):
         c = self.c
-        if self.kind:  # soft inner vignette + hairline so icons sit in their frame
-            g = cairo.RadialGradient(50, 46, 40, 50, 50, 74)
-            g.add_color_stop_rgba(0, 0, 0, 0, 0); g.add_color_stop_rgba(1, 0.02, 0.01, 0.05, 0.55)
-            c.rectangle(0, 0, 100, 100); c.set_source(g); c.fill()
+        if self.kind:  # hairline so icons sit in their frame
             c.rectangle(1, 1, 98, 98); c.set_line_width(2); c.set_source_rgba(1, 0.95, 0.85, 0.14); c.stroke()
         from PIL import Image
         self.s.flush()

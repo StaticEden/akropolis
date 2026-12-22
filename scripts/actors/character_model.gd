@@ -6,6 +6,7 @@ extends Node3D
 
 const DIR := "res://assets/models/"
 const HIDES := {"body": ["Torso", "Arms"], "hands": ["Hands"], "legs": ["Legs"], "feet": ["Feet"]}
+const OWN_GLOW := ["grill", "eclipse", "skylander", "kolossus"]      # sets whose glow colour is part of the design, others glow in the rarity colour
 const LOOPS := ["idle", "walk", "run", "combat_idle", "combat_run", "cast_loop", "fall", "sit", "talk", "twitch_idle", "glide", "ride", "swim", "dance_1", "dance_2", "dance_3", "dance_4", "dance_5", "dance_6"]
 const HEAD_SCALE := 1.18
 const SIZE := 0.955       # the figure is modelled 1.9 m tall with its long legs
@@ -20,10 +21,14 @@ const EARS := {"sad": -0.9, "hurt": -1.0, "dead": -1.0, "angry": -0.45, "surpris
 const FACE_SHADER := preload("res://shaders/toon_face.gdshader")
 const HAIR_SHADER := preload("res://shaders/char_hair.gdshader")
 const HAIR_LINE := preload("res://shaders/char_hair_line.gdshader")
+const LINE := preload("res://shaders/char_line.gdshader")
+const SHADOW := preload("res://shaders/char_shadow.gdshader")
 const FACE_ATLAS := "res://assets/textures/face/face_atlas.png"
 const IRIS := "res://assets/textures/face/iris.png"
 
 static var _anim_lib: AnimationLibrary = null
+static var _line_cache := {}
+static var _shadow_mat: ShaderMaterial
 var look: Dictionary = {}
 var body: Node3D
 var skel: Skeleton3D
@@ -139,8 +144,20 @@ func _paint(n: Node, colors: Dictionary) -> void:
 				var glow := Color.BLACK
 				if key == "Glow": glow = tone
 				elif key == "Accent": glow = tone * float({"cindral": 0.6, "marmoreal": 0.35}.get(look.get("race", ""), 0.0)); glow.a = 1.0
-				n.set_surface_override_material(i, Toon.material(m, key, tone, glow))
+				n.set_surface_override_material(i, _toon(m, key, tone, glow))
 	for c in n.get_children(): _paint(c, colors)
+
+## Toon material with the character line (depth pushed, so layered clothes stay clean).
+static func _toon(m: BaseMaterial3D, key: String, tone: Color, glow := Color.BLACK) -> Material:
+	var t := Toon.material(m, key, tone, glow)
+	if t is ShaderMaterial and t.next_pass is ShaderMaterial and t.next_pass.shader != LINE:
+		var k := tone.to_html(false)
+		if not _line_cache.has(k):
+			var l := ShaderMaterial.new(); l.shader = LINE
+			l.set_shader_parameter("line", t.next_pass.get_shader_parameter("line"))
+			_line_cache[k] = l
+		t.next_pass = _line_cache[k]
+	return t
 
 ## ---- hair
 func _load_hair() -> void:
@@ -163,7 +180,7 @@ func _load_hair() -> void:
 			var src: Material = m.mesh.surface_get_material(i)
 			var key := src.resource_name.get_slice(".", 0) if src else "Hair"
 			if key in ["Hair", "HairTip"]: m.set_surface_override_material(i, hm)
-			elif src is BaseMaterial3D: m.set_surface_override_material(i, Toon.material(src, key, col(look.get("accent"), src.albedo_color) if key == "Accent" else src.albedo_color))
+			elif src is BaseMaterial3D: m.set_surface_override_material(i, _toon(src, key, col(look.get("accent"), src.albedo_color) if key == "Accent" else src.albedo_color))
 
 ## Moves the skinned meshes of a glb onto our skeleton.
 func _adopt(ps: PackedScene) -> Array:
@@ -192,10 +209,20 @@ func set_equipment(items: Dictionary) -> void:
 		if ps == null: continue
 		var got := _adopt(ps)
 		var dye: Array = it.get("dye", [Color.WHITE, Color.WHITE])
-		var glow: Color = it["glow"] if it.get("glow") is Color else DB.RARITY_COLORS[it.get("rarity", 0)]
+		var glow: Color = it["glow"] if it.get("glow") is Color else (DB.RARITY_COLORS[it.get("rarity", 0)] if int(it.get("rarity", 0)) > 0 and not String(it["model"]).get_slice("_", 0) in OWN_GLOW else Color.BLACK)
 		for m in got:
-			_paint(m, {"Skin": col(look.get("skin")), "Primary": col(dye[0]), "Secondary": col(dye[1]), "Accent": col(look.get("accent")), "Glow": glow})
+			var cs := {"Skin": col(look.get("skin")), "Primary": col(dye[0]), "Secondary": col(dye[1]), "Accent": col(look.get("accent"))}
+			if glow != Color.BLACK: cs["Glow"] = glow
+			_paint(m, cs)
 			_set_build(m)
+		if s == "head":
+			if _shadow_mat == null: _shadow_mat = ShaderMaterial.new(); _shadow_mat.shader = SHADOW
+			for m in got.duplicate():
+				var sh: MeshInstance3D = m.duplicate()
+				m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+				sh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
+				for i in sh.mesh.get_surface_count(): sh.set_surface_override_material(i, _shadow_mat)
+				skel.add_child(sh); sh.skeleton = NodePath(".."); got.append(sh)
 		gear_nodes[s] = got
 		if HIDES.has(s):
 			for h in HIDES[s]: _hidden[h] = true

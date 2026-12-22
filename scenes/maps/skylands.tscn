@@ -1,0 +1,292 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/world/skylands.gd" id="1"]
+
+[node name="Skylands" type="Node3D"]
+script = ExtResource("1")
+
+[node name="Markers" type="Node3D" parent="."]
+
+[node name="PlayerSpawn" type="Marker3D" parent="Markers" groups=["player_spawn"]]
+transform = Transform3D(-1.00000, 0, 0.00000, 0, 1, 0, -0.00000, 0, -1.00000, 0.000, 57.084, 230.000)
+
+[node name="Entry_arrival" type="Marker3D" parent="Markers" groups=["map_entry"]]
+transform = Transform3D(-1.00000, 0, 0.00000, 0, 1, 0, -0.00000, 0, -1.00000, 0.000, 57.084, 230.000)
+metadata/entry_id = "arrival"
+
+[node name="Entry_shrine" type="Marker3D" parent="Markers" groups=["map_entry"]]
+transform = Transform3D(0.62161, 0, 0.78333, 0, 1, 0, -0.78333, 0, 0.62161, -42.000, 45.733, 131.500)
+metadata/entry_id = "shrine"
+
+[node name="Portal_home" type="Marker3D" parent="Markers" groups=["portal"]]
+transform = Transform3D(-1.00000, 0, 0.00000, 0, 1, 0, -0.00000, 0, -1.00000, 0.000, 56.972, 240.500)
+metadata/to_map = "akropolis"
+metadata/to_marker = "temple"
+
+[node name="Portal_palace" type="Marker3D" parent="Markers" groups=["portal"]]
+transform = Transform3D(-0.47410, 0, 0.88047, 0, 1, 0, -0.88047, 0, -0.47410, -46.500, 45.948, 127.500)
+metadata/to_map = "eclipse_palace"
+metadata/to_marker = "arrival"
+
+[node name="Npc_elder_nimbus" type="Marker3D" parent="Markers" groups=["npc_spawn"]]
+transform = Transform3D(0.87719, 0, 0.48015, 0, 1, 0, -0.48015, 0, 0.87719, -5.200, 45.997, 142.500)
+metadata/npc_id = "elder_nimbus"
+
+[node name="Npc_trader_zephyra" type="Marker3D" parent="Markers" groups=["npc_spawn"]]
+transform = Transform3D(0.62024, 0, -0.78442, 0, 1, 0, 0.78442, 0, 0.62024, 10.600, 46.015, 140.200)
+metadata/npc_id = "trader_zephyra"
+
+[node name="Npc_bellringer_io" type="Marker3D" parent="Markers" groups=["npc_spawn"]]
+transform = Transform3D(0.04344, 0, 0.99906, 0, 1, 0, -0.99906, 0, 0.04344, -33.200, 46.060, 120.600)
+metadata/npc_id = "bellringer_io"
+
+[node name="Npc_rival_kassandros_sky" type="Marker3D" parent="Markers" groups=["npc_spawn"]]
+transform = Transform3D(0.89443, 0, 0.44721, 0, 1, 0, -0.44721, 0, 0.89443, -95.000, 70.115, -70.000)
+metadata/npc_id = "rival_kassandros_sky"
+
+[node name="Npc_lykos_sky" type="Marker3D" parent="Markers" groups=["npc_spawn"]]
+transform = Transform3D(0.87710, 0, -0.48031, 0, 1, 0, 0.48031, 0, 0.87710, -87.400, 70.575, -86.400)
+metadata/npc_id = "lykos_sky"
+
+[node name="Spawn_00_paper_wasp" type="Marker3D" parent="Markers" groups=["monster_spawn"]]
+transform = Transform3D(1.00000, 0, 0.00000, 0, 1, 0, -0.00000, 0, 1.00000, -104.000, 52.422, 74.000)
+metadata/monster_id = "paper_wasp"
+metadata/count = 4
+metadata/radius = 10.0
+metadata/level = 10
+
+[node name="Spawn_01_paper_wasp" type="Marker3D" parent="Markers" groups=["monster_spawn"]]
+transform = Transform3D(1.00000, 0, 0.00000, 0, 1, 0, -0.00000, 0, 1.00000, -118.000, 52.393, 46.000)
+metadata/monster_id = "paper_wasp"
+metadata/count = 4
+metadata/radius = 9.0
+metadata/level = 10
+
+[node name="Spawn_02_sakura_treant" type="Marker3D" parent="Markers" groups=["monster_spawn"]]
+transform = Transform3D(1.00000, 0, 0.00000, 0, 1, 0, -0.00000, 0, 1.00000, 122.000, 40.837, 42.000)
+metadata/monster_id = "sakura_treant"
+metadata/count = 3
+metadata/radius = 12.0
+metadata/level = 11
+
+[node name="Spawn_03_sakura_treant" type="Marker3D" parent="Markers" groups=["monster_spawn"]]
+transform = Transform3D(1.00000, 0, 0.00000, 0, 1, 0, -0.00000, 0, 1.00000, 98.000, 42.912, 64.000)
+metadata/monster_id = "sakura_treant"
+metadata/count = 2
+metadata/radius = 10.0
+metadata/level = 11
+
+[node name="Spawn_04_cloud_ray" type="Marker3D" parent="Markers" groups=["monster_spawn"]]
+transform = Transform3D(1.00000, 0, 0.00000, 0, 1, 0, -0.00000, 0, 1.00000, 18.000, 58.701, -14.000)
+metadata/monster_id = "cloud_ray"
+metadata/count = 3
+metadata/radius = 11.0
+metadata/level = 12
+
+[node name="Spawn_05_cloud_ray" type="Marker3D" parent="Markers" groups=["monster_spawn"]]
+transform = Transform3D(1.00000, 0, 0.00000, 0, 1, 0, -0.00000, 0, 1.00000, -16.000, 59.468, -28.000)
+metadata/monster_id = "cloud_ray"
+metadata/count = 3
+metadata/radius = 11.0
+metadata/level = 12
+
+[node name="Spawn_06_paper_wasp" type="Marker3D" parent="Markers" groups=["monster_spawn"]]
+transform = Transform3D(1.00000, 0, 0.00000, 0, 1, 0, -0.00000, 0, 1.00000, -104.000, 69.997, -56.000)
+metadata/monster_id = "paper_wasp"
+metadata/count = 3
+metadata/radius = 8.0
+metadata/level = 13
+
+[node name="Spawn_07_storm_fox" type="Marker3D" parent="Markers" groups=["monster_spawn"]]
+transform = Transform3D(1.00000, 0, 0.00000, 0, 1, 0, -0.00000, 0, 1.00000, 108.000, 65.651, -84.000)
+metadata/monster_id = "storm_fox"
+metadata/count = 3
+metadata/radius = 10.0
+metadata/level = 13
+
+[node name="Spawn_08_storm_fox" type="Marker3D" parent="Markers" groups=["monster_spawn"]]
+transform = Transform3D(1.00000, 0, 0.00000, 0, 1, 0, -0.00000, 0, 1.00000, 94.000, 67.326, -62.000)
+metadata/monster_id = "storm_fox"
+metadata/count = 3
+metadata/radius = 9.0
+metadata/level = 14
+
+[node name="Spawn_09_storm_fox" type="Marker3D" parent="Markers" groups=["monster_spawn"]]
+transform = Transform3D(1.00000, 0, 0.00000, 0, 1, 0, -0.00000, 0, 1.00000, 7.000, 79.731, -122.000)
+metadata/monster_id = "storm_fox"
+metadata/count = 2
+metadata/radius = 8.0
+metadata/level = 14
+
+[node name="Spawn_10_aello" type="Marker3D" parent="Markers" groups=["monster_spawn"]]
+transform = Transform3D(1.00000, 0, 0.00000, 0, 1, 0, -0.00000, 0, 1.00000, 0.000, 92.020, -216.000)
+metadata/monster_id = "aello"
+metadata/count = 1
+metadata/radius = 1.0
+metadata/level = 15
+
+[node name="Stone_nephele" type="Marker3D" parent="Markers" groups=["aetherstone"]]
+transform = Transform3D(-0.32852, 0, -0.94450, 0, 1, 0, 0.94450, 0, -0.32852, 13.500, 45.663, 150.000)
+metadata/stone_id = "nephele"
+
+[node name="Stone_aello" type="Marker3D" parent="Markers" groups=["aetherstone"]]
+transform = Transform3D(0.14142, 0, 0.98995, 0, 1, 0, -0.98995, 0, 0.14142, -14.000, 80.405, -124.000)
+metadata/stone_id = "aello"
+
+[node name="Landmark_nephele_tree" type="Marker3D" parent="Markers" groups=["landmark"]]
+transform = Transform3D(1.00000, 0, 0.00000, 0, 1, 0, -0.00000, 0, 1.00000, 0.000, 46.020, 125.000)
+metadata/landmark_id = "nephele_tree"
+metadata/radius = 12.0
+
+[node name="Landmark_wind_shrine" type="Marker3D" parent="Markers" groups=["landmark"]]
+transform = Transform3D(1.00000, 0, 0.00000, 0, 1, 0, -0.00000, 0, 1.00000, -34.000, 46.006, 122.000)
+metadata/landmark_id = "wind_shrine"
+metadata/radius = 9.0
+
+[node name="Landmark_aello_stage" type="Marker3D" parent="Markers" groups=["landmark"]]
+transform = Transform3D(1.00000, 0, 0.00000, 0, 1, 0, -0.00000, 0, 1.00000, 0.000, 92.020, -184.000)
+metadata/landmark_id = "aello_stage"
+metadata/radius = 14.0
+
+[node name="Landmark_great_bell" type="Marker3D" parent="Markers" groups=["landmark"]]
+transform = Transform3D(1.00000, 0, 0.00000, 0, 1, 0, -0.00000, 0, 1.00000, -100.000, 70.242, -74.000)
+metadata/landmark_id = "great_bell"
+metadata/radius = 10.0
+
+[node name="Landmark_waterfall" type="Marker3D" parent="Markers" groups=["landmark"]]
+transform = Transform3D(1.00000, 0, 0.00000, 0, 1, 0, -0.00000, 0, 1.00000, -108.000, 51.595, 62.000)
+metadata/landmark_id = "waterfall"
+metadata/radius = 10.0
+
+[node name="Bell_0" type="Marker3D" parent="Markers" groups=["object_spawn"]]
+transform = Transform3D(1.00000, 0, 0.00000, 0, 1, 0, -0.00000, 0, 1.00000, -34.230, 45.516, 129.421)
+metadata/object_id = "wind_bell"
+metadata/count = 1
+metadata/radius = 0.0
+
+[node name="Bell_1" type="Marker3D" parent="Markers" groups=["object_spawn"]]
+transform = Transform3D(0.26750, 0, 0.96356, 0, 1, 0, -0.96356, 0, 0.26750, -94.495, 54.023, 30.071)
+metadata/object_id = "wind_bell"
+metadata/count = 1
+metadata/radius = 0.0
+
+[node name="Bell_2" type="Marker3D" parent="Markers" groups=["object_spawn"]]
+transform = Transform3D(-0.85689, 0, 0.51550, 0, 1, 0, -0.51550, 0, -0.85689, 112.142, 42.080, 71.521)
+metadata/object_id = "wind_bell"
+metadata/count = 1
+metadata/radius = 0.0
+
+[node name="Bell_3" type="Marker3D" parent="Markers" groups=["object_spawn"]]
+transform = Transform3D(-0.72593, 0, -0.68777, 0, 1, 0, 0.68777, 0, -0.72593, 28.425, 58.837, 0.562)
+metadata/object_id = "wind_bell"
+metadata/count = 1
+metadata/radius = 0.0
+
+[node name="Bell_4" type="Marker3D" parent="Markers" groups=["object_spawn"]]
+transform = Transform3D(0.46852, 0, -0.88345, 0, 1, 0, 0.88345, 0, 0.46852, -111.894, 70.345, -92.504)
+metadata/object_id = "wind_bell"
+metadata/count = 1
+metadata/radius = 0.0
+
+[node name="Shard_0" type="Marker3D" parent="Markers" groups=["object_spawn"]]
+transform = Transform3D(1.00000, 0, 0.00000, 0, 1, 0, -0.00000, 0, 1.00000, 12.000, 57.352, 222.000)
+metadata/object_id = "star_shard"
+metadata/count = 1
+metadata/radius = 0.0
+
+[node name="Shard_1" type="Marker3D" parent="Markers" groups=["object_spawn"]]
+transform = Transform3D(0.26750, 0, 0.96356, 0, 1, 0, -0.96356, 0, 0.26750, -27.787, 45.807, 69.677)
+metadata/object_id = "star_shard"
+metadata/count = 1
+metadata/radius = 0.0
+
+[node name="Shard_2" type="Marker3D" parent="Markers" groups=["object_spawn"]]
+transform = Transform3D(-0.85689, 0, 0.51550, 0, 1, 0, -0.51550, 0, -0.85689, 141.500, 42.600, 30.000)
+metadata/object_id = "star_shard"
+metadata/count = 1
+metadata/radius = 0.0
+
+[node name="Shard_3" type="Marker3D" parent="Markers" groups=["object_spawn"]]
+transform = Transform3D(-0.72593, 0, -0.68777, 0, 1, 0, 0.68777, 0, -0.72593, -23.000, 58.883, -50.000)
+metadata/object_id = "star_shard"
+metadata/count = 1
+metadata/radius = 0.0
+
+[node name="Shard_4" type="Marker3D" parent="Markers" groups=["object_spawn"]]
+transform = Transform3D(0.46852, 0, -0.88345, 0, 1, 0, 0.88345, 0, 0.46852, 118.000, 67.974, -94.000)
+metadata/object_id = "star_shard"
+metadata/count = 1
+metadata/radius = 0.0
+
+[node name="Shard_5" type="Marker3D" parent="Markers" groups=["object_spawn"]]
+transform = Transform3D(1.00000, 0, 0.00000, 0, 1, 0, -0.00000, 0, 1.00000, 52.000, 76.090, -118.000)
+metadata/object_id = "star_shard"
+metadata/count = 1
+metadata/radius = 0.0
+
+[node name="Bento_0" type="Marker3D" parent="Markers" groups=["object_spawn"]]
+transform = Transform3D(1.00000, 0, 0.00000, 0, 1, 0, -0.00000, 0, 1.00000, 29.190, 45.914, 65.087)
+metadata/object_id = "cherry_bento"
+metadata/count = 1
+metadata/radius = 0.0
+
+[node name="Bento_1" type="Marker3D" parent="Markers" groups=["object_spawn"]]
+transform = Transform3D(0.26750, 0, 0.96356, 0, 1, 0, -0.96356, 0, 0.26750, 88.878, 43.460, 34.479)
+metadata/object_id = "cherry_bento"
+metadata/count = 1
+metadata/radius = 0.0
+
+[node name="Bento_2" type="Marker3D" parent="Markers" groups=["object_spawn"]]
+transform = Transform3D(-0.85689, 0, 0.51550, 0, 1, 0, -0.51550, 0, -0.85689, -130.000, 51.869, 54.000)
+metadata/object_id = "cherry_bento"
+metadata/count = 1
+metadata/radius = 0.0
+
+[node name="Bento_3" type="Marker3D" parent="Markers" groups=["object_spawn"]]
+transform = Transform3D(-0.72593, 0, -0.68777, 0, 1, 0, 0.68777, 0, -0.72593, -33.561, 58.385, -7.760)
+metadata/object_id = "cherry_bento"
+metadata/count = 1
+metadata/radius = 0.0
+
+[node name="Chest_tree" type="Marker3D" parent="Markers" groups=["chest_spawn"]]
+transform = Transform3D(0.92106, 0, 0.38942, 0, 1, 0, -0.38942, 0, 0.92106, 13.000, 45.965, 86.000)
+metadata/chest_id = "sky_tree"
+metadata/tier = 0
+
+[node name="Chest_falls" type="Marker3D" parent="Markers" groups=["chest_spawn"]]
+transform = Transform3D(0.16997, 0, 0.98545, 0, 1, 0, -0.98545, 0, 0.16997, -135.716, 52.545, 59.041)
+metadata/chest_id = "sky_falls"
+metadata/tier = 1
+
+[node name="Chest_grove" type="Marker3D" parent="Markers" groups=["chest_spawn"]]
+transform = Transform3D(-0.02920, 0, -0.99957, 0, 1, 0, 0.99957, 0, -0.02920, 146.000, 42.259, 58.000)
+metadata/chest_id = "sky_grove"
+metadata/tier = 0
+
+[node name="Chest_meadow" type="Marker3D" parent="Markers" groups=["chest_spawn"]]
+transform = Transform3D(0.16997, 0, -0.98545, 0, 1, 0, 0.98545, 0, 0.16997, 37.199, 58.994, -33.402)
+metadata/chest_id = "sky_meadow"
+metadata/tier = 0
+
+[node name="Chest_i_shrine" type="Marker3D" parent="Markers" groups=["chest_spawn"]]
+transform = Transform3D(-0.02920, 0, 0.99957, 0, 1, 0, -0.99957, 0, -0.02920, -74.000, 50.193, 132.000)
+metadata/chest_id = "sky_i_shrine"
+metadata/tier = 1
+metadata/jump = true
+
+[node name="Chest_i_grove" type="Marker3D" parent="Markers" groups=["chest_spawn"]]
+transform = Transform3D(-0.41615, 0, -0.90930, 0, 1, 0, 0.90930, 0, -0.41615, 164.000, 47.220, 2.000)
+metadata/chest_id = "sky_i_grove"
+metadata/tier = 2
+metadata/jump = true
+
+[node name="Chest_i_bells" type="Marker3D" parent="Markers" groups=["chest_spawn"]]
+transform = Transform3D(0.36236, 0, 0.93204, 0, 1, 0, -0.93204, 0, 0.36236, -146.000, 73.971, -88.000)
+metadata/chest_id = "sky_i_bells"
+metadata/tier = 2
+metadata/jump = true
+
+[node name="Chest_stage" type="Marker3D" parent="Markers" groups=["chest_spawn"]]
+transform = Transform3D(-0.85689, 0, -0.51550, 0, 1, 0, 0.51550, 0, -0.85689, 21.000, 92.020, -192.000)
+metadata/chest_id = "sky_stage"
+metadata/tier = 2
