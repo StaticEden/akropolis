@@ -1,17 +1,18 @@
 class_name EclipsePalace
 extends Skylands
-## The Eclipse Palace: black and white marble under a stopped sun-clock. Built by tools/world/layout_palace.py and kit_palace.py.
+## The Eclipse Palace: polished black stone, brass and coloured glass in the rain under a stopped sun. Built by tools/world/layout_palace.py and kit_palace.py.
 ## Shares the floating-isle ground of the Skylands.
 
 const PALACE_ID := "eclipse_palace"
-const ECLIPSE := Vector3(0, 0.40, -0.9165)
-var _clock: Node3D
+const ECLIPSE := Vector3(0, 0.36, -0.93)
+const ROOMS := [["Gate of the Eclipse", 104.0], ["Ink Garden", -20.0], ["Clock Hall", -126.0]]
 var _swings: Array = []
 
 func map_name() -> String: return "The Eclipse Palace"
 
 func _setup() -> void:
-	data_dir = DIR + "eclipse_palace/"; kind = 2.0; void_y = 18.0; time_of_day = 12.0; _focus = Vector3(0, 40, 164)
+	data_dir = DIR + "eclipse_palace/"; kind = 2.0; void_y = 18.0; time_of_day = 22.0; _focus = Vector3(0, 40, 164)
+	auto_weather = false; set_weather.call_deferred("rain", 0.0)
 
 func zone_at(p: Vector3) -> String:
 	if p.z > 104.0: return "palace_gate"
@@ -19,20 +20,25 @@ func zone_at(p: Vector3) -> String:
 	if p.z > -126.0: return "clock_hall"
 	return "throne"
 
+func area_at(p: Vector3) -> String:
+	for r in ROOMS: if p.z > r[1]: return r[0]
+	return "Throne of Mnemon"
+
+func _forecast() -> Array: return ["rain"]
+
+func _probe_list() -> Array: return [[Vector3(0, 53, -74), Vector3(46, 24, 90), true, Color("3a3350"), 0.5], [Vector3(0, 63, -190), Vector3(76, 30, 76), false], [Vector3(0, 47, 146), Vector3(64, 26, 60), false], [Vector3(0, 48, 46), Vector3(110, 26, 110), false]]
+
 func _make_ground() -> void:
 	super()
-	(_mats["Terrain"] as ShaderMaterial).set_shader_parameter("ring_a", Color("ffd27a")); (_mats["Terrain"] as ShaderMaterial).set_shader_parameter("ring_b", Color("ff7aa8")); (_mats["Terrain"] as ShaderMaterial).set_shader_parameter("ring_floor", Color("6a5a96"))
-	for c in get_children():   # everything wet in here is ink
-		if c is MeshInstance3D and (c as MeshInstance3D).material_override is ShaderMaterial:
-			var m: ShaderMaterial = (c as MeshInstance3D).material_override
-			if m.shader.resource_path.ends_with("world_water.gdshader"):
-				m.set_shader_parameter("deep", Color("140a2e")); m.set_shader_parameter("mid", Color("2a1a58")); m.set_shader_parameter("shallow", Color("5a3f9c"))
-			elif m.shader.resource_path.ends_with("world_fall.gdshader"):
-				m.set_shader_parameter("body", Color("2c1a5c")); m.set_shader_parameter("dark", Color("140a30")); m.set_shader_parameter("pale", Color("6a4cb8")); m.set_shader_parameter("crest", Color("c49cff"))
+	var t: ShaderMaterial = _mats["Terrain"]; t.set_shader_parameter("slab_m", 6.0); t.set_shader_parameter("slab_tint", Vector3(0.036, 0.034, 0.041)); t.set_shader_parameter("slab_metal", 1.0); t.set_shader_parameter("hero_all", 1.0)
+	for w: ShaderMaterial in _waters: w.set_shader_parameter("absorb", Vector3(2.6, 2.8, 2.0)); w.set_shader_parameter("scatter", Color("0c0a14")); w.set_shader_parameter("deep", Color("05040a"))   # everything wet in here is ink
+	for c in get_children():
+		if c is MeshInstance3D and (c as MeshInstance3D).material_override is ShaderMaterial and ((c as MeshInstance3D).material_override as ShaderMaterial).shader.resource_path.ends_with("world_fall.gdshader"):
+			var m: ShaderMaterial = (c as MeshInstance3D).material_override; m.set_shader_parameter("body", Color("14101f")); m.set_shader_parameter("crest", Color("5a4a86"))
 
 func _place_special(parent: Node3D, kit: String, list: Array) -> bool:
 	if kit == "gear":
-		for i in list.size(): _place_spinner(parent, kit, list[i], Vector3.ZERO, (0.02 if i % 2 else -0.026) / float(list[i][4]))
+		for i in list.size(): _place_spinner(parent, kit, list[i], Vector3.ZERO, (0.008 if i % 2 else -0.011) / float(list[i][4]))
 		return true
 	if kit == "pendulum":
 		for e in list:
@@ -42,37 +48,27 @@ func _place_special(parent: Node3D, kit: String, list: Array) -> bool:
 		return true
 	return false
 
-func _extra() -> void:
-	_clock = Node3D.new(); _clock.name = "SunClock"; add_child(_clock)
-	var sm := StandardMaterial3D.new(); sm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED; sm.vertex_color_use_as_albedo = true; sm.albedo_color = Color(1.12, 1.05, 1.0); sm.disable_fog = true; sm.cull_mode = BaseMaterial3D.CULL_DISABLED
-	for m in _mesh_of("sun_clock"):
-		var mi := MeshInstance3D.new(); mi.mesh = m[1]; mi.material_override = sm; mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; mi.extra_cull_margin = 400.0; _clock.add_child(mi)
-	_clock.scale = Vector3.ONE * 1.55; _clock.rotation.x = 0.40
-
 func _process(dt: float) -> void:
-	_base_process(dt)
-	var cam := get_viewport().get_camera_3d(); var p := cam.global_position if cam else _focus
-	_clock.position = p + ECLIPSE * 900.0
+	super(dt)
 	for s in _swings: (s[0] as Node3D).rotation.z = 0.42 * sin(_t * 0.8 + s[1])
 
-func _zone_weights(p: Vector3) -> Vector3: return Vector3(smoothstep(-20.0, -40.0, p.z) * smoothstep(-128.0, -112.0, p.z), smoothstep(-126.0, -146.0, p.z), 0)   # x hall, y throne
+func _zone_weights(p: Vector3) -> Vector3: return Vector3(0, smoothstep(-126.0, -146.0, p.z), smoothstep(-20.0, -40.0, p.z) * smoothstep(-128.0, -112.0, p.z))   # y throne, z hall
 
-func _tune(m: Dictionary) -> void:
-	for k in [["zenith", "120838"], ["middle", "4c2288"], ["horizon", "ff8f7a"], ["c_lit", "ffc49a"], ["c_mid", "b0609c"], ["c_deep", "472a7e"], ["sun", "e6dcff"], ["ambient", "7a68be"], ["sky_amb", "a98ae0"], ["fog", "9a5aa8"], ["water", "e8d8ff"]]: m[k[0]] = Color(k[1])
-	m.horizon = (m.horizon as Color).lerp(Color("ff5f86"), _w.y * 0.6); m.ambient = (m.ambient as Color).lerp(Color("8a70c8"), _w.x)
-	m.sun_dir = ECLIPSE.normalized(); m.light_dir = Vector3(-0.50, 0.78, 0.38).normalized(); m.moon_dir = Vector3(0, -1, 0.01).normalized(); m.night = 0.8; m.sun_energy = 0.92; m.eclipse = 1.0; m.ranges = 0.0; m.aurora = 0.0; m.fog_begin = 60.0; m.fog_end = 700.0; m.fog_max = 0.6; m.cloud_alpha = 0.95; m.water_glitter = 0.7; m.shafts = 0.10; m.glow = 0.7
+func _tune(m: Dictionary) -> void:   # the hour never changes in here
+	var throne := _w.y
+	m.skies = {storm = 0.62, night = 0.38}; m.sky_energy = 1.5; m.tint = Vector3(0.62, 0.46, 1.12).lerp(Vector3(0.95, 0.42, 0.95), throne * 0.6); m.night = 0.75; m.stars = 0.35; m.moon = 0.0; m.eclipse = 1.0; m.aurora = 0.0
+	m.sun_dir = ECLIPSE.normalized(); m.light_dir = Vector3(-0.35, 0.72, -0.60).normalized(); m.moon_dir = m.sun_dir; m.sun = Color("a99cf0"); m.sun_energy = 0.75
+	m.fog = Color("2a2144").lerp(Color("3a1c3c"), throne * 0.6); m.haze = Color("4a3478").lerp(Color("5c2a5c"), throne * 0.6); m.bounce = Color("4a4270"); m.bounce_energy = 0.55; m.haze_amount = 0.8; m.fog_begin = 18.0; m.fog_end = 330.0; m.fog_max = 0.92; m.vol = 0.010; m.shafts = 0.05; m.glow = 0.55; m.exposure = 1.45; m.contrast = 1.08; m.sat = 1.05
+	_sea_mat.set_shader_parameter("horizon", m.haze); _sea_mat.set_shader_parameter("light_dir", m.light_dir); _sea_mat.set_shader_parameter("light_col", Color("4c3f78")); _sea_mat.set_shader_parameter("shade_col", Color("171226")); _sea_mat.set_shader_parameter("power", 0.7)
 
-func _lamp_power() -> float: return 0.95
+func _lamp_power() -> float: return 1.0
 
-func _meadow() -> Dictionary: return {"grass_a": Color("8c7cd8"), "grass_b": Color("a996ee"), "grass_c": Color("6656b4"), "grass_d": Color("dcb4ee")}
+func _meadow() -> Dictionary: return {"grass_g": Color("2c3334"), "grass_d": Color("47424c"), "rock_a": Color("3c3a42"), "rock_b": Color("29282e"), "ring_col": Color("8a6a38"), "ring_glow": Color("6a4ae0"), "ring_power": 1.2, "lush": 0.9}
 
-func _leaf_tones() -> Dictionary:
-	return {"sakura": [0.05, "ffffff", "e2d8f6", "a892d8", "ffe8f4"], "broad": [0.04, "7d62c4", "4c388e", "2c1f60", "9a6cc8"], "cypress": [0.022, "6a55b0", "3d2d7c", "241a54", "7c60bc"], "olive": [0.05, "8f7ad0", "5c479c", "33246a", "a884d0"]}
+func _leaf_tones() -> Dictionary: return {"cypress": ["cypress", 0.018, 0.0, "808a90", "606a78", 0.7], "ivy": ["broad", 0.02, 0.0, "78888c", "606878", 0.6], "lavender": ["lavender", 0.13, 0.0, "c0b8ff", "a898ff", 1.2]}
 
 func _make_particles() -> void:
 	super()
-	_fx["embers"] = _particles(120, 10.0, Vector3(22, 8, 22), Vector3(0.3, 0.5, 0.2), 0.6, 0.05, [Color(1.9, 1.3, 0.7), Color(1.7, 0.8, 1.2), Color(1.2, 1.0, 1.9)], 1.4)
+	_fx["embers"] = _particles(70, 10.0, Vector3(22, 8, 22), Vector3(0.3, 0.5, 0.2), 0.6, 0.016, [Color(1.8, 1.1, 0.5), Color(1.0, 0.7, 1.9)], 1.4, 0.0, 2.2)
 
-func _fx_state(_m: Dictionary, _lamp: float) -> void:
-	_emit("fireflies", false)
-	if _fx["embers"].has_meta("pm"): (_fx["embers"].get_meta("pm") as ShaderMaterial).set_shader_parameter("bright", 1.0)
+func _fx_state(_m: Dictionary, _lamp: float) -> void: _emit("fireflies", false); _emit("leaves", false)

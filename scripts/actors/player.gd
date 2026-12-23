@@ -321,10 +321,10 @@ func _process(dt: float) -> void:
 		return
 	cam_pivot.global_position = cam_pivot.global_position.lerp(global_position + Vector3.UP * 1.55 * model.scale.y, 1.0 - exp(-18.0 * dt))
 	_cam_over = maxf(0.0, _cam_over - dt)
-	if _cam_over > 0.0:   # limit break: swing round to the face
-		var k := smoothstep(0.0, 0.25, _cam_over) * smoothstep(1.5, 1.2, _cam_over)
-		cam_pivot.rotation = Vector3(lerpf(cam_pitch, 0.05, k), lerp_angle(cam_yaw, facing + 0.35, k), 0)
-		arm.spring_length = lerpf(cam_dist, 2.6, k)
+	if _cam_over > 0.0:   # limit break: step back and take it in
+		var k := smoothstep(0.0, 0.5, _cam_over) * smoothstep(1.5, 1.1, _cam_over)
+		cam_pivot.rotation = Vector3(lerpf(cam_pitch, -0.12, k), cam_yaw, 0)
+		arm.spring_length = lerpf(cam_dist, cam_dist + 3.5, k)
 	else: cam_pivot.rotation = Vector3(cam_pitch, cam_yaw, 0)
 	if _cam_over <= 0.0: arm.spring_length = lerpf(arm.spring_length, cam_dist + (2.0 if mounted else 0.0), 1.0 - exp(-10.0 * dt))
 	_shake = maxf(0.0, _shake - dt * 1.6)
@@ -364,8 +364,8 @@ func on_perfect_dodge() -> void:
 	Game.stat("perfect_dodges")
 	Game.log_line.emit("Perfect dodge.", "combat")
 	Game.damage_number.emit(center() + Vector3.UP, 0, "perfect")
-	Fx.ring(global_position + Vector3.UP, Color("9fe8ff"), 3.0, 0.5)
-	slowmo(0.35, 0.45)
+	Fx.ring(global_position, Color("9fd8ff"), 2.0, 0.5)
+	slowmo(0.6, 0.25)
 
 func slowmo(scale_to: float, real_secs: float) -> void:
 	if Game.bot: return
@@ -433,7 +433,7 @@ func use_limit() -> void:
 	model.play("ultimate", 1.0, 0.08)
 	Fx.charge(self, c, 1.2)
 	_cam_over = 1.5
-	slowmo(0.45, 0.9)
+	slowmo(0.8, 0.5)
 	await get_tree().create_timer(1.25, false, true).timeout
 	if dead: return
 	if not is_instance_valid(t) or t.dead: t = null

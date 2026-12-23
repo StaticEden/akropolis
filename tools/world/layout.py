@@ -348,7 +348,7 @@ HUTS=[(131.0,352.0,1.05),(139.5,319.0,.95),(127.5,341.0,1.0)]
 for x,z,sc in HUTS: put('hut',x,z,yawto(x,z,152,335),sc,dy=-.15,ob=(8.4,8.4)); lamp(x+math.sin(yawto(x,z,152,335))*3.4,z+math.cos(yawto(x,z,152,335))*3.4,2.5,1.7,9)
 put('fire_pit',146.5,331.5,.4,ob=(2,2)); put('camp_fire',146.5,331.5,0,ob=None,dy=.05); lamp(146.5,331.5,1.0,2.6,12,'f')
 for a in (20,110,200,290): x,z=146.5+math.cos(math.radians(a))*2.7,331.5+math.sin(math.radians(a))*2.7; put('log_seat',x,z,yawto(x,z,146.5,331.5),ob=(2,1)); [soc('campfire',*loc(x,z,yawto(x,z,146.5,331.5),u,.02),yawto(x,z,146.5,331.5)) for u in (-.45,.45)]
-for x,z,k,yw in ((143,346.5,'crates_b',.5),(141,344.5,'crates_a',1.9),(150,341.5,'boat_beach',2.2),(148.5,320.5,'boat_beach',-.6),(137,336.5,'parasol',0),(143.5,324.5,'parasol',1),(152,327.5,'mat',.3),(150.5,337.5,'mat',-.5)): put(k,x,z,yw,ob=(2.6,2.4))
+for x,z,k,yw in ((143,346.5,'crates_b',.5),(141,344.5,'crates_a',1.9),(151.5,339.0,'boat_beach',2.2),(148.5,320.5,'boat_beach',-.6),(137,336.5,'parasol',0),(143.5,324.5,'parasol',1),(152,327.5,'mat',.3),(150.5,337.5,'mat',-.5)): put(k,x,z,yw,ob=(2.6,2.4))
 palms=[(136,327),(133.5,333),(140.5,312.5),(146,310.5),(137,358),(143.5,357),(126,325),(124,350),(150,308.5),(128,360),(121,333),(134,315),(146,354.5),(119,343)]
 for i,(x,z) in enumerate(palms):
     if free((x,z,1,1,0),.2): put(('palm_0','palm_1','palm_2')[i%3],x,z,Q.uniform(0,6.3),Q.uniform(.85,1.15),dy=-.15,ob=(1.6,1.6))
@@ -371,6 +371,7 @@ for i in range(1500):
     x,z=Q.uniform(-165,195),Q.uniform(102,426)
     if at(southreg,x,z) and sl(x,z)<30 and clear(x,z,4) and at(sandm,x,z)<.1 and nocamp(x,z,-3) and math.hypot(x-hx_,z-hz_)>22 and at(UG,x,z)>.35 and free((x,z,.3,.3,0),0): put(Q.choice(['fern_0','fern_1','wild','heather','wild','heather','bush_a']) if creek.pd(x,z)>14 else Q.choice(['fern_0','fern_1','fern_0','wild']),x,z,Q.uniform(0,6.3),Q.uniform(.8,1.4),dy=-.04)
 # ---------------- north ----------------
+OB.append((HUNT['north'][0],HUNT['north'][1],26,26,0))
 opt('frozen_wave',41,-250,-pi/2,y=gh(33,-250)-.6,ob=(34,24))
 inN=lambda x,z:at(northreg,x,z) and z<-94
 nc=lambda x,z,m:north.pd(x,z)>m
@@ -472,7 +473,7 @@ def rename(a,f):
 def plane_or(e):
     inn=math.hypot(e[0],e[2])<92; d_=Q.random(); return (('plane_2',.80) if inn else (('maple_0','maple_1','maple_2')[int(d_*1.5*3)],.92) if d_<.6 else (('plane_1',.92) if d_<.8 else ('ash_0',1.1)))
 for a in ('sakura_0','sakura_1'): rename(a,plane_or)
-rename('sakura_2',lambda e:('plane_2',.72) if math.hypot(e[0],e[2])<92 else (('maple_2',.95) if Q.random()<.6 else ('ash_0',1.0)))
+rename('sakura_2',lambda e:(('bush_autumn',1.4) if abs(e[0])<30 and e[2]<-60 else ('plane_2',.72)) if math.hypot(e[0],e[2])<92 else (('maple_2',.95) if Q.random()<.6 else ('ash_0',1.0)))
 rename('bush_pink',lambda e:('bush_autumn',.95) if e[2]>95 or Q.random()<.4 else ('bush_b',1.0)); rename('lavender',lambda e:(Q.choice(['heather','heather','lavender','wild','fern_1']),1.0) if e[2]>95 else ('lavender',1)); rename('olive_1',lambda e:('ash_0',1.05) if e[2]>95 and Q.random()<.22 else ('olive_1',1))
 for i_,e in list(enumerate(I['banner_pole'])):
     if i_%2: I.setdefault('banner_pole2',[]).append(e)
@@ -481,7 +482,7 @@ for k_ in list(I):
     if k_ not in COL: COL[k_]=dict(col=[])
 print('border walls',len(walls),'instances',sum(len(v) for v in I.values()),'lights',len(LIGHT))
 json.dump(dict(origin=[X0,Z0,NX,NZ],kits=I,colliders={k:v['col'] for k,v in COL.items() if k in I},lights=LIGHT,decks=DECK,walls=walls,creek=[[round(float(a),2),round(float(h)+.42,2),round(float(b),2)] for (a,b),h in list(zip(creek.xz,creek.h))[::6] if a<at(coast,a,b)-.5],frozen=[[round(float(a),2),round(float(h)+.35,2),round(float(b),2)] for (a,b),h in list(zip(frozen.xz,frozen.h))[::6]],
- roads=dict(south=[[round(float(v),1) for v in p] for p in south.xz[::8]],north=[[round(float(v),1) for v in p] for p in north.xz[::8]],**{k:[[round(float(v),1) for v in p] for p in ro.xz[::8]] for k,ro in dict(city,westpath=westpath,eastpath=eastpath).items()})),open(ROOT+'/assets/models/world/layout.json','w'),separators=(',',':'))
+ roads=dict(south=[[round(float(v),1) for v in p] for p in south.xz[::8]],north=[[round(float(v),1) for v in p] for p in north.xz[::8]],**{k:[[round(float(v),1) for v in p] for p in ro.xz[::8]] for k,ro in dict(city,westpath=westpath,eastpath=eastpath,covepath=covepath).items()})),open(ROOT+'/assets/models/world/layout.json','w'),separators=(',',':'))
 # ---------------- scene file ----------------
 def tf(x,y,z,yaw): c_,s_=math.cos(yaw),math.sin(yaw); return f'Transform3D({c_:.5f}, 0, {s_:.5f}, 0, 1, 0, {-s_:.5f}, 0, {c_:.5f}, {x:.3f}, {y:.3f}, {z:.3f})'
 L=['[gd_scene load_steps=2 format=3]\n','[ext_resource type="Script" path="res://scripts/world/world.gd" id="1"]\n','[node name="World" type="Node3D"]\nscript = ExtResource("1")\n','[node name="Markers" type="Node3D" parent="."]\n']
@@ -524,7 +525,7 @@ for cx_,cz_,seats in ((27,212,'log_seat'),(-22,-153,'log_seat')):   # the two ca
     for a in (30,): x,z=cx_+5.5,cz_-3.5; [soc('circle',x+math.cos(q_)*.9,z+math.sin(q_)*.9,yawto(x+math.cos(q_)*.9,z+math.sin(q_)*.9,x,z)) for q_ in (0,2.1,4.2)]
 def clearspot(k,x,z): return k in('bench','campfire','pier') or free((x,z,.30,.30,0),0)
 SOC=[q_ for q_ in SOC if clearspot(q_[0],q_[1],q_[2])]; [spot(*q_[:5]) for q_ in SOC]; from collections import Counter; print('social',Counter(q_[0] for q_ in SOC),'city',sum(math.hypot(q_[1],q_[2])<90 for q_ in SOC),'cove',sum(abs(q_[2]-CVZ)<32 and q_[1]>115 for q_ in SOC))
-CH=[('temple',-22,-62,0,0,.8),('belvedere',81,26,-pi/2,0,.8),('lighthouse',127,10.5,-2.0,2,.8),('olive',-27,152,.6,0,.8),('head',-29,321,.8,1,.9),('theatre',-84,352,1.2,1,.9),('aqueduct',-136,284,1.0,0,.9),('ruin_temple',-3,418,pi,1,.9),('coast',116,214,-1.2,0,.9),('arena',0,-425,0,2,.9)]
+CH=[('temple',-18.5,-63,0,0,.8),('belvedere',81,26,-pi/2,0,.8),('lighthouse',127,10.5,-2.0,2,.8),('olive',-27,152,.6,0,.8),('head',-29,321,.8,1,.9),('theatre',-84,352,1.2,1,.9),('aqueduct',-136,284,1.0,0,.9),('ruin_temple',-3,418,pi,1,.9),('coast',116,214,-1.2,0,.9),('arena',0,-425,0,2,.9)]
 for k,x,z,y,t,q in CH: extra('Chest_'+k,'chest_spawn',x,z,y,dict(chest_id='ak_'+k,tier=t),k not in ('temple','theatre','lighthouse'),q)
 open(ROOT+'/scenes/world.tscn','w').write('\n'.join(L))
 # ---------------- overview picture ----------------

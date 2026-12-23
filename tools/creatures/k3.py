@@ -191,6 +191,21 @@ def strap(P, N, w, t, mat='Primary.leather', wr=None):
     """leather band through points P lying on normals N, width w, thickness t"""
     P, N = A(P, float), A(N, float); T = unit(np.gradient(P, axis=0)); N = unit(N - (N * T).sum(1, keepdims=True) * T); S = np.cross(T, N); L = np.r_[0, np.cumsum(np.linalg.norm(np.diff(P, axis=0), axis=1))]; pr = [(-1, -.2), (-1, .75), (-.86, 1), (.86, 1), (1, .75), (1, -.2)]; ww = interp(w, len(P))[:, None]; R_ = np.stack([P + S * ww * .5 * a + N * t * b for a, b in pr], 1); m = gm(gridm(R_), mat); m.uv = np.stack([np.tile(A([0, .1, .2, .8, .9, 1]) * np.mean(w), len(P)), np.repeat(L, 6)], 1); q = (m.n * np.repeat(N, 6, 0)).sum() < 0; m.f = m.f[:, ::-1].copy() if q else m.f; m.renorm(); m.c[:] = (1, 0, 0); m.c[np.tile([0, 1, 1, 1, 1, 0], len(P)) > 0, 1] = np.tile([0, .75, .35, .35, .75, 0], len(P))[np.tile([0, 1, 1, 1, 1, 0], len(P)) > 0]; m.done = 'ao'; return m
 def plateg(o, t, mat, bevel=.2, dome=0., tile=1.): m = gm(plate(o, t, 'x', bevel, dome), mat); return uvbox(m, tile)
+def shell(f, lo, hi, h, t0, t1, region, mat, dec=.4, uv=1.):
+    """plate that follows the body f: between offsets t0 and t1 (numbers or functions of P), where region(P) < 0"""
+    a = (lambda P: t0) if not callable(t0) else t0; b = (lambda P: t1) if not callable(t1) else t1
+    def g(P): d = f(P); return smax(np.maximum(d - b(P), a(P) - d), region(P), h * .4)
+    return uvbox(sdf(g, lo, hi, h, dec, mat, 1).crease(38), uv)
+def loopon(f, c, n, m=40, off=.006, far=.9):
+    """closed ring of points where the plane (c, n) meets the body f"""
+    B_ = basis(n); a = np.arange(m) / m * 2 * pi; D = -(np.outer(cos(a), B_[:, 0]) + np.outer(sin(a), B_[:, 1])); Q = march(f, A(c) - D * far, D, 60, far * 1.05); return Q - D * off, -D
+def band(f, c, n, w, t, mat='Primary.leather', m=44, off=.004, far=.9):
+    """strap right round the body"""
+    P, N = loopon(f, c, n, m, off, far); P = np.r_[P, P[:1]]; N = np.r_[N, N[:1]]; return strap(P, N, w, t, mat)
+def buckle(p, along, face, w, mat='Trim.brass', r=.12): a = np.arange(16) / 16 * 2 * pi; q = circ(w * .5, 16, w * .42, 5.); g = tubeg(np.c_[q, 0 * q[:, 0]], w * r * .7, mat, 6, closed=True); b = tubeg([(0, -w * .42, w * .03), (0, w * .42, w * .05)], w * .05, mat, 5, 2); return [x.xf(frame(along, face), p) for x in (g, b)]
+def linkline(rg, P, r, mat, bones, seg=6, n=16, flat=1.):
+    """rope or rein whose weights run evenly through the bones (stretches between them)"""
+    P = resample(A(P), n); g = tubeg(P, r, mat, seg, flat=flat); t = cKDTree(P).query(g.v)[1] / (n - 1) * (len(bones) - 1); g.w = np.zeros((len(g.v), len(rg.names))); i = np.minimum(t.astype(int), len(bones) - 2); f = t - i; ids = A([rg.id[b] for b in bones]); r_ = np.arange(len(t)); g.w[r_, ids[i]] += 1 - f; g.w[r_, ids[i + 1]] += f; return g
 # ------------------------------------------------------------------ light and wear baked into vertex colours
 def bake_ao(gs, D, rays=28, floor=.0, occl=None):
     """ambient occlusion for every G, cards use the point they grow from. Sets c"""
@@ -226,9 +241,9 @@ def finish(gs, size, D=None, dirt=0., dirt_h=.25, wear=1., floor=.0, aop=1.15, a
 # ------------------------------------------------------------------ materials
 MAT = {}
 def srgb1(h): return srgb(h)
-def own(name, tex=None, color='#ffffff', rough=1., metal=0., cut=None, two=False, emi=None, emitex=None, nk=1., orm=None, nrm=None):
+def own(name, tex=None, color='#ffffff', rough=1., metal=0., cut=None, two=False, emi=None, emitex=None, nk=1., orm=None, nrm=None, blend=False):
     """material with our own textures (assets/models/monsters/tex/<tex>_*). cut = alpha scissor. color multiplies the picture (hex sRGB or linear rgb)"""
-    MAT[name] = dict(tex=tex, color=srgb(color), rough=rough, metal=metal, cut=cut, two=two, emi=None if emi is None else srgb(emi) if isinstance(emi, str) else A(emi, float), emitex=emitex, nk=nk, orm=orm, nrm=nrm); return name
+    MAT[name] = dict(tex=tex, color=srgb(color), rough=rough, metal=metal, cut=cut, two=two, emi=None if emi is None else srgb(emi) if isinstance(emi, str) else A(emi, float), emitex=emitex, nk=nk, orm=orm, nrm=nrm, blend=blend); return name
 TEXD = os.path.join(OUT, 'monsters', 'tex')
 # ------------------------------------------------------------------ rig
 class Rig3(Rig):
@@ -263,7 +278,7 @@ def write(path, gs, rig=None, acts=None, nodes=None, fps=30):
         J['accessors'].append(o); return len(J['accessors']) - 1
     img = {}
     def tex(f):
-        if f not in img: assert os.path.exists(os.path.join(TEXD, f)), f; J.setdefault('images', []).append(dict(uri=reltex + '/' + f)); J.setdefault('samplers', [dict(magFilter=9729, minFilter=9987, wrapS=10497, wrapT=10497)]); J.setdefault('textures', []).append(dict(source=len(J['images']) - 1, sampler=0)); img[f] = len(J['textures']) - 1
+        if f not in img: assert os.path.exists(os.path.join(TEXD, f)), f; J.setdefault('images', []).append(dict(uri=os.path.normpath(reltex + '/' + f))); J.setdefault('samplers', [dict(magFilter=9729, minFilter=9987, wrapS=10497, wrapT=10497)]); J.setdefault('textures', []).append(dict(source=len(J['images']) - 1, sampler=0)); img[f] = len(J['textures']) - 1
         return dict(index=img[f])
     mid = {}
     def mat(n):
@@ -272,10 +287,11 @@ def write(path, gs, rig=None, acts=None, nodes=None, fps=30):
         if q:
             p = m['pbrMetallicRoughness']; p.update(baseColorFactor=[float(x) for x in q['color'].clip(0, 1)] + [1], metallicFactor=q['metal'], roughnessFactor=min(q['rough'], 1.)); t = q['tex']
             if t:
-                ex = lambda k: next((f for e in ('jpg', 'webp') for f in (f'{t}_{k}.{e}',) if os.path.exists(os.path.join(TEXD, f))), None); p['baseColorTexture'] = tex(ex('col')); nn = q['nrm'] or ex('nrm'); oo = q['orm'] or ex('orm')
+                ex = lambda k: next((f for e in ('jpg', 'webp') for f in (f'{t}_{k}.{e}'.replace('pbr/', '../../../textures/pbr/'),) if os.path.exists(os.path.join(TEXD, f))), None); p['baseColorTexture'] = tex(ex('col')); nn = q['nrm'] or ex('nrm'); oo = q['orm'] or ex('orm')
                 if nn: m['normalTexture'] = dict(tex(nn), scale=q['nk'])
                 if oo: p['metallicRoughnessTexture'] = tex(oo); m['occlusionTexture'] = tex(oo)
             if q['cut'] is not None: m['alphaMode'] = 'MASK'; m['alphaCutoff'] = q['cut']
+            if q['blend']: m['alphaMode'] = 'BLEND'
             if q['two']: m['doubleSided'] = True
             if q['emi'] is not None:
                 e = q['emi']; k = max(1., e.max()); m['emissiveFactor'] = [float(x) for x in e / k]

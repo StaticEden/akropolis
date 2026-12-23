@@ -10,7 +10,7 @@ def _(c):
     q = jacket(c, hem, 2.02, off=lambda o: .012 + .010 * ss(belt, hem, o.z) * (1 - o.armw), belt=belt, L=.027, stiff=1.6); o = c.co(q); tr_ = noarm(q); body_ = Under(tr_)
     # quilted leather bodice with ribbed panels
     for x in (.035, .075, .115): q = seam(q, np.where((o := c.co(q)).z < z['sh'] - .02 * k, np.abs(o.x + .012 * k) - x * k, .5) + .5 * o.armw, .004, .0028)
-    P.add(L, rim_of(q, 1, .004)); base = Under(q); body_ = Under(noarm(q))
+    throat(P, c); P.add(L, rim_of(q, 1, .004)); base = Under(q); body_ = Under(noarm(q))
     # breastplate in two lapped halves with a raised crest
     M = fmap(c, body_, z['chest'] + .03 * k, 0, (.24 * k, .22 * k), .012, 2.4, extra=lambda u, v: .012 * k * np.exp(-(u / .03) ** 2) * ss(-.14, .05, v)); w = .150 * k if not c.f else .128 * k; tp = .105 * k
     w = (.158 if not c.f else .136) * k; tp = .125 * k; half = shape((.004, tp - .030 * k), (.050 * k, tp - .012 * k), (.088 * k, tp + .012 * k), (w * .80, tp - .01 * k), (w * .84, .055 * k, 1), (w * 1.0, .010 * k, 1), (w, -.05 * k), (w * .97, -.115 * k), (.075 * k, -.118 * k), (.030 * k, -.145 * k), (.004, -.185 * k)); lo = tr(half, 0, -.004)

@@ -26,3 +26,27 @@ const PARTY_JOIN := ["o/ ty for the invite", "hey {p}!", "hi all, what are we ki
 const REPLY := {"hello": ["hey {p}!", "o/", "hi hi", "evening"], "help": ["press J, it lists what to do. i lived without it for a week", "follow the marker. it is rarely wrong", "talk to Theano up at the temple, she knows classes"], "thanks": ["np", "any time", "<3"], "party": ["i can come, invite me", "sure, inv", "what for? also yes"], "hunt": ["when it shows up everybody goes. just follow the crowd", "stand behind it. never in front. NEVER in front"], "bye": ["cya {p}", "gn!", "take care o/"], "coat": ["thank you i worked very hard on this", "madame chroma, top shelf"], "other": ["true", "haha", "mood", "real", "honestly same", "?"]}
 const KEYS := {"hello": ["hi", "hey", "hello", "yo", "o/", "sup", "hej"], "help": ["help", "how", "where", "what do"], "thanks": ["thx", "thanks", "ty", "thank"], "party": ["party", "group", "invite", "lfg", "join"], "hunt": ["hunt", "boss", "kerberon", "boreas", "keraunos"], "bye": ["bye", "gn", "night", "cya"], "coat": ["coat", "outfit", "glam", "nice", "cool", "look"]}
 const HUNTS := [{"id": "hunt_south", "beast": "hunt_kerberon", "rank": "A", "zone": "Southern Groves", "map": "akropolis"}, {"id": "hunt_north", "beast": "hunt_boreas", "rank": "S", "zone": "Northern Pass", "map": "akropolis"}, {"id": "hunt_sky", "beast": "hunt_keraunos", "rank": "S", "zone": "Hesperid Skylands", "map": "skylands"}]
+## world bosses for the hunts
+const BEASTS := {
+"hunt_kerberon": {"id": "hunt_kerberon", "name": "Kerberon", "boss": true, "hunt": true, "r": 2.4, "h": 5.6, "speed": 6.5, "reach": 6.0, "aggro": 0.0, "hp": 1.0, "dmg": 0.8, "drops": ["potion"], "special": {"name": "", "shape": "circle", "size": 11.0, "cast": 3.0, "mult": 2.2, "cd": 8.0}, "title": "Three Opinions, One Dog",
+	"moves": [
+		{"name": "Heel", "shape": "circle", "size": 11.0, "cast": 3.0, "mult": 2.3, "cd": 8.0, "anim": "slam"},
+		{"name": "Tail and Teeth", "shape": "cone", "size": 16.0, "width": 140.0, "cast": 2.6, "mult": 2.1, "cd": 7.0, "anim": "sweep"},
+		{"name": "Three Barks", "shape": "fan", "size": 24.0, "width": 34.0, "count": 3, "cast": 2.6, "mult": 2.1, "cd": 7.0, "anim": "special"},
+		{"name": "Fetch", "shape": "line", "size": 26.0, "width": 6.0, "cast": 2.2, "mult": 2.2, "cd": 8.0, "anim": "attack", "dash": true, "phase": 1},
+		{"name": "Buried Bones", "shape": "rain", "size": 4.6, "count": 9, "cast": 2.4, "mult": 1.9, "cd": 7.0, "anim": "slam", "phase": 1}]},
+"hunt_boreas": {"id": "hunt_boreas", "name": "Boreas", "boss": true, "hunt": true, "r": 2.3, "h": 4.6, "speed": 5.5, "reach": 6.0, "aggro": 0.0, "hp": 1.0, "dmg": 0.8, "drops": ["potion"], "special": {"name": "", "shape": "circle", "size": 11.0, "cast": 3.0, "mult": 2.2, "cd": 8.0}, "title": "The Reason You Own a Coat",
+	"moves": [
+		{"name": "Cold Front", "shape": "cone", "size": 20.0, "width": 110.0, "cast": 2.8, "mult": 2.2, "cd": 7.0, "anim": "special"},
+		{"name": "First Snow", "shape": "circle", "size": 11.0, "cast": 3.0, "mult": 2.3, "cd": 8.0, "anim": "slam"},
+		{"name": "Long Tail of Winter", "shape": "donut", "size": 18.0, "inner": 6.0, "cast": 2.7, "mult": 2.2, "cd": 7.0, "anim": "sweep"},
+		{"name": "Hail", "shape": "rain", "size": 4.2, "count": 10, "cast": 2.2, "mult": 1.8, "cd": 6.0, "anim": "enrage", "phase": 1},
+		{"name": "Draught Under the Door", "shape": "line", "size": 30.0, "width": 7.0, "cast": 2.4, "mult": 2.2, "cd": 7.0, "anim": "special", "phase": 1}]},
+"hunt_keraunos": {"id": "hunt_keraunos", "name": "Keraunos", "boss": true, "hunt": true, "r": 2.4, "h": 4.4, "speed": 6.0, "reach": 6.0, "aggro": 0.0, "hp": 1.0, "dmg": 0.8, "drops": ["potion"], "special": {"name": "", "shape": "circle", "size": 11.0, "cast": 3.0, "mult": 2.2, "cd": 8.0}, "title": "Struck Twice, Out of Spite",
+	"moves": [
+		{"name": "Thunderclap", "shape": "circle", "size": 12.0, "cast": 2.8, "mult": 2.3, "cd": 7.0, "anim": "slam"},
+		{"name": "Forked Tongue", "shape": "line", "size": 32.0, "width": 6.0, "cast": 2.2, "mult": 2.2, "cd": 6.0, "anim": "special"},
+		{"name": "Wingbeat", "shape": "cone", "size": 18.0, "width": 160.0, "cast": 2.6, "mult": 2.1, "cd": 7.0, "anim": "sweep"},
+		{"name": "Eye of the Storm", "shape": "donut", "size": 22.0, "inner": 6.5, "cast": 2.8, "mult": 2.3, "cd": 7.0, "anim": "enrage", "phase": 1},
+		{"name": "Static", "shape": "rain", "size": 4.0, "count": 12, "cast": 2.0, "mult": 1.8, "cd": 6.0, "anim": "slam", "phase": 1}]},
+}

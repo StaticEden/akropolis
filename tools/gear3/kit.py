@@ -21,9 +21,9 @@ def jacket(c, hem, sleeve=1.93, neck=(.012, .60), off=.011, ease=None, L=.02, be
     return thin(q, .55, 6e-10)
 def trousers(c, top, bottom=1.97, off=.009, ease=None, L=.024, pin=None, sim=True, wide=0., steps=150, kb=.10):
     """top = waist height, bottom = leg coordinate where they end (1 knee, 2 ankle). wide = extra room below the hip"""
-    J = c.J; q = c.shell(lambda o: smin((top(o) if callable(top) else top) - o.z - 10 * o.armw, (bottom - o.leg) * .45, o.z - .0), L, lambda o: (off(o) if callable(off) else off) + wide * ss(0, .5, o.leg) * o.legw, 12)
+    J = c.J; q = c.shell(lambda o: smin((top(o) if callable(top) else top) - o.z - 10 * o.armw, (bottom - o.leg) * .45, o.z - .0), L, lambda o: (off(o) if callable(off) else off) * (1 - .45 * ss(1.12, 1.4, o.leg) * (bottom > 1.9)) + wide * ss(0, .5, o.leg) * o.legw, 12)
     if not sim: return thin(q, .6, 6e-10)
-    E = ease or (lambda o: (1.03 + .10 * bump(o.leg, 1.0, .22) + .08 * ss(1.55, 1.95, o.leg), 1.03 + .05 * o.legw)); P = lambda o: np.maximum(ss(.03, .0, (top(o) if callable(top) else top) - o.z), np.maximum(ss(.05, .01, bottom - o.leg), pin(o) if pin else 0)); return thin(c.sim(q, E, scaled(off, .8), P, steps=steps, kb=kb), .55, 6e-10)
+    E = ease or (lambda o: (1.03 + .10 * bump(o.leg, 1.0, .22) + .02 * ss(1.55, 1.95, o.leg), 1.03 + .05 * o.legw)); P = lambda o: np.maximum(ss(.03, .0, (top(o) if callable(top) else top) - o.z), np.maximum(ss(.05, .01, bottom - o.leg), pin(o) if pin else 0)); return thin(c.sim(q, E, scaled(off, .8), P, steps=steps, kb=kb), .55, 6e-10)
 def gloves(c, start=1.86, off=.0028, fingers=1., cuff=.006, L=.018):
     """fingers = how much of them is covered (1 all, .35 fingerless). Both hands"""
     J = c.J; F = J['F']; tip = lambda p: smin(*[_fcut(p, F[i], fingers, 1 if i > 1 else .85) for i in range(1, 6)]) if fingers < 1 else 1.
@@ -158,6 +158,9 @@ def bare_feet(P, c): P.add('Skin', c.bare(lambda o: (o.leg - 1.80) * .45))
 def bare_chest(P, c, low): P.add('Skin', c.bare(lambda o: smin(neckline(c, o, -.09, .7), o.z - low, .13 * c.k - o.ax + 9 * (low < c.J['chest'][2]), .1 - o.armw + 9 * (low < c.J['chest'][2]))))
 def relief_on(P, M, u, mat, *motifs, **k): P.plates([(mat, join([relief(M, *m[:1], *m[1:], **k) for m in motifs]))], u, rigid=False)
 def two(f): return f + [(tr(p, flip=True), w) for p, w in f[1:]]
+def throat(P, c, mat='Fixed.cloth', up=.050):
+    """fine undershirt that closes the neck inside an open collar"""
+    k = c.k; z = Zs(c); q = c.shell(lambda o: smin(neckline(c, o, -up, .45), o.z - z['sh'] + .045 * k, .115 * k - o.ax), .022, .0035, 2); P.add(mat, rim_of(q, 1, .002), 70, 0)
 def simple_trousers(c, mat='Primary.cloth', top=.03, bottom=1.97, off=.009, wide=0., side=None, knee=None, belt=None, **k_):
     """trousers with side seam, optional knee patches and waistband. Returns (Piece, surface)"""
     P = Piece(c); k = c.k; z = Zs(c); J = c.J; q = trousers(c, z['waist'] + top * k, bottom, off, wide=wide, **k_); o = c.co(q); f = np.where((o.ax > J['hip'][0] * .9) & (o.legw > .3), o.y - J['hip'][1] - .008 - .02 * ss(.5, 1.5, o.leg), .4); q = seam(q, f, .0028); P.add(mat, rim_of(q, 0, .003), dirt=.5)
@@ -166,7 +169,7 @@ def simple_trousers(c, mat='Primary.cloth', top=.03, bottom=1.97, off=.009, wide
     if belt: u = Under(noarm(q)); b = loop(u, c, z['waist'] + (top - .025) * k, .036 * k, .004, lift=.003); P.add(belt, b.bind(b.body()))
     return P, q
 def simple_boots(c, mat='Primary.leather', sole='Fixed.leather', top=1.35, straps=(), smat='Secondary.hide', metal='Metal.steel', cuff=0., cmat=None, cap=None, pipe=None, **k_):
-    P = Piece(c); k = c.k; q, s = boots(c, top, **{**dict(off=.013, toe=.008), **k_}); q = bindfoot(c, q); pair(P, mat, rim_of(q, 1, .004), dirt=.9); pair(P, sole, bindfoot(c, s), dirt=1.); u = Under(q); J = c.J; an, kn = J['ankle'], J['knee']; o = (q.p[:, 2] - an[2]) / (kn[2] - an[2]); t = 2 - top
+    P = Piece(c); k = c.k; q, s = boots(c, top, **{**dict(off=.0155, toe=.008), **k_}); q = bindfoot(c, q); pair(P, mat, rim_of(q, 1, .004), dirt=.9); pair(P, sole, bindfoot(c, s), dirt=1.); u = Under(q); J = c.J; an, kn = J['ankle'], J['knee']; o = (q.p[:, 2] - an[2]) / (kn[2] - an[2]); t = 2 - top
     PP = _Two(P)
     if cuff: panel(PP, q, (o - (t - cuff)) * .4, cmat or smat, .005, .006, pipe or smat, .0028, back=1)
     if cap: panel(PP, q, smin(J['ball'][1] + .012 * k - q.p[:, 1] + .30 * (q.p[:, 2] - .02), .09 * k - q.p[:, 2]), cap, .0032, .004, None)
@@ -232,10 +235,10 @@ def hood(P, c, mat, lin, open_=.0, deep=.02, peak=.03, off=.022, cowl=.12, folds
     """raised hood with a cowl over the shoulders"""
     k = c.k; J = c.J; hz = J['eye'][2] + .018 * k; hy = c.hy; n = 25; m = 10; ph = np.radians(np.linspace(-128, 128, n)); G = []; F, B = hy - (.108 + deep) * k, hy + (.118) * k
     for i in range(m + 1):
-        s = i / m; y = F + (B - F) * np.sin(s * np.pi / 2) ** .9; e = np.sqrt(np.clip(1 - ((y - hy) / (B - hy)) ** 2, 0, 1)) if y > hy else 1.; rx = (.082 + off) * k * (e * (.96 + .04 * s) + .02) * (.93 + .07 * ss(0, .4, s)); rz = (.112 + off) * k * (e + .02) + peak * k * (1 - s) ** 2 * .4 + peak * k * bump(s, .75, .3) * .5; x = np.sin(ph) * rx; z = np.cos(ph) * rz; low = np.abs(ph) > np.pi / 2; z = np.where(low, -(np.abs(ph) - np.pi / 2) / (np.radians(38)) * .150 * k * (.85 + .15 * s), z); x = np.where(low, np.sign(ph) * rx * (1 - .22 * (np.abs(ph) - np.pi / 2)), x); yy = y + .016 * k * np.where(low, 1, 0) * (np.abs(ph) - np.pi / 2) * (1 - s) + .010 * k * np.cos(ph) * -(1 - s); G.append(np.stack([x, np.broadcast_to(yy, x.shape), hz + z], 1))
+        s = i / m; y = F + (B - F) * np.sin(s * np.pi / 2) ** .9; e = np.sqrt(np.clip(1 - ((y - hy) / (B - hy)) ** 2, 0, 1)) if y > hy else 1.; rx = (.082 + off) * k * (e * (.96 + .04 * s) + .02) * (.93 + .07 * ss(0, .4, s)); rz = (.112 + off) * k * (e + .02) + peak * k * (1 - s) ** 2 * .4 + peak * k * bump(s, .75, .3) * .5; x = np.sin(ph) * rx; z = np.cos(ph) * rz; low = np.abs(ph) > np.pi / 2; z = np.where(low, -(np.abs(ph) - np.pi / 2) / (np.radians(38)) * .195 * k * (.85 + .15 * s), z); x = np.where(low, np.sign(ph) * rx * (1 - .52 * (np.abs(ph) - np.pi / 2)), x); yy = y + .016 * k * np.where(low, 1, 0) * (np.abs(ph) - np.pi / 2) * (1 - s) + .010 * k * np.cos(ph) * -(1 - s); G.append(np.stack([x, np.broadcast_to(yy, x.shape), hz + z], 1))
     g = grid(np.array(G)); g = _flipto(g, A(0, .3, 1)); g = orient(g, A(0, hy, hz)); g = wrinkle(refine(g, .034), folds * k, c, 30, 8, D=A(0, .9, -.45)); g = onhead(g); f = ss(hz - .06 * k, hz - .15 * k, g.p[:, 2])[:, None]; w = np.zeros_like(g.w); w[:, ID['neck']] = .7; w[:, ID['chest']] = .3; g.w = g.w * (1 - f) + w * f; P.add(mat, rim_of(g, 0, .004), 80); P.add(lin, lining(g, .004), 80)
     if pipe: beads(P, g, pipe, sel=lambda p: p[:, 1] < hy + .02, r=.0045)
-    nz = J['neck'][2]; q = c.shell(lambda o: smin(neckline(c, o, -.045, .35), o.z - nz + cowl * k + .30 * np.clip(o.ax - .08, 0, 1) * k + .05 * (o.y < c.ym) * 0, (.35 - o.at) * .24), .028, .022, 18); q = wrinkle(q, .006 * k, c, 24, 5, D=A(0, .2, 1)); P.add(mat, rim_of(q, 1, .004), 80)
+    nz = J['neck'][2]; q = c.shell(lambda o: smin(neckline(c, o, -.050, .30), o.z - nz + cowl * k + .30 * np.clip(o.ax - .08, 0, 1) * k + .05 * (o.y < c.ym) * 0, (.35 - o.at) * .24), .028, .022, 18); q = wrinkle(q, .006 * k, c, 24, 5, D=A(0, .2, 1)); P.add(mat, rim_of(q, 1, .004), 80)
     if pipe: beads(P, q, pipe, sel=lambda p: p[:, 2] < nz - .03, r=.004)
     return g, q
 def brimhat(c, ro=.20, rise=.02, droop=.03, tall=.24, bend=(0, .10), r0=.0, band=None, n=36, wob=.012, front=.0, tip=.012, zb=None, crush=.006):
@@ -255,7 +258,7 @@ def lamellar(P, M, u, rows, w, h, mat, lace, z0=0., over=.3, bones=None, cw=.030
         if lace:
             for v in (.20, .62): U = np.linspace(-wi / 2, wi / 2, n + 1); b = band(M, np.c_[U, np.full(len(U), v0 + h * v + (.5 * h * .06) * np.cos(np.pi * np.arange(n + 1)))], .0062, hh * .9 + .0016, base=hh * .55); b.c[:, 1] = 0; la.append(b)
     P.plates([(mat, join(a))], u, bones, crease=30, wear=.42, mir=mir, rigid=bones is not None); la and P.plates([(lace, join(la))], u, bones, crease=60, wear=0, mir=mir, rigid=bones is not None)
-def strips(P, c, u, z0, z1, n, w, mat, tip=None, th=(-180, 180), off=.006, flare=.10, metal=None, t=.004, orn=None, clear=.03, side=.72, ends=.0):
+def strips(P, c, u, z0, z1, n, w, mat, tip=None, th=(-180, 180), off=.006, flare=.10, metal=None, t=.004, orn=None, clear=.03, side=.93, ends=.0):
     """a row of hanging leather or cloth strips (pteruges, tassets) moving with the thighs"""
     k = c.k; f = lambda v, a: float(v(a)) if callable(v) else float(v)
     for i in range(n):

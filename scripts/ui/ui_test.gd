@@ -30,6 +30,7 @@ func _ready() -> void:
 		return
 	if OS.get_cmdline_user_args().has("grab"): # pictures of the real city for the title screen: assets/ui/title_*.jpg
 		await _grab()
+		print("SHOT titles")
 		get_tree().quit()
 		return
 	if OS.get_cmdline_user_args().has("night"):
@@ -49,7 +50,7 @@ func _ready() -> void:
 	if shots:
 		DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(out))
 		await _all()
-		print("UI_TEST done")
+		print("SHOT all states")
 		get_tree().quit()
 	else:
 		_game("vagabond", "Test Hero", 6)
@@ -138,7 +139,7 @@ func _grab() -> void:
 		await _wait(14)
 		await RenderingServer.frame_post_draw
 		get_viewport().get_texture().get_image().save_jpg("res://assets/ui/title_%d.jpg" % (i + 1), 0.9)
-		print("SHOT title ", i + 1)
+		print("title ", i + 1)
 
 
 func _want(n: String) -> bool:

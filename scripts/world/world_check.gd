@@ -41,8 +41,8 @@ func _walks() -> void:
 	for n in get_nodes_in_group("npc_spawn"): npc[n.get_meta("npc_id")] = _v2(n)
 	if map == "world":
 		var L := Vector2(-9, 14); var Rr := Vector2(9, 12)
-		for t in [["captain", [sp, npc["captain_ione"]]], ["pallas", [sp, npc["merchant_pallas"]]], ["kostas", [sp, L, npc["old_kostas"]]], ["theano", [sp, L, Vector2(-7, 0), npc["sage_theano"]]], ["kassandros", [sp, Rr, Vector2(8, 0), npc["rival_kassandros"]]], ["chroma", [sp, L, npc["madame_chroma"]]], ["chef", [sp, Vector2(-8, 20), Vector2(-18, 21), npc["chef_thermos"]]], ["mira", [sp, npc["intern_mira"]]], ["board", [sp, npc["bounty_board"]]],
-			["dj (on stage)", [sp, Rr] + _stage(w.data)], ["guard south", [sp] + P["avenue"] + [npc["guard_south"]]], ["temple inside", [sp, L, Vector2(-7, -4), Vector2(-3, -7), Vector2(-3, -26), Vector2(0, -30), Vector2(0, -50)]], ["north gate (east road)", [sp, Rr, Vector2(18, -8)] + P["ne"] + [npc["guard_north"]]], ["north gate (west lane)", [sp, L, Vector2(-21.5, 4), Vector2(-21.5, -5)] + P["nw"]], ["lighthouse", [sp, Rr] + P["east"] + [Vector2(88, 6), Vector2(108, 6), Vector2(112, 6)]]]: await walk("spawn -> " + t[0], t[1], 2.0)
+		for t in [["captain", [sp, npc["captain_ione"]]], ["pallas", [sp, npc["merchant_pallas"]]], ["kostas", [sp, L, npc["old_kostas"]]], ["theano", [sp, L, Vector2(-7, 0), npc["sage_theano"]]], ["kassandros", [sp, Rr, Vector2(8, 0), npc["rival_kassandros"]]], ["chroma", [sp, Vector2(-4, 15), Vector2(-9.6, 4.0), Vector2(-14, 3.0), Vector2(-20.5, 0.5), Vector2(-22.5, -2.2), npc["madame_chroma"]]], ["chef", [sp, Vector2(-4, 15), Vector2(-12.5, 14.2), Vector2(-18, 20), npc["chef_thermos"]]], ["mira", [sp, npc["intern_mira"]]], ["board", [sp, npc["bounty_board"]]],
+			["dj (on stage)", [sp, Vector2(5.5, 24.8)] + _stage(w.data)], ["guard south", [sp] + P["avenue"] + [npc["guard_south"]]], ["temple inside", [sp, L, Vector2(-7, -4), Vector2(-3, -7), Vector2(-3, -26), Vector2(0, -30), Vector2(0, -50)]], ["north gate (east road)", [sp, Rr, Vector2(18, -8)] + P["ne"] + [npc["guard_north"]]], ["north gate (west lane)", [sp, Vector2(-4, 15), Vector2(-9.6, 4.0), Vector2(-14, 3.0), Vector2(-21.5, 1.5), Vector2(-21.5, -5)] + P["nw"]], ["cove and pier", P["eastpath"].slice(0, 16) + P["covepath"] + [Vector2(145, 340), Vector2(148, 346), Vector2(180, 346)]], ["lighthouse", [sp, Rr] + P["east"] + [Vector2(88, 6), Vector2(108, 6), Vector2(112, 6)]]]: await walk("spawn -> " + t[0], t[1], 2.0)
 		await walk("arena", P["north"] + [Vector2(0, -400)], 1.5); await walk("scout and north camp", P["north"].slice(0, 16) + [npc["scout_lykos"]], 2.0); await walk("south camp", P["south"].slice(0, 32) + [Vector2(10, 212), Vector2(20, 208)], 1.5)
 	for k in P: await walk("route " + k, P[k], 1.5); await walk("route " + k + " back", _rev(P[k]), 1.5)
 	for k in P:
@@ -79,6 +79,15 @@ func _markers() -> void:
 	for g in ["player_spawn", "npc_spawn", "monster_spawn", "object_spawn", "chest_spawn", "map_entry", "portal"]:
 		for n: Node3D in get_nodes_in_group(g):
 			var p := n.global_position; ok(absf(p.y - w.ground_height(p.x, p.z)) < 0.15, "%s on ground (%.2f)" % [n.name, p.y - w.ground_height(p.x, p.z)]); ok(not _blocked(p), "%s free of collision" % n.name)
+	var by := {}
+	for n: Node3D in get_nodes_in_group("social_spot"):
+		var k: String = n.get_meta("kind"); by[k] = by.get(k, 0) + 1; ok(k in ["bench", "lean", "stand", "circle", "dance", "pier", "campfire"], n.name + " kind"); ok(absf(n.global_position.y - w.ground_height(n.global_position.x, n.global_position.z)) < 0.2, "%s stands on the ground" % n.name)
+		if k in ["stand", "circle", "dance"]: ok(not _blocked(n.global_position), "%s free of collision" % n.name)
+	print("  social spots ", by)
+	for n: Node3D in get_nodes_in_group("hunt_spot"):
+		var c := n.global_position; var lo := 1e9; var hi := -1e9; var hits := 0
+		for i in 60: var a := i * 2.4; var r := 24.0 * sqrt(i / 60.0); var y: float = w.ground_height(c.x + cos(a) * r, c.z + sin(a) * r); lo = minf(lo, y); hi = maxf(hi, y); if _blocked(Vector3(c.x + cos(a) * r, y, c.z + sin(a) * r)): hits += 1
+		ok(hits == 0 and hi - lo < 3.2, "%s open and flat (%.1f m, %d blocked)" % [n.get_meta("hunt_id"), hi - lo, hits])
 	for n: Node3D in get_nodes_in_group("aetherstone"):
 		var p := n.global_position + n.global_basis.z.normalized() * 3.5; p.y = w.ground_height(p.x, p.z); ok(not _blocked(p), "%s arrival spot free" % n.name)
 func _blocked(p: Vector3, up := 1.25) -> bool:
@@ -158,8 +167,9 @@ func _edges() -> void:   # run and jump outwards from many places: nobody may le
 				var p := Vector2(body.global_position.x, body.global_position.z); air = 0 if body.is_on_floor() else air + 1
 				if air == 20: body.velocity.y = 7.1   # the double jump
 				_step((e - p).normalized(), q % 45 == 0); lowy = minf(lowy, body.global_position.y)
-				if body.global_position.y < 3.0: break
+				if body.global_position.y < -3.5: break
 			var bp := body.global_position
-			if lowy < 3.0 or absf(bp.x) > 205.0 or bp.z > 448.0 or bp.z < -445.0: out += 1; print("    escape from ", c, " dir ", i, " ended ", bp)
+			var cove := bp.x > 125.0 and absf(bp.z - 334.0) < 38.0 and bp.x < 187.0 and lowy > -3.2
+			if (lowy < 3.0 and not cove) or absf(bp.x) > 205.0 or bp.z > 448.0 or bp.z < -445.0: out += 1; print("    escape from ", c, " dir ", i, " ended ", bp)
 			if i % 4 == 3: await physics_frame
 	ok(out == 0, "%d escapes in %d jumping runs at the borders" % [out, tries])

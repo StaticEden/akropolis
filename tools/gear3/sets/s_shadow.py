@@ -13,7 +13,7 @@ def bell(P, c, u, t0, t1, flare, mat, lin, pipe=None, drop=.05, off=.012, n=20, 
     return b
 @wear('shadow', 'body')
 def _(c):
-    P = Piece(c); k = c.k; z = Zs(c); J = c.J; belt = z['waist']; q = jacket(c, z['hip'] + .03 * k, 1.45, off=lambda o: .012 + .008 * ss(belt, z['hip'], o.z) * (1 - o.armw), belt=belt, L=.030); o = c.co(q); P.add(K, rim_of(q, 1, .003), 60); u = Under(q); t = Under(noarm(q))
+    P = Piece(c); k = c.k; z = Zs(c); J = c.J; belt = z['waist']; q = jacket(c, z['hip'] + .03 * k, 1.45, off=lambda o: .012 + .008 * ss(belt, z['hip'], o.z) * (1 - o.armw), belt=belt, L=.030); o = c.co(q); throat(P, c); P.add(K, rim_of(q, 1, .003), 60); u = Under(q); t = Under(noarm(q))
     # inner sleeve, wool over-sleeve
     s1 = c.shell(lambda o: smin(o.arm - 1.2, 2.02 - o.arm) * .25, .030, .008, 6); P.add(W2, rim_of(s1, 1, .003)); bell(P, c, u, 1.02, 1.95, .115, K, W2, V, .10); bell(P, c, u, .66, 1.50, .060, W2, K, V, .05, .034)
     # stole: wide wool front edges, silver key pattern down both sides
@@ -22,7 +22,7 @@ def _(c):
     # robe skirts, front edges overlap, silver hem
     hem = .045 * k
     for a0, a1, off in ((-5, 354, .010),):
-        s = skirt(c, t, belt - .01 * k, hem, (a0, a1), .11, off, .046, 1.30, clear=.034, steps=150, side=.78, waves=(11, .013 * k)); P.add(K, rim_of(s, 0, .006), 70, dirt=.9); P.add(W2, lining(s, .006), 70, dirt=.6); beads(P, s, V, sel=lambda p: (p[:, 2] < belt - .06), r=.0042, step=.05); us = Under(s)
+        s = skirt(c, t, belt - .01 * k, hem, (a0, a1), .11, off, .046, 1.30, clear=.034, steps=150, side=.93, waves=(11, .013 * k)); P.add(K, rim_of(s, 0, .006), 70, dirt=.9); P.add(W2, lining(s, .006), 70, dirt=.6); beads(P, s, V, sel=lambda p: (p[:, 2] < belt - .06), r=.0042, step=.05); us = Under(s)
         for p, n, cl in lines(s, s.p[:, 2] - .115 * k):
             p, n = resample(p, .02, cl, n); p, n = us.push(p, .001); Mh = Strip(p, n); key = meander(Mh.L * .97, .040 * k, max(3, int(Mh.L / (.062 * k)))); P.add(V, us.bind(band(Mh, key + [Mh.L * .015, -.02 * k], .0042, .0016)), 40, 0.)
     g, _, a = collar(c, q, .125, .050, (22, 338), rows=5, belly=-.004, hf=lambda a: 1 + .28 * np.cos(np.radians(a - 180)), L=.02, curl=.012); P.add(W2, rim_of(g, 0, .005)); P.add(K, lining(g, .005)); beads(P, g, V, r=.0034)

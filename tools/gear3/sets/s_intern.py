@@ -7,7 +7,7 @@ C, S, V, G, B = 'Primary.wool', 'Secondary.silk', 'Trim.silver', 'Metal.gold', '
 def _(c):
     P = Piece(c); k = c.k; z = Zs(c); J = c.J; belt = z['waist'] - .005 * k; q = jacket(c, z['hip'] + .02 * k, 2.0, off=lambda o: .0115 + .008 * ss(belt, z['hip'], o.z) * (1 - o.armw), belt=belt, L=.026, stiff=1.62, ease=lambda o: (1.01 + .07 * o.armw * bump(o.arm, 1.05, .4), 1.02 + .03 * o.armw)); o = c.co(q)
     for x in (.075,): q = seam(q, np.where((o_ := c.co(q)).armw < .3, o_.ax - x * k - .03 * ss(belt, z['sh'], o_.z), .5))
-    q = seam(q, (o_ := c.co(q)).arm - .10); o = c.co(q); u = Under(q); t = Under(noarm(q)); P.add(C, rim_of(q, 1, .004), 60)
+    q = seam(q, (o_ := c.co(q)).arm - .10); o = c.co(q); u = Under(q); t = Under(noarm(q)); throat(P, c, 'Fixed.linen'); P.add(C, rim_of(q, 1, .004), 60)
     # fitted front panel with frogging, piped edges
     d = lambda o: rmin(.088 * k + .045 * k * ss(belt, z['sh'], o.z) - np.abs(o.x), smin(o.z - belt + .02 * k, neckline(c, o, .018, .6)), .02) - .5 * (o.y > c.ym) - .5 * o.armw; pn = panel(P, q, d(o), C, .004, .0055, V, .003, .009 * k); tp = Under(noarm(pn))
     for i in range(6):

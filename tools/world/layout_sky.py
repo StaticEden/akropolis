@@ -2,14 +2,17 @@
 from maplib import *
 M=Map('skylands',-200,-290,401,561,5); M.start(); R=M.R
 # ---------------- islands: name, x, z, top, radius
-for a in (('arrival',0,226,57,18,11,.3,1.5),('nephele',0,112,46,58,12,.5,.9),('falls',-112,58,54,36,13,1.3,1.0),('grove',114,46,43,41,14,1.4,.9),('meadow',2,-22,56,43,15,1.5,.95),('bells',-98,-72,66,33,16,.8,1.1),('foxes',100,-76,62,32,17,1.2,1.1),('backstage',0,-122,69,25,18,.5,1.2),('stage',0,-214,79,41,19,.0,.9)): M.island(*a[:6],amp=a[6],depth=a[7])
+for a in (('arrival',0,226,57,18,11,.3,1.5),('nephele',0,112,46,58,12,.5,.9),('falls',-112,58,54,36,13,1.3,1.0),('grove',114,46,43,41,14,1.4,.9),('meadow',2,-22,56,43,15,1.5,.95),('bells',-98,-72,66,33,16,.8,1.1),('foxes',100,-76,62,32,17,1.2,1.1),('backstage',0,-122,69,25,18,.5,1.2),('stage',0,-214,79,41,19,.0,.9),('hunt',158,-24,60,33,21,.0,1.3)): M.island(*a[:6],amp=a[6],depth=a[7])
 IS={}
 for n,par,deg,r,sd in (('i_shrine','nephele',164,8.5,31),('i_grove','grove',-38,8,32),('i_bells','bells',200,8,33),('i_high','foxes',222,7.5,34)):   # a double jump away, both ways
     P=M.isl[par]; th=math.radians(deg); q=float(P['rim'](th))+4.4+r*1.04; x,z=P['x']+math.cos(th)*q,P['z']+math.sin(th)*q; y=P['y']-.8; M.island(n,x,z,y,r,sd,amp=.15,depth=1.6); IS[n]=(x,z)
     e=(P['x']+math.cos(th)*(float(P['rim'](th))-3),P['z']+math.sin(th)*(float(P['rim'](th))-3)); M.level(e[0],e[1],3,P['y'],6); M.OB.append((*e,2,2,0))
 M.sp[...,3]=1
+gone=lambda e:(None,1); keep=lambda n,k,q:(lambda e:(k,q) if M.Q.random()<n else (None,1))
+for a in ('cloud_0','cloud_1','cloud_2','sky_balloon'): M.RN[a]=gone
+M.RN.update(sakura_0=lambda e:(('olive_2',1.0) if M.Q.random()<.45 else (('ash_0',.95) if M.Q.random()<.5 else ('rock_l0',.5))),sakura_1=lambda e:(('olive_0',1.0) if M.Q.random()<.5 else ('rock_l1',.45)),sakura_2=lambda e:(('ash_0',.85) if M.Q.random()<.5 else ('bush_autumn',1.2)),bush_pink=lambda e:(M.Q.choice(['heather','bush_autumn','heather','rock_flat']),1.0),lavender=lambda e:('heather',1.1),daisy=lambda e:(M.Q.choice(['heather','fern_0','wild','heather']),1.0),poppy=lambda e:('heather',1.0),cypress_1=lambda e:('pine_1',.8),pinwheel=lambda e:('menhir_0',1.0),speaker_tower=lambda e:('wind_horn',1.0),ruin_column_c=lambda e:('ruin_column_c',1) if e[2]>-170 else ('menhir_1',1.6))
 B=M.bridge
-b1=B('arrival','nephele',7,.6); b2=B('nephele','falls',6,2.0); b3=B('nephele','grove',6,2.4); b4=B('nephele','meadow',7,2.4); b5=B('falls','bells',6,2.4); b6=B('grove','foxes',6,2.6); b7=B('meadow','bells',6,2.2); b8=B('meadow','foxes',6,2.2); b9=B('meadow','backstage',7,1.6); b10=B('backstage','stage',8,1.4)
+b1=B('arrival','nephele',7,.6); b2=B('nephele','falls',6,2.0); b3=B('nephele','grove',6,2.4); b4=B('nephele','meadow',7,2.4); b5=B('falls','bells',6,2.4); b6=B('grove','foxes',6,2.6); b7=B('meadow','bells',6,2.2); b8=B('meadow','foxes',6,2.2); b9=B('meadow','backstage',7,1.6); b10=B('backstage','stage',8,1.4); b11=B('foxes','hunt',6,.8); M.level(158,-24,26,60.0,4); M.OB.append((158,-24,25,25,0))
 # the arrival isle is a terrace that leans toward the view
 k=ss(212,234,M.Z)*(M.Z>190)*(M.H>VOID+1); M.H=M.H+6.0*k
 # ---------------- paths
@@ -90,6 +93,17 @@ CH=[('tree',12,86,.4,0),('falls',-136,60,1.4,1),('grove',146,58,-1.6,0),('meadow
 for k,x,z,y,t in CH:
     if not k.startswith('i_') and k!='stage': x,z=M.snap(x,z,.8)
     N('Chest_'+k,'chest_spawn',x,z,y,dict(chest_id='sky_'+k,tier=t,**(dict(jump=True) if k.startswith('i_') else {})))
+# community: seats round the elder tree and by the shrine, the hunting crag
+N('Hunt_sky','hunt_spot',158,-24,yawto(158,-24,125,-50),dict(hunt_id='hunt_sky',radius=25.0))
+for a in (62,118,200,340):
+    x,z=TX+math.cos(math.radians(a))*22.5,TZ+math.sin(math.radians(a))*22.5
+    if M.free((x,z,1.2,.6,0),.1): M.seat(x,z,math.atan2(math.cos(math.radians(a)),math.sin(math.radians(a))))
+for x,z,n in ((3.5,143.5,3),(-9.5,146.5,4)): M.ring_of(x,z,n)
+for x,z,tx,tz in ((-33.5,126.5,-40,124),(-3,152.8,0,120),(4,156.5,0,120)): M.soc('stand',x,z,yawto(x,z,tx,tz))
+for i in range(14):   # old stones round the hunting ground
+    a=2*pi*i/14; x,z=158+math.cos(a)*29.3,-24+math.sin(a)*29.3
+    if M.free((x,z,1,1,0),0) or i%1==0:
+        if math.hypot(x-b11[1][0],z-b11[1][1])>7: M.put('menhir_1' if i%3 else 'wind_horn',x,z,yawto(x,z,158,-24),1.0 if i%3 else .72,dy=-.1)
 M.extra=dict(tree=[TX,TZ],stage=[0,-214,79],arena=[0,-214,26,1]); M.isle_meshes(); M.save('skylands.gd','skylands.tscn')
 sh=np.where(M.H>VOID+1,1,0)[...,None]; C=np.array([150,190,230])*np.ones((M.NZ,M.NX,3)); 
 for i,cc in enumerate(((225,212,205),(200,170,130),(240,245,252),(130,190,90))): C=np.where(sh>0,C*(1-M.sp[...,i:i+1])+np.array(cc)*M.sp[...,i:i+1],C)

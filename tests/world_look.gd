@@ -9,10 +9,12 @@ var a := {}
 func _ready() -> void:
 	for s in OS.get_cmdline_user_args(): if "=" in s: a[s.get_slice("=", 0)] = s.get_slice("=", 1)
 	var map: String = a.get("map", "world"); Game.settings["quality"] = int(a.get("q", "2"))
+	RenderingServer.render_loop_enabled = false   # loading and settling cost nothing, only the last frames are drawn
 	var t0 := Time.get_ticks_msec()
 	var w: Node = (load("res://scenes/world.tscn" if map == "world" else "res://scenes/maps/%s.tscn" % map) as PackedScene).instantiate(); add_child(w)
 	print("LOAD %d ms" % (Time.get_ticks_msec() - t0))
 	if a.has("hour"): w.set_time_of_day(float(a["hour"]))
+	if a.has("wx"): w.set_weather(a["wx"], 0.0)
 	get_viewport().msaa_3d = Viewport.MSAA_2X
 	var c := Camera3D.new(); add_child(c); c.fov = float(a.get("fov", "62")); c.far = 1800; c.near = 0.08; c.make_current()
 	var views: Dictionary = VIEWS[map].duplicate()
@@ -26,12 +28,15 @@ func _ready() -> void:
 		if l.y < 6.0: l.y += w.ground_height(l.x, l.z)
 		c.position = p; c.look_at(l); w.update_player(p + (l - p).normalized() * 6.0); w._dirty = true; w._blend(1.0)
 		if a.has("chars"): _stand_in(w, p, l)
-		for i in int(a.get("frames", "5")): await get_tree().process_frame
+		for i in 6: await get_tree().process_frame
+		RenderingServer.render_loop_enabled = true
+		for i in int(a.get("frames", "4")): await get_tree().process_frame
 		await RenderingServer.frame_post_draw
 		var dir := "res://shots/%s/" % a.get("out", "world"); DirAccess.make_dir_recursive_absolute(dir)
 		get_viewport().get_texture().get_image().save_png(dir + (a["name"] if a.has("name") else map.left(3) + "_" + n + a.get("tag", "")) + ".png")
+		RenderingServer.render_loop_enabled = false
 		print("SHOT %s draws %d prims %dk vram %d" % [n, RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME), RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME) / 1000, int(Performance.get_monitor(Performance.RENDER_VIDEO_MEM_USED) / 1048576)])
-	get_tree().quit()
+	print("DONE"); get_tree().quit()
 var _m: CharacterModel
 func _stand_in(w: Node, p: Vector3, l: Vector3) -> void:
 	if _m == null: _m = CharacterModel.new(); add_child(_m); _m.setup({"race": "akropolitan", "hair": 3, "skin": DB.RACES["akropolitan"]["skin"][0], "hair_color": "3a2a20", "eye_color": "4aa3df", "accent": "e0b040", "build": 0.3}); _m.set_equipment({"body": DB.ITEMS["ragged_body"], "legs": DB.ITEMS["ragged_legs"], "feet": DB.ITEMS["ragged_feet"]}); _m.play("idle")

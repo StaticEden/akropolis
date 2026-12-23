@@ -330,7 +330,7 @@ metadata/count = 1
 metadata/radius = 0.0
 
 [node name="Jar_3" type="Marker3D" parent="Markers" groups=["object_spawn"]]
-transform = Transform3D(-0.98999, 0, 0.14112, 0, 1, 0, -0.14112, 0, -0.98999, 32.500, 14.422, 356.000)
+transform = Transform3D(-0.98999, 0, 0.14112, 0, 1, 0, -0.14112, 0, -0.98999, 32.000, 14.449, 356.000)
 metadata/object_id = "wine_jar"
 metadata/count = 1
 metadata/radius = 0.0
@@ -869,7 +869,7 @@ transform = Transform3D(0.87158, 0, 0.49026, 0, 1, 0, -0.49026, 0, 0.87158, -16.
 metadata/kind = "circle"
 
 [node name="Chest_temple" type="Marker3D" parent="Markers" groups=["chest_spawn"]]
-transform = Transform3D(1.00000, 0, 0.00000, 0, 1, 0, -0.00000, 0, 1.00000, -22.000, 32.020, -62.000)
+transform = Transform3D(1.00000, 0, 0.00000, 0, 1, 0, -0.00000, 0, 1.00000, -18.500, 32.020, -63.000)
 metadata/chest_id = "ak_temple"
 metadata/tier = 0
 

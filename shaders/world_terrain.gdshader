@@ -7,7 +7,7 @@ uniform sampler2D splat_map : filter_linear, repeat_disable;
 uniform sampler2D splat2_map : filter_linear, repeat_disable, hint_default_black;
 uniform sampler2D slab_a : filter_linear_mipmap_anisotropic, repeat_enable, hint_default_white;   // laid floor of the map: plaza limestone or royal marble, 2K
 uniform sampler2D slab_n : filter_linear_mipmap_anisotropic, repeat_enable, hint_default_white;
-uniform float slab_m = 7.0; uniform vec3 slab_tint = vec3(0.50, 0.46, 0.385); uniform float slab_metal = 0.0;
+uniform float slab_m = 7.0; uniform vec3 slab_tint = vec3(0.50, 0.46, 0.385); uniform float slab_metal = 0.0; uniform float hero_all = 0.0;
 uniform vec2 origin = vec2(-224.0, -480.0); uniform vec2 msize = vec2(449.0, 961.0);
 uniform float use_mesh = 0.0;     // 1 = floating islands: keep the mesh as it is
 uniform vec4 arena = vec4(0.0);   // x, z, radius, 1 = on: inlaid stage rings
@@ -36,7 +36,7 @@ void fragment() {
 	if (sp.g > 0.02) { put(s, flat2(L_PATH, wp.xz, dx, dy, 0.34, mix(vec3(0.42, 0.34, 0.245), vec3(0.34, 0.34, 0.35), cold) * mix(0.82, 1.14, mid), macro), smoothstep(0.15, 0.80, sp.g)); }
 	if (s2.g > 0.02) { Surf sd = flat2(L_SAND, wp.xz, dx, dy, 0.28, vec3(0.62, 0.52, 0.375) * mix(0.90, 1.08, macro), mid); Surf rp = layer(L_RIPPLE, wp.xz * 0.40, dx * 0.40, dy * 0.40, vec3(0.62, 0.53, 0.39)); float rk = smoothstep(0.35, 0.65, vnoise(wp.xz * 0.11 + 4.0)); sd.n.xy = mix(sd.n.xy * 0.5, rp.n.xy, rk * 0.8); sd.col = mix(sd.col, rp.col, rk * 0.5); sd.rough = 0.92; put(s, sd, smoothstep(0.1, 0.7, s2.g)); }
 	if (sp.r > 0.02) {
-		float hero = smoothstep(0.35, 0.65, s2.r); Surf c;
+		float hero = max(smoothstep(0.35, 0.65, s2.r), hero_all); Surf c;
 		if (hero > 0.01) { float k = 1.0 / slab_m; vec4 a = textureGrad(slab_a, wp.xz * k, dx * k, dy * k), b = textureGrad(slab_n, wp.xz * k, dx * k, dy * k); c.col = unpack_col(a.rgb) * slab_tint; c.h = a.a; c.n = vec3((b.rg * 2.0 - 1.0) * vec2(1.0, 1.0), 0.0); c.rough = b.b; c.ao = b.a; float w2 = fbm(wp.xz * 0.12 + 3.0); c.col *= mix(0.80, 1.14, w2) * mix(vec3(0.96, 0.99, 1.03), vec3(1.03, 1.0, 0.95), mid);
 			if (slab_metal > 0.5) { metal = step(0.75, a.a) * hero; } else { float trod = smoothstep(0.55, 0.75, fbm(wp.xz * 0.30)); c.col *= 1.0 - 0.10 * trod; } porous = slab_metal > 0.5 ? 0.0 : 0.62; }
 		if (hero < 0.99) { Surf q = layer(L_COBBLE, wp.xz * 0.36, dx * 0.36, dy * 0.36, mix(vec3(0.40, 0.365, 0.31), vec3(0.34, 0.34, 0.34), cold) * mix(0.78, 1.12, macro)); q.rough = mix(q.rough, 0.85, 0.5); if (hero > 0.01) { s.h = 0.5; put(q, c, hero); } c = q; }

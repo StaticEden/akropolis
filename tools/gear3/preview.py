@@ -25,7 +25,7 @@ def glb(path, M, build):
         nm = (m.get('extras') or {}).get('targetNames', [])
         for q in m['primitives']:
             a = q['attributes']; p = g.a(a['POSITION']).astype(float); n = g.a(a['NORMAL']).astype(float)
-            if 'build' in nm: t = q['targets'][nm.index('build')]; p = p + g.a(t['POSITION']) * build; n = n + g.a(t['NORMAL']) * build
+            if 'build' in nm: t = q['targets'][nm.index('build')]; p = p + g.a(t['POSITION']) * build; n = n + g.a(t['NORMAL']) * build if 'NORMAL' in t else n
             X = (B[g.a(a['JOINTS_0']).astype(int)] * g.a(a['WEIGHTS_0'])[..., None, None]).sum(1); p = (X[:, :3, :3] @ p[..., None])[..., 0] + X[:, :3, 3]; n = unit((X[:, :3, :3] @ n[..., None])[..., 0]); o.append((m['name'], g.j['materials'][q['material']]['name'], p, n, g.a(a['TEXCOORD_0']).astype(float), g.a(a['COLOR_0']) if 'COLOR_0' in a else np.ones((len(p), 4)), g.a(q['indices']).reshape(-1, 3).astype(int)))
     return o
 @functools.lru_cache(None)
@@ -95,4 +95,15 @@ def view(sheet, sex, st):
 def main(name, sheets, sets, sx='mf'):
     def cat(L, ax): n = max(a.shape[1 - ax] for a in L); return np.concatenate([np.pad(a, ((0, n - a.shape[0]), (0, 0), (0, 0)) if ax else ((0, 0), (0, n - a.shape[1]), (0, 0))) for a in L], ax)
     rows = [cat([view(sh, x, s) for sh in sheets.split('/') for x in sx], 0 if 'anim' in sheets else 1) for s in sets]; im = cat(rows, 0); os.makedirs(OUTD, exist_ok=True); cv2.imwrite(f'{OUTD}/{name}.jpg', im[..., ::-1], [1, 90]); print(f'{OUTD}/{name}.jpg', im.shape)
-if __name__ == '__main__': a = [x for x in sys.argv[3:] if x not in ('m', 'f')]; main(sys.argv[1], sys.argv[2], a, ''.join(x for x in sys.argv[3:] if x in ('m', 'f')) or 'mf')
+def mini(name, sets, per=2, sheet='std'):
+    """contact sheet: every set as man front, woman back, woman front, both busts (or anim poses), several sets per picture"""
+    T = []
+    for s in sets:
+        h = lambda x: H[x]; P = person
+        if sheet == 'std': L_ = [render(P('m', s, yaw=20), (0, 1.12, 5.2), (0, .93, 0), 22, 300, 640), render(P('f', s, yaw=-25), (0, 1.05, 5.2), (0, .88, 0), 21, 300, 640), render(P('f', s, yaw=165), (0, 1.05, 5.2), (0, .88, 0), 21, 300, 640)] + [render(P(x, s, yaw=y), (0, h(x) * .82, 2.6), (0, h(x) * .77, 0), 19, 430, 640) for x, y in (('m', 18), ('f', -18))]
+        else: L_ = [render(P(x, s, anim=a, t=t, yaw=y), (0, 1.0, 6.2), (0, .80, 0), 18, 280, 480) for x, a, t, y in (('m', 'run', .15, 60), ('f', 'run', .45, 20), ('m', 'run', .45, 150), ('f', 'combat_idle', .5, 10), ('m', 'sit', .5, 25), ('f', 'attack_2', .42, 10))]
+        im = np.ascontiguousarray(np.concatenate(L_, 1)); cv2.putText(im, s, (8, 22), cv2.FONT_HERSHEY_SIMPLEX, .6, (255, 255, 255), 1); T.append(im)
+    while len(T) % per: T.append(np.zeros_like(T[0]))
+    im = np.concatenate([np.concatenate(T[i:i + per], 1) for i in range(0, len(T), per)], 0); cv2.imwrite(f'{OUTD}/{name}.jpg', im[..., ::-1], [1, 90]); print(f'{OUTD}/{name}.jpg', im.shape)
+if __name__ == '__main__' and sys.argv[2].startswith('mini'): mini(sys.argv[1], sys.argv[3:], 1 if sys.argv[2].endswith('1') else 2, 'anim' if 'anim' in sys.argv[2] else 'std')
+elif __name__ == '__main__': a = [x for x in sys.argv[3:] if x not in ('m', 'f')]; main(sys.argv[1], sys.argv[2], a, ''.join(x for x in sys.argv[3:] if x in ('m', 'f')) or 'mf')

@@ -3,6 +3,8 @@ from maplib import *
 M=Map('eclipse_palace',-110,-250,221,461,9); M.start(); R=M.R; GZ,HZ,TZ=46,-74,-190
 for a in (('gate',0,146,40,31,41,.0,1.3),('garden',0,GZ,42,54,42,.35,1.0),('hall',0,HZ,47,45,43,.0,1.1),('throne',0,TZ,57,42,44,.0,1.2),('seat',0,TZ-60,58,19,45,.0,1.5)): 
     if a[4]: M.island(*a[:6],amp=a[6],depth=a[7])
+for a in ('cloud_0','cloud_1','cloud_2'): M.RN[a]=lambda e:(None,1)
+M.RN.update(sakura_0=lambda e:('ghost_2',1.0),sakura_1=lambda e:('ghost_2',.9),sakura_2=lambda e:('ghost_2',1.05),bush_pink=lambda e:('bush_ghost',1),bush_b=lambda e:('bush_ghost',.8),daisy=lambda e:('fern_0',1.2) if M.Q.random()<.5 else ('lavender',1),king_w=lambda e:('king',1),king_b=lambda e:('king',1),knight_w=lambda e:('knight',1),knight_b=lambda e:('lion',1)); [M.COL.update({k_:dict(col=M.COL['plinth']['col'])}) for k_ in ('king','knight','lion')]
 M.sp[...,3]=1; I_=M.isl; IS={}
 for n,par,deg,r,sd in (('i_east','garden',-18,8,51),('i_west','hall',188,8,52)):
     P=I_[par]; th=math.radians(deg); q=float(P['rim'](th))+4.4+r*1.04; x,z=P['x']+math.cos(th)*q,P['z']+math.sin(th)*q; M.island(n,x,z,P['y']-.8,r,sd,amp=.1,depth=1.6); IS[n]=(x,z); e=(P['x']+math.cos(th)*(float(P['rim'](th))-3),P['z']+math.sin(th)*(float(P['rim'](th))-3)); M.level(e[0],e[1],3,P['y'],6); M.OB.append((*e,2,2,0))
@@ -81,6 +83,8 @@ M.spread('Seal','object_spawn',[(-40,GZ-4),(38,GZ+12),(-4,GZ-40)],lambda i:dict(
 for k,x,z,y,t in (('gate',18,150,-1.6,1),('garden_w',-34,GZ-22,.8,1),('garden_e',*IS['i_east'],-1.6,2),('hall',*IS['i_west'],1.6,2),('hall_n',15.6,-104,-1.6,1),('throne',-23,TZ+15,1.8,2)):
     if k not in('garden_e','hall','throne'): x,z=M.snap(x,z,.8)
     N('Chest_'+k,'chest_spawn',x,z,y,dict(chest_id='pal_'+k,tier=t,**(dict(jump=True) if k in('garden_e','hall') else {})))
+for x,z,y in ((-13,157,yawto(-13,157,0,150)),(12.5,150.5,yawto(12.5,150.5,0,146))): M.seat(x,z,y)
+M.ring_of(4.5,155,3); M.ring_of(-6,143.5,3)
 M.extra=dict(arena=[0,TZ,30,1]); M.isle_meshes(); M.save('eclipse_palace.gd','eclipse_palace.tscn')
 C=np.array([60,40,90])*np.ones((M.NZ,M.NX,3)); sh=(M.H>VOID+1)[...,None]
 for i,cc in enumerate(((235,228,240),(200,170,130),(240,245,252),(150,130,210))): C=np.where(sh,C*(1-M.sp[...,i:i+1])+np.array(cc)*M.sp[...,i:i+1],C)

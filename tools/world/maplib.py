@@ -8,7 +8,7 @@ def yawto(x,z,tx,tz): return math.atan2(tx-x,tz-z)
 class Map:
     def __init__(s,mid,x0,z0,nx,nz,seed=3):
         s.id=mid; s.X0,s.Z0,s.NX,s.NZ=x0,z0,nx,nz; s.X,s.Z=np.meshgrid(np.arange(nx)+float(x0),np.arange(nz)+float(z0)); s.H=np.full((nz,nx),VOID,np.float64); s.sp=np.zeros((nz,nx,4)); s.R=random.Random(seed); s.rng=np.random.default_rng(seed)
-        s.COL=json.load(open(HERE+'/out/colliders.json')); s.I={}; s.OB=[]; s.LIGHT=[]; s.DECK=[]; s.walls=[]; s.L=[]; s.bridges=[]; s.falls=[]; s.ponds=[]; s.streams=[]; s.roads={}; s.extra={}; s.out=HERE+'/out/'+mid; os.makedirs(s.out,exist_ok=True); os.makedirs(ROOT+'/assets/models/world/'+mid,exist_ok=True); s.missing=set()
+        s.COL=json.load(open(HERE+'/out/colliders.json')); s.RN={}; s.Q=random.Random(seed+90); s.nsoc=0; s.MK=[]; [s.COL.setdefault(k,{}).update(dict(v,col=s.COL.get(k,{}).get('col',v.get('col',[])))) for f_ in ('nature','scan') for k,v in json.load(open(HERE+f'/out3/{f_}.json')).items()]; s.I={}; s.OB=[]; s.LIGHT=[]; s.DECK=[]; s.walls=[]; s.L=[]; s.bridges=[]; s.falls=[]; s.ponds=[]; s.streams=[]; s.roads={}; s.extra={}; s.out=HERE+'/out/'+mid; os.makedirs(s.out,exist_ok=True); os.makedirs(ROOT+'/assets/models/world/'+mid,exist_ok=True); s.missing=set()
     def field(s,sig,seed): n=gaussian_filter(np.random.default_rng(seed).normal(size=(s.NZ,s.NX)),sig,mode='reflect'); return n/n.std()
     def ij(s,x,z): return min(max(int(round(z-s.Z0)),0),s.NZ-1),min(max(int(round(x-s.X0)),0),s.NX-1)
     def at(s,A,x,z): return A[s.ij(x,z)]
@@ -112,11 +112,24 @@ class Map:
         np.savez(s.out+'/isles.npz',**{f'{k}_{q}':v[i] for k,v in out.items() for i,q in enumerate('VNF')}); print('isles',{k:len(v[2]) for k,v in out.items()})
     # ------------------------------------------------ markers and files
     def mark(s,n,g,x,z,yaw,meta,y=None):
+        s.MK.append((x,z))
         c_,s_=math.cos(yaw),math.sin(yaw); y=(s.dh(x,z) if y is None else y)+.02; assert y>VOID/2,(n,'over the void'); s.L.append(f'[node name="{n}" type="Marker3D" parent="Markers" groups=["{g}"]]\ntransform = Transform3D({c_:.5f}, 0, {s_:.5f}, 0, 1, 0, {-s_:.5f}, 0, {c_:.5f}, {x:.3f}, {y:.3f}, {z:.3f})\n'+''.join(f'metadata/{k} = {json.dumps(v)}\n' for k,v in meta.items()))
+    def soc(s,kind,x,z,yaw,y=None):
+        s.nsoc+=1; m=dict(kind=kind); m.update(dict(seat=0.46) if kind in('bench','campfire') else {}); s.mark(f'Social_{s.nsoc:03d}_{kind}','social_spot',x,z,yaw,m,y)
+    def ring_of(s,x,z,n,r=1.0,kind='circle'): [s.soc(kind,x+math.cos(a)*r,z+math.sin(a)*r,yawto(x+math.cos(a)*r,z+math.sin(a)*r,x,z)) for a in [2*pi*i/n+.4 for i in range(n)]]
+    def seat(s,x,z,yaw,ob=(2.2,.8)): s.put('bench',x,z,yaw,ob=ob); [s.soc('bench',x+u*math.cos(yaw)+.03*math.sin(yaw),z-u*math.sin(yaw)+.03*math.cos(yaw),yaw) for u in (-.5,.5)]
+    def rename(s):
+        for a,f in s.RN.items():
+            for e in s.I.pop(a,[]):
+                k,q=f(e)
+                if k and k[:4]=='rock' and any(math.hypot(e[0]-a,e[2]-b)<4.5 for a,b in s.MK): k='heather'
+                if k: e[4]=round(e[4]*q,3); s.I.setdefault(k,[]).append(e)
+        for k in s.I: s.COL.setdefault(k,{}).setdefault('col',[])
     def spread(s,pre,g,L,meta,q=.7):
         for i,p in enumerate(L):
             x,z=s.snap(p[0],p[1],q) if len(p)<4 or p[3] else p[:2]; s.OB.append((x,z,q,q,0)); s.mark(f'{pre}_{i}',g,x,z,p[2] if len(p)>2 else i*1.3,meta(i))
     def save(s,script,scene):
+        s.rename()
         s.H.astype(np.float32).tofile(s.out+'/height.f32'); open(s.out+'/size.txt','w').write(f'{s.NX} {s.NZ}'); sp=np.clip(s.sp,0,1); sp[...,3]*=(1-sp[...,0])*(1-sp[...,1]); Image.fromarray((sp*255).astype(np.uint8),'RGBA').save(s.out+'/splat.png')
         d=dict(origin=[s.X0,s.Z0,s.NX,s.NZ],kits=s.I,colliders={k:v['col'] for k,v in s.COL.items() if k in s.I},lights=s.LIGHT,decks=s.DECK,walls=s.walls,bridges=s.bridges,falls=s.falls,ponds=s.ponds,streams=s.streams,isles=list(getattr(s,'isl',{})),roads={k:[[round(float(v),1) for v in p] for p in (r['p'][::6] if len(r['p'])>8 else r['p'])]+([[round(float(v),1) for v in r['p'][-1]]] if len(r['p'])>8 else []) for k,r in s.roads.items()},**s.extra)
         json.dump(d,open(f'{ROOT}/assets/models/world/{s.id}/layout.json','w'),separators=(',',':')); os.makedirs(ROOT+'/scenes/maps',exist_ok=True)

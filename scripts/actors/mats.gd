@@ -63,6 +63,18 @@ static func material(src: Material, key: String, tone: Color, glow := Color.BLAC
 	_cache[k] = m
 	return m
 
+## feathers, fur, membranes: cut-out cards with their own texture
+const CARD := preload("res://shaders/char_card.gdshader")
+static func card(src: BaseMaterial3D) -> Material:
+	var k := "card%d" % src.get_instance_id()
+	if _cache.has(k): return _cache[k]
+	var m := ShaderMaterial.new(); m.shader = CARD; m.resource_name = src.resource_name
+	for p in [["col", src.albedo_texture], ["nrm", src.normal_texture], ["emi", src.emission_texture]]: if p[1]: m.set_shader_parameter(p[0], p[1])
+	m.set_shader_parameter("tint", src.albedo_color); m.set_shader_parameter("rough", src.roughness); m.set_shader_parameter("metal", src.metallic); m.set_shader_parameter("cut", src.alpha_scissor_threshold)
+	if src.emission_enabled: m.set_shader_parameter("glow", src.emission); m.set_shader_parameter("glow_energy", src.emission_energy_multiplier * 1.6)
+	_cache[k] = m
+	return m
+
 static func own_color(src: Material, slot: String) -> Color:
 	var nm := src.resource_name; var surf := nm.get_slice(".", 1) if nm.contains(".") else ""
 	if SURF.has(surf): return SURF[surf]["base"]
@@ -73,6 +85,7 @@ static func apply(n: Node, colors := {}) -> void:
 	if n is MeshInstance3D and n.mesh:
 		for i in n.mesh.get_surface_count():
 			var m: Material = n.mesh.surface_get_material(i)
+			if m is BaseMaterial3D and m.transparency == BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR: n.set_surface_override_material(i, card(m)); continue
 			if m is BaseMaterial3D and m.transparency == BaseMaterial3D.TRANSPARENCY_DISABLED:
 				var slot := m.resource_name.get_slice(".", 0); var c: Color = colors.get(slot, own_color(m, slot))
 				n.set_surface_override_material(i, material(m, slot, c, (c if colors.has(slot) else m.albedo_color) if slot == "Glow" else Color.BLACK))

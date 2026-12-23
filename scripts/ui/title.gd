@@ -24,6 +24,11 @@ func _ready() -> void:
 		var p := "res://assets/ui/%s.jpg" % n
 		if ResourceLoader.exists(p):
 			_pics.append(load(p))
+	if _pics.is_empty() and ResourceLoader.exists("res://assets/ui/stage.jpg"): # until pictures of the city are taken: a photographed temple terrace (CC0)
+		var at := AtlasTexture.new()
+		at.atlas = load("res://assets/ui/stage.jpg")
+		at.region = Rect2(560, 420, 1660, 934)
+		_pics.append(at)
 	_view = Drift.new()
 	_view.pics = _pics
 	add_child(_view)

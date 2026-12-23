@@ -10,7 +10,7 @@ def _(c):
     q = jacket(c, z['hip'] + .05 * k, 1.38, (.020, .70), lambda o: .012 + .012 * o.armw * ss(.3, 1.2, o.arm) + .010 * ss(belt, z['hip'], o.z) * (1 - o.armw), belt=belt, L=.026, ease=lambda o: (1.05 + .12 * o.armw, 1.07 + .06 * o.armw), kb=.05); P.add('Fixed.linen', rim_of(q, 2, .003), 70); u = Under(q); o = c.co(q)
     P.add('Skin', c.bare(lambda o: smax(smin(1.95 - o.arm, o.arm - 1.25) * .2, smin(neckline(c, o, -.09, .7), o.z - z['sh'] + .03 * k, .12 * k - o.ax))))
     # leather jerkin, open on a slant, ragged hem, big stitches
-    rag = lambda p, a=.005, f=22: a * noise(p, f, 2); d = lambda o: smin(o.z - z['hip'] - .085 * k + .02 * k * np.sin(o.th * 2 + .5) + rag(o.p), (.10 - o.at) * .24, neckline(c, o, .035, .8), np.where(o.y < c.ym, np.abs(o.x - .035 * k - .20 * (o.z - z['chest'])) - .012 * k, .05))
+    rag = lambda p, a=.005, f=22: a * noise(p, f, 2); d = lambda o: smin(o.z - z['hip'] - .085 * k + .02 * k * np.sin(o.th * 2 + .5) + rag(o.p), (.10 - o.arm) * .24, neckline(c, o, .035, .8), np.where(o.y < c.ym, np.abs(o.x - .035 * k - .20 * (o.z - z['chest'])) - .012 * k, .05))
     jk = panel(P, q, d(o), L, .006, .006, None, back=1); beads(P, jk, 'Fixed.cord', r=.0024); uj = Under(join([q, jk])); tu = Under(noarm(join([q, jk])))
     for i in range(5): zz = lerp(belt + .06 * k, z['chest'] + .10 * k, i / 4); x = .035 * k + .20 * (zz - z['chest']); st = Strap(tu, [A(x - .030 * k, -.3, zz + .012 * k * (-1) ** i), A(x, -.3, zz), A(x + .030 * k, -.3, zz - .012 * k * (-1) ** i)], .006 * k, .004, .001, tight=3, step=.012); P.add('Fixed.cord', st.bind(st.body(ridge=False)), 60)
     # patches

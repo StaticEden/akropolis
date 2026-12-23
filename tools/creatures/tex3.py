@@ -90,6 +90,46 @@ def patina():
 def molten():
     """liquid gold under a broken crust, 1024 = 1 m. The emission map carries the light"""
     N = 1024; rs = np.random.RandomState(16); a, i = vcrack(N, 90, rs, 7., 1., 40); b, _ = vcrack(N, 260, rs, 3., .8, 20); g = n2(N, N, 7, rs, 5); f = n2(N, N, 40, rs, 4); hot = np.clip(gf(a, 2.5, mode='wrap') * .9 + gf(b, 1.5, mode='wrap') * .4 + np.clip(g - .52, 0, 1) * 2.4, 0, 1); hot = hot ** 1.3; e = np.stack([hot, hot ** 1.9 * .62, hot ** 3.6 * .22], -1); crust = (.20 + .25 * f)[..., None] * np.array([.75, .52, .32]); save('molten', np.clip(crust * (1 - hot[..., None]) + e * .8, 0, 1), nrm(-hot * 10 + f * 9, .7), (1 - 0 * f, .55 + .3 * f - .3 * hot, 0 * f), emi=np.clip(e, 0, 1))
+def membrane():
+    """torn wing skin, 4 panels side by side; v 0 at the bone .. 1 at the trailing edge. Light sits in the thin outer half and in the veins (emission map)"""
+    W, H = 256, 512; C, A, E_, HG = [], [], [], []; t = np.linspace(0, 1, H)[:, None]; x = np.linspace(-1, 1, W)[None]
+    for i in range(4):
+        rs = np.random.RandomState(70 + i); big = np.zeros((H, W)); a, _ = vcrack(1024, 60, rs, 5., 1.2, 60); b, _ = vcrack(1024, 420, rs, 3., 1.2, 26); f = lambda z: cv2.resize(z[:, :512], (W, H), interpolation=cv2.INTER_AREA); vein = np.clip(f(a) * 1.1 + f(b) * .55 * ss(.15, .7, t), 0, 1); n = cv2.resize(n2(512, 512, 7, rs, 5), (W, H)); fine = cv2.resize(n2(512, 512, 60, rs, 3), (W, H)); rg = n1(W, 9, rs)[None] * .55 + n1(W, 34, rs)[None] * .30 + n1(W, 90, rs)[None] * .15; sc = .80 + .17 * x ** 2; edge = sc - .16 * rg - .05 * (rs.rand() - .5); a_ = ss(.004, -.004, t - edge)
+        for _ in range(3): hx, hy, hr = rs.rand() * 1.4 - .7, .45 + .3 * rs.rand(), .03 + .05 * rs.rand(); a_ = a_ * ss(hr * .9, hr * 1.1, np.hypot((x - hx) * .55, (t - hy)) + .05 * (n - .5))
+        g = np.clip((t - .26) / .60 + .55 * (n - .5), 0, 1) ** 1.5; em = np.clip(g * (.32 + .95 * vein) + .10 * vein * ss(.05, .4, t), 0, 1); rim = ss(.10, .0, edge - t) * .5; em = np.clip(em * (.75 + .5 * fine) + rim * g, 0, 1); C.append(.20 + .20 * n + .12 * vein - .10 * t); A.append(np.broadcast_to(a_, (H, W))); E_.append(em); HG.append(vein * 3 + fine * 2 + n * 4)
+    c, a, e = np.hstack(C), np.hstack(A).copy(), np.hstack(E_); a[0] = 1; col = np.clip(c[..., None] * np.array([.62, .55, .78]), 0, 1); emi = np.stack([e ** 1.15 * .66 + e ** 4 * .30, e ** 2.0 * .30 + e ** 5 * .35, e ** .95], -1); save('membrane', col, nrm(np.hstack(HG), .8), None, a, emi=np.clip(emi, 0, 1))
+def jar():
+    """black-figure pottery wrapped once round a jar (u round, v foot at the bottom .. mouth at the top)"""
+    N = 1024; rs = np.random.RandomState(18); S = 2; m = np.zeros((N * S, N * S), np.uint8); P = lambda *q: np.array([[int(x * N * S), int(y * N * S)] for x, y in q], np.int32)
+    def band(a, b, v=255): cv2.rectangle(m, (0, int(a * N * S)), (N * S, int(b * N * S)), v, -1)
+    band(0, .10); band(.115, .122); band(.245, .252); band(.262, .272); band(.60, .612); band(.622, .630); band(.735, .75); band(.90, 1.)
+    n = 16; h = .085; y0 = .142                                  # meander
+    for i in range(n): x = i / n; w = 1 / n; t = .010; L = [(x, y0 + h), (x, y0), (x + w * .8, y0), (x + w * .8, y0 + h * .72), (x + w * .36, y0 + h * .72), (x + w * .36, y0 + h * .36), (x + w * .58, y0 + h * .36)]; cv2.polylines(m, [P(*L)], False, 255, int(t * N * S)); cv2.line(m, tuple(P((x, y0 + h))[0]), tuple(P((x + w, y0 + h))[0]), 255, int(t * N * S))
+    for i in range(12):                                           # running waves
+        x = (i + .5) / 12; a = np.linspace(0, 4.6, 40); q = np.stack([x + .030 * (1 - a / 6) * np.cos(a + 2.6), .69 + .030 * (1 - a / 6) * np.sin(a + 2.6)], 1); cv2.polylines(m, [P(*q)], False, 255, int(.011 * N * S), cv2.LINE_AA); cv2.fillPoly(m, [P((x - .042, .722), (x + .042, .722), (x - .02, .690))], 255)
+    for i in range(24): x = i / 24; cv2.fillPoly(m, [P((x, .90), (x + 1 / 24, .90), (x + .5 / 24, .775))], 255)      # rays at the foot
+    for k, cx in enumerate((.14, .40, .66, .90)):                 # sea creatures: fish and octopus silhouettes with incised lines
+        cy = .43 + .02 * (k % 2)
+        if k % 2: 
+            a = np.linspace(0, 2 * np.pi, 40); cv2.fillPoly(m, [P(*np.stack([cx + .098 * np.cos(a), cy + .042 * np.sin(a) * (1 - .45 * np.cos(a))], 1))], 255); cv2.fillPoly(m, [P((cx + .075, cy), (cx + .135, cy - .060), (cx + .118, cy), (cx + .135, cy + .060))], 255); cv2.fillPoly(m, [P((cx - .03, cy - .03), (cx + .02, cy - .085), (cx + .05, cy - .02))], 255); cv2.circle(m, tuple(P((cx - .066, cy - .008))[0]), int(.0085 * N * S), 0, -1); [cv2.polylines(m, [P(*np.stack([cx - .035 + j * .026 + .008 * np.cos(np.linspace(-1.2, 1.2, 9)), cy + .034 * np.linspace(-1, 1, 9)], 1))], False, 0, int(.004 * N * S)) for j in range(4)]
+        else:
+            cv2.ellipse(m, tuple(P((cx, cy - .045))[0]), (int(.040 * N * S), int(.055 * N * S)), 0, 0, 360, 255, -1); [cv2.circle(m, tuple(P((cx + q * .017, cy - .040))[0]), int(.010 * N * S), 0, -1) for q in (1, -1)]
+            for j in range(8): sg = (j - 3.5) / 3.5; t = np.linspace(0, 1, 30); q = np.stack([cx + sg * (.02 + .085 * t) + .020 * np.sin(t * 7 + j) * t, cy + .0 + (.115 - .06 * abs(sg)) * t * (1 - .5 * abs(sg) * t) + .014 * np.cos(t * 6 + j) * t], 1); [cv2.line(m, tuple(P(q[i])[0]), tuple(P(q[i + 1])[0]), 255, max(2, int(.017 * N * S * (1 - .85 * t[i]))), cv2.LINE_AA) for i in range(29)]
+    m = cv2.resize(m, (N, N), interpolation=cv2.INTER_AREA).astype(float) / 255; w = n2(N, N, 34, rs, 5); big = n2(N, N, 5, rs, 5); worn = np.clip((w * .7 + big * .5 - .66) * 7, 0, 1); m = m * (1 - worn * .85); rings = np.repeat(n1(N, 120, rs)[:, None], N, 1); clay = np.array([.62, .30, .15]) * (.78 + .30 * big + .10 * rings)[..., None]; ink = np.array([.040, .034, .032]) * (1 + 1.2 * w)[..., None]; c = clay * (1 - m[..., None]) + ink * m[..., None]; lime = np.clip((n2(N, N, 12, rs, 5) - .60) * 6, 0, 1)[..., None]; c = c * (1 - lime * .55) + lime * .55 * np.array([.55, .53, .46]); cr, _ = vcrack(N, 22, rs, 1.6, .55); c = c * (1 - .7 * cr[..., None])
+    save('jar', np.clip(c, 0, 1), nrm(-cr * 5 + rings * 3 + w * 1.5 + m * .8 + lime[..., 0] * 3, .8), (1 - .6 * cr, np.clip(.62 - .22 * m + .25 * lime[..., 0] + .1 * w, 0, 1), 0 * m))
+def chitin():
+    """crab and beetle shell: pits, bumps, pale speckles, algae"""
+    N = 1024; rs = np.random.RandomState(19); a, i = vcrack(N, 1500, rs, 5., 1.6, 8); bump = gf(1 - a, 1.6, mode='wrap'); sz = rs.rand(1500)[i]; big = n2(N, N, 5, rs, 5); mid = n2(N, N, 26, rs, 4); sp = np.clip((n2(N, N, 80, rs, 2) - .62) * 7, 0, 1); alg = np.clip((n2(N, N, 9, rs, 5) - .58) * 5, 0, 1)[..., None]; c = (.46 * (.55 + .5 * bump) * (.7 + .6 * big) * (.85 + .3 * sz))[..., None] * np.array([1.08, .98, .90]) + sp[..., None] * .16; c = c * (1 - .45 * alg) + .45 * alg * np.array([.26, .30, .17]); save('chitin', np.clip(c, 0, 1), nrm(gf(bump * (3 + 5 * sz), 1, mode='wrap') + mid * 5, .8), (.4 + .6 * bump, np.clip(.36 + .25 * mid + .25 * alg[..., 0], 0, 1), 0 * mid))
+def glasswing():
+    """insect wing: root on the left edge, veins are metal wire, panes of smoky glass (alpha .3)"""
+    W, H = 1024, 512; rs = np.random.RandomState(20); y, x = np.mgrid[0:H, 0:W].astype(float); X, Y = x / W, y / H; top = .06 + .10 * (1 - X) ** 3; prof = np.sin(np.pi * np.clip(X * .93 + .04, 0, 1)) ** .55; bot = .10 + .86 * prof; ins = (Y > top) & (Y < bot) & (X > .005) & (X < .992); from scipy.spatial import cKDTree
+    p = np.stack([(rs.rand(90) ** .9) * 1.0, rs.rand(90)], 1); d, i = cKDTree(p * [1.6, 1]).query(np.stack([X.ravel() * 1.6, Y.ravel()], 1), k=2); cell = ((d[:, 1] - d[:, 0])).reshape(H, W); v = np.clip(1.25 - cell / .0065, 0, 1) * (X > .22)
+    m = np.zeros((H, W), np.float32)
+    for j in range(7): t = np.linspace(0, 1, 40); q = np.stack([t * W * (.98 - .03 * j), (.12 + (.10 + .13 * j) * np.minimum(1, t * 2.4) ** .8 - .02 * np.sin(t * 3)) * H], 1); [cv2.line(m, tuple(int(a * 16) for a in q[k]), tuple(int(a * 16) for a in q[k + 1]), 1., max(1, int(round(9 * (1 - .75 * t[k]) * (1.5 if j == 0 else 1)))), cv2.LINE_AA, 4) for k in range(39)]
+    rim = np.clip(1.4 - np.minimum(Y - top, bot - Y) / .010, 0, 1) * ins; ve = np.clip(np.maximum(np.maximum(v, m), rim), 0, 1) * ins; g = n2(H, W, 6, rs, 4); a = np.where(ins, .20 + .14 * g + .10 * (1 - X), 0) * (1 - ve) + ve; pane = np.array([.46, .34, .18]) * (.5 + .9 * g)[..., None]; c = pane * (1 - ve[..., None]) + np.array([.34, .23, .12]) * ve[..., None]; broken_ = (np.hypot((X - .80) * 1.6, Y - .80) < .10 + .06 * g) | (np.hypot((X - .55) * 1.6, Y - .88) < .07 + .05 * g); a = np.where(broken_ & (ve < .5), 0, a); save('glasswing', np.clip(c, 0, 1), nrm(gf(ve, 1.2) * 5 + g * 3, .8), None, a)
+def volt():
+    """light in thin forked lines on black, for storm things"""
+    N = 512; rs = np.random.RandomState(23); a, _ = vcrack(1024, 40, rs, 3.2, 1.1, 70); b, _ = vcrack(1024, 160, rs, 2.0, .6, 40); f = lambda z: cv2.resize(z, (N, N), interpolation=cv2.INTER_AREA); l = np.clip(f(a) + f(b) * .5, 0, 1); g = np.clip(gf(f(a), 7, mode='wrap') * 1.5, 0, 1); e = np.clip(l + g * .35, 0, 1); save('volt', .10 + .3 * l, None, (1 + 0 * l, .4 + 0 * l, 0 * l), emi=np.stack([e ** 1.8 * .75, e ** 1.3 * .86, e ** .9], -1))
 def scan(name, src, sat=.6, gain=.55, k=1., size=1024, fn=None):
     """a CC0 scan, colour evened out to a mean brightness"""
     c = cv2.resize(load(src, 'Diffuse'), (size, size), interpolation=cv2.INTER_AREA); l = c.mean(2, keepdims=True); c = l + (c - l) * sat; c = np.clip(c / c.mean() * gain, 0, 1); n = cv2.resize(load(src, 'nor_gl'), (size, size), interpolation=cv2.INTER_AREA); n = (n - .5) * [k, k, 1] + .5; r = cv2.resize(load(src, 'Rough', 0), (size, size)); ao = cv2.resize(load(src, 'AO', 0), (size, size)) if os.path.exists(PH + src + '/AO.jpg') else np.ones((size, size)); c = fn(c) if fn else c; save(name, c, n, (ao, r, 0 * r))
@@ -113,7 +153,7 @@ def imports():
     for f in glob.glob(OUT + '*.jpg') + glob.glob(OUT + '*.webp'):
         if os.path.exists(f + '.import') and 'mipmaps/generate=true' in open(f + '.import').read(): continue
         open(f + '.import', 'w').write('[remap]\n\nimporter="texture"\ntype="CompressedTexture2D"\n\n[params]\n\ncompress/mode=2\ncompress/high_quality=false\ncompress/normal_map=%d\nmipmaps/generate=true\nmipmaps/preserve_alpha_test_coverage=%s\nmipmaps/alpha_test_threshold=0.4\ndetect_3d/compress_to=0\n' % (1 if f.endswith('_nrm.jpg') else 2, 'true' if f.endswith('webp') else 'false'))
-ALL = [molten, broken, patina, feather, furcard, furtile, scales, marble, bark, moss, skin, horn, eyes]
+ALL = [volt, jar, chitin, glasswing, membrane, molten, broken, patina, feather, furcard, furtile, scales, marble, bark, moss, skin, horn, eyes]
 if __name__ == '__main__':
     os.makedirs(OUT, exist_ok=True)
     for f in ALL:

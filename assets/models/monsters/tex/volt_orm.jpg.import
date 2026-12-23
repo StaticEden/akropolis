@@ -1,0 +1,14 @@
+[remap]
+
+importer="texture"
+type="CompressedTexture2D"
+
+[params]
+
+compress/mode=2
+compress/high_quality=false
+compress/normal_map=2
+mipmaps/generate=true
+mipmaps/preserve_alpha_test_coverage=false
+mipmaps/alpha_test_threshold=0.4
+detect_3d/compress_to=0

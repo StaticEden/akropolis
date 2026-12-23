@@ -110,8 +110,16 @@ def cloak_grid(f, half, nu, nv, length, front=-.05, z0=2.2, flare=.25, wave=.04,
     b = R_[-1].copy()
     for i in range(1, nu - n0 + 1): u = i / (nu - n0); q = b.copy(); q[:, 0] *= 1 + flare * u; q[:, 0] += .02 * k * np.sin(v * 7 + 1) * u; q[:, 1] = (b[:, 1] + .05 * k + wave * np.sin(v * 11 + .5) * min(1, u * 3) + .04 * u); q[:, 2] = b[:, 2] * (1 - min(1, u * 2.5)) + min(1, u * 2.5) * b[:, 2].max() - length * u; R_.append(q)
     return np.array(R_)
-def rescale3(gs, rg, acts, K_, uvk=1.):
-    """design near human size, ship big. uvk: how much finer the surface gets"""
-    for g in gs: g.v = g.v * K_; g.uv = g.uv * (K_ * uvk if g.mat not in ('Eye', 'Feather') and not g.card else 1.); g.base = None if g.base is None else g.base * K_
-    _, rg, acts = K.rescale([], rg, acts, K_); return gs, rg, acts
 def face_scan(name, dec=None): return scan_load(name, dec)
+def skirt_bones(z0, z1, rx, ry, cy, n=6, root='hips', grow=1.35):
+    o = []
+    for i in range(n): a = (i + .5) / n * 2 * pi; d = v3(sin(a) * rx, -cos(a) * ry, 0); c = v3(0, cy, 0); zm = (z0 + z1) / 2; o += [(f'sk{i}_1', root, c + d + [0, 0, z0], c + d * (1 + grow) / 2 + [0, 0, zm]), (f'sk{i}_2', f'sk{i}_1', c + d * (1 + grow) / 2 + [0, 0, zm], c + d * grow + [0, 0, z1])]
+    return o
+def skirt_springs(n=6, k=70, c=8, g=10): return {f'sk{i}_{j}': (k * (1 if j == 1 else .7), c * (1 if j == 1 else .85), g) for i in range(n) for j in (1, 2)}
+def skirt_w(g, rg, h, z0, z1, cy, n=6, leg=.45, hold=.10):
+    """hips at the top, then swinging bones, partly carried by the legs"""
+    h.weigh(g, rg, 1., ['hips', 'upper_leg_L', 'upper_leg_R', 'lower_leg_L', 'lower_leg_R']); u = np.clip((z0 - g.v[:, 2]) / (z0 - z1), 0, 1); a = (np.arctan2(g.v[:, 0], -(g.v[:, 1] - cy)) / (2 * pi) * n - .5) % n; i = a.astype(int) % n; f = a - np.floor(a); W = np.zeros_like(g.w); r = np.arange(len(u)); k2 = ssm(.35, .75, u)
+    for j, wt in ((i, 1 - f), ((i + 1) % n, f)): W[r, [rg.id[f'sk{q}_1'] for q in j]] += wt * (1 - k2); W[r, [rg.id[f'sk{q}_2'] for q in j]] += wt * k2
+    t = ssm(0, .30, u)[:, None]; H_ = np.zeros_like(W); H_[:, rg.id['hips']] = 1; lg = leg * (1 - .3 * u[:, None]); g.w = H_ * (1 - t) + t * (W * (1 - lg) + g.w * lg); return g
+def skirt_grid(f, cy, z0, z1, nu, nv, off=.012, folds=11, amp=.25, flare=.55, k=1., rmin=(.15, .11)):
+    w = np.linspace(0, 1, nu); R0, th, r0 = ring_on(f, z0, nv, off, (0, cy)); pl = 1 + amp * sin(folds * th + 1.5 * sin(2 * th)); rr = r0[None] * (1 + .08 * np.outer(np.minimum(1, w * 5), pl * 2 - 1.6)); m = np.hypot(rmin[0] * cos(th), rmin[1] * sin(th)) * k; rr[1:] = np.maximum(rr[1:], m[None]) * (1 + flare * w[1:, None] ** .9 * pl[None]); return np.stack([rr * cos(th), rr * sin(th) + cy, np.repeat((z0 + (z1 - z0) * w)[:, None], nv, 1)], -1), R0

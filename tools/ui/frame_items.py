@@ -26,7 +26,7 @@ def main():
         A = np.clip(ch[3], 0, 1); C = np.stack([np.clip(ch[k] / np.maximum(A, 1e-3), 0, 1) for k in range(3)], -1)
         C = C ** 2.2
         lum = C.mean(-1); m = (lum * A).sum() / max(A.sum(), 1)      # every object gets a similar key
-        C = np.clip(C * np.clip(.16 / max(m, .01), .75, 2.6), 0, 2.2)
+        C = np.clip(C * (np.clip(.16 / max(m, .01), .75, 2.6) if not n.startswith('cos_h') else np.clip(.15 / max(m, .01), .4, 1.2)), 0, 2.2)
         L.shade(A, .75, (1.6, 3.2), 3.2); L.shade(A, .5, (0, 0), 1.2)
         e = np.clip(blur(1 - A, .8 * L.ss) * A * 2.2, 0, 1); gy, gx = np.gradient(blur(A, 1.6 * L.ss)); g = np.hypot(gx, gy) + 1e-6
         rim = e * np.clip((gx * -.6 + gy * .8) / g, 0, 1)

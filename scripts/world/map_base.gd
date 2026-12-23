@@ -18,6 +18,7 @@ const SMALL := ["lavender", "poppy", "daisy", "heather", "wild", "fern_0", "fern
 const NO_SHADOW := ["lavender", "poppy", "daisy", "heather", "wild", "fern_0", "fern_1", "pebbles", "wet_marble", "laundry"]
 ## one kit built from others, or a kit with other leaves
 const JOINED := {lamp_post = [["lamp_iron"], ["lamp_glass"]],   # kit, x, y, z, yaw, scale
+	king = [["plinth"], ["st_king", 0.0, 1.86, 0.0, 0.0, 1.55]], knight = [["plinth"], ["st_horse", 0.0, 1.86, 0.0, 0.8, 1.30]], lion = [["plinth"], ["st_lion", 0.0, 1.86, 0.0, 0.0, 1.55]],
 	crates_a = [["chest_wide", 0.0, 0.0, 0.0, 0.1, 1.15], ["chest_long", 0.95, 0.0, -0.15, 1.35, 1.5], ["chest_long", 0.05, 0.60, 0.0, 0.35, 1.35], ["basket", -0.80, 0.0, 0.25, 0.4, 1.35], ["basket", -0.72, 0.0, -0.42, 1.9, 1.1], ["vase_blue", 0.95, 0.49, -0.15, 0.0, 0.6]],
 	crates_b = [["barrel", 0.0, 0.0, 0.0, 0.0, 1.15], ["barrel", 0.92, 0.0, -0.1, 2.0, 1.15], ["barrel", 0.45, 1.0, 0.03, 1.0, 1.05], ["chest_wide", -0.95, 0.0, 0.0, 0.25, 1.1], ["basket", -0.95, 0.50, 0.0, 0.8, 1.2]]}
 const REDRESS := {maple_0 = ["plane_0", "Leaf_plane", "Leaf_maple"], maple_1 = ["plane_1", "Leaf_plane", "Leaf_maple"], maple_2 = ["plane_2", "Leaf_plane", "Leaf_maple"], maple_far = ["plane_far", "Leaf_plane", "Leaf_maple"], ghost_0 = ["plane_0", "Leaf_plane", "Leaf_ghost"], ghost_1 = ["plane_1", "Leaf_plane", "Leaf_ghost"], ghost_2 = ["plane_2", "Leaf_plane", "Leaf_ghost"], ghost_far = ["plane_far", "Leaf_plane", "Leaf_ghost"], bush_ghost = ["bush_autumn", "Leaf_autumn", "Leaf_ghost2"]}
@@ -82,32 +83,47 @@ var _sky_names := ["", ""]
 var _probe_key := Vector3.ZERO
 static var _shared := {}     # textures stay in memory between maps
 
+var _clock := 0      ## load timing, printed with the user argument timing=1
 func _ready() -> void:
+	_clock = Time.get_ticks_msec() if OS.get_cmdline_user_args().has("timing=1") else 0
 	for g in [["wetness", 0.0], ["world_wind", 0.34]]:
 		if not ProjectSettings.has_setting("shader_globals/" + g[0]) and not _shared.has(g[0]): RenderingServer.global_shader_parameter_add(g[0], RenderingServer.GLOBAL_VAR_TYPE_FLOAT, g[1]); _shared[g[0]] = true
 	soft = RenderingServer.get_video_adapter_name().to_lower().contains("llvmpipe")
 	_setup()
+	if _clock: print("T _setup             %5d ms" % (Time.get_ticks_msec() - _clock)); _clock = Time.get_ticks_msec()
 	data = (load(data_dir + "layout.json") as JSON).data
 	ox = data["origin"][0]; oz = data["origin"][1]; nx = int(data["origin"][2]); nz = int(data["origin"][3])
 	heights = (load(_tex("height")) as Image).get_data().to_float32_array()
 	_decks = data["decks"]
 	_make_materials()
+	if _clock: print("T _make_materials    %5d ms" % (Time.get_ticks_msec() - _clock)); _clock = Time.get_ticks_msec()
 	_make_environment()
+	if _clock: print("T _make_environment  %5d ms" % (Time.get_ticks_msec() - _clock)); _clock = Time.get_ticks_msec()
 	_make_ground()
+	if _clock: print("T _make_ground       %5d ms" % (Time.get_ticks_msec() - _clock)); _clock = Time.get_ticks_msec()
 	_place(data)
+	if _clock: print("T _place             %5d ms" % (Time.get_ticks_msec() - _clock)); _clock = Time.get_ticks_msec()
 	_make_colliders(data)
+	if _clock: print("T _make_colliders    %5d ms" % (Time.get_ticks_msec() - _clock)); _clock = Time.get_ticks_msec()
 	_make_lamps(data["lights"])
+	if _clock: print("T _make_lamps        %5d ms" % (Time.get_ticks_msec() - _clock)); _clock = Time.get_ticks_msec()
 	_make_grass()
+	if _clock: print("T _make_grass        %5d ms" % (Time.get_ticks_msec() - _clock)); _clock = Time.get_ticks_msec()
 	_make_particles()
+	if _clock: print("T _make_particles    %5d ms" % (Time.get_ticks_msec() - _clock)); _clock = Time.get_ticks_msec()
 	_make_probes()
+	if _clock: print("T _make_probes       %5d ms" % (Time.get_ticks_msec() - _clock)); _clock = Time.get_ticks_msec()
 	for n in get_node("Markers").get_children():
 		if n.is_in_group("portal"): _place_gate(self, (n as Node3D).transform * Transform3D(Basis().scaled(Vector3.ONE * 0.56), Vector3(0, 2.45, 0)))
 	_extra()
+	if _clock: print("T _extra             %5d ms" % (Time.get_ticks_msec() - _clock)); _clock = Time.get_ticks_msec()
 	var sp := get_node_or_null("Markers/PlayerSpawn") as Node3D
 	if sp: _focus = sp.position
 	set_quality(int(Game.settings["quality"]))
+	if _clock: print("T set_quality        %5d ms" % (Time.get_ticks_msec() - _clock)); _clock = Time.get_ticks_msec()
 	set_time_of_day(time_of_day)
 	_blend(1.0)
+	if _clock: print("T _blend             %5d ms" % (Time.get_ticks_msec() - _clock)); _clock = Time.get_ticks_msec()
 
 # ---------------------------------------------------------------- what a map overrides
 func _setup() -> void: pass                                   ## set data_dir, kind, time_of_day, void_y
@@ -544,7 +560,9 @@ func _place(d: Dictionary) -> void:
 				var xs: Array = cells[kit][key]
 				var mm := MultiMesh.new(); mm.transform_format = MultiMesh.TRANSFORM_3D; mm.mesh = m[1]; mm.instance_count = xs.size()
 				var c := Vector3((key.x + 0.5) * CELL, 0, (key.y + 0.5) * CELL); c.y = (xs[0] as Transform3D).origin.y
-				for i in xs.size(): mm.set_instance_transform(i, Transform3D(xs[i].basis, xs[i].origin - c))
+				var buf := PackedFloat32Array(); buf.resize(xs.size() * 12)   # in one piece: instance by instance makes the video card wait every time
+				for i in xs.size(): _row(buf, i * 12, Transform3D(xs[i].basis, xs[i].origin - c))
+				mm.buffer = buf
 				var mi := MultiMeshInstance3D.new(); mi.multimesh = mm; mi.position = c; (nat if natural else arch).add_child(mi)
 				if kit in far_kits: mi.visibility_range_begin = 78.0
 				elif TREES.has(kit): mi.visibility_range_end = 78.0
@@ -552,6 +570,9 @@ func _place(d: Dictionary) -> void:
 				elif kit in ["bush_a", "bush_b", "bush_autumn", "bush_ghost", "vine_row", "palm_young", "stump", "trunk", "rock_m0", "rock_m1", "rock_flat", "rock_gold"]: mi.visibility_range_end = 190.0
 				elif not natural and diag < 14.0: mi.visibility_range_end = clampf(diag * 48.0, 70.0, 420.0) + 34.0
 				if kit in NO_SHADOW: mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+
+static func _row(b: PackedFloat32Array, o: int, t: Transform3D) -> void:
+	b[o] = t.basis.x.x; b[o + 1] = t.basis.y.x; b[o + 2] = t.basis.z.x; b[o + 3] = t.origin.x; b[o + 4] = t.basis.x.y; b[o + 5] = t.basis.y.y; b[o + 6] = t.basis.z.y; b[o + 7] = t.origin.y; b[o + 8] = t.basis.x.z; b[o + 9] = t.basis.y.z; b[o + 10] = t.basis.z.z; b[o + 11] = t.origin.z
 
 func _cell(cells: Dictionary, kit: String, key: Vector2i) -> Array:
 	if not cells.has(kit): cells[kit] = {}
@@ -586,7 +607,7 @@ func _light_cone(length: float, r0: float, r1: float, power: float) -> MeshInsta
 
 # ---------------------------------------------------------------- collision
 func _make_colliders(d: Dictionary) -> void:
-	_solid = StaticBody3D.new(); _solid.name = "Solid"; _solid.collision_layer = 1; _solid.collision_mask = 0; add_child(_solid)
+	_solid = StaticBody3D.new(); _solid.name = "Solid"; _solid.collision_layer = 1; _solid.collision_mask = 0   # joins the tree last: adding shapes one by one to a live body is very slow
 	var cols: Dictionary = d["colliders"]
 	for kit: String in cols:
 		for e in d["kits"][kit]:
@@ -610,6 +631,7 @@ func _make_colliders(d: Dictionary) -> void:
 	for w in d["walls"]:
 		var yaw: float = w[3] if w.size() > 5 else (0.0 if w[3] == 0 else PI * 0.5)
 		_add_box(Transform3D(Basis(Vector3.UP, yaw), Vector3(w[0], w[1] + 3.5, w[2])), Vector3(w[5] if w.size() > 5 else 4.1, (w[4] if w.size() <= 5 else 5.0) + 7.0, 0.3))   # tall enough for a double jump
+	add_child(_solid)
 
 ## One smooth walkable strip for an arched bridge [x0,z0,y0,x1,z1,y1,width,arch], plus railings.
 func _bridge_body(b: Array) -> void:
@@ -681,9 +703,11 @@ func _make_grass() -> void:
 		var ms := _mesh_of(def[0]); if ms.is_empty(): continue
 		var m := _shader("grass"); m.set_shader_parameter("leaf", _res(DIR + "tex/leaf_grass.res")); m.set_shader_parameter("r_in", def[4]); m.set_shader_parameter("r_out", def[5])
 		mm.mesh = ms[0][1]; mm.instance_count = def[2]
+		var gb := PackedFloat32Array(); gb.resize(int(def[2]) * 12)
 		for i in def[2]:
 			var a := rng.randf() * TAU; var s := rng.randf_range(0.80, 1.35)
-			mm.set_instance_transform(i, Transform3D(Basis(Vector3.UP, a).scaled(Vector3(s, s, s)), Vector3(rng.randf() * def[1], 0, rng.randf() * def[1])))
+			_row(gb, i * 12, Transform3D(Basis(Vector3.UP, a).scaled(Vector3(s, s, s)), Vector3(rng.randf() * def[1], 0, rng.randf() * def[1])))
+		mm.buffer = gb
 		var r: int = def[3]
 		var cells := []
 		for j in range(-r, r + 1):
@@ -740,8 +764,9 @@ func _emit(n: String, on: bool) -> void:
 func _make_rain() -> void:   # drops and flakes live in a box that wraps round the camera
 	var q := QuadMesh.new(); q.size = Vector2(2, 1)
 	for d in [["rain", 5200, 13.0, 0.62, 0.0065, Vector3(24, 14, 24), Color("b8c8d6"), 0.34], ["flakes", 4200, 1.7, 0.022, 0.022, Vector3(26, 12, 26), Color("f2f6fa"), 0.85]]:
-		var mm := MultiMesh.new(); mm.transform_format = MultiMesh.TRANSFORM_3D; mm.use_custom_data = true; mm.mesh = q; mm.instance_count = d[1]; var r := RandomNumberGenerator.new(); r.seed = 3
-		for i in d[1]: mm.set_instance_transform(i, Transform3D()); mm.set_instance_custom_data(i, Color(r.randf(), r.randf(), r.randf(), float(i) / d[1]))
+		var mm := MultiMesh.new(); mm.transform_format = MultiMesh.TRANSFORM_3D; mm.use_custom_data = true; mm.mesh = q; mm.instance_count = d[1]; var r := RandomNumberGenerator.new(); r.seed = 3; var rb := PackedFloat32Array(); rb.resize(int(d[1]) * 16)
+		for i in d[1]: _row(rb, i * 16, Transform3D()); rb[i * 16 + 12] = r.randf(); rb[i * 16 + 13] = r.randf(); rb[i * 16 + 14] = r.randf(); rb[i * 16 + 15] = float(i) / d[1]
+		mm.buffer = rb
 		var mi := _fx_cards(mm, "rain", AABB(Vector3.ONE * -9000.0, Vector3.ONE * 18000.0)); var m := mi.material_override as ShaderMaterial; m.set_shader_parameter("fall", d[2]); m.set_shader_parameter("len", d[3]); m.set_shader_parameter("width", d[4]); m.set_shader_parameter("box", d[5]); m.set_shader_parameter("col", d[6]); m.set_shader_parameter("alpha", d[7]); mi.visible = false; _fx[d[0]] = mi
 
 func _make_shafts() -> void:

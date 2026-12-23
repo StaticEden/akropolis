@@ -97,3 +97,117 @@ def surf_rows(f, ax, z0, z1, size, half, wd, far=3., ov=.80, rs=None):
     P, Sz = [], []; z = z0; r = 0
     while z > z1: h = float(size(z)); H_ = float(half(z)); n = max(2, int(round(2 * float(wd(z)) * rad(H_) / 1.2 / h))); u = ((np.arange(n) + .5 * (r % 2) + .25) / n * 2 - 1) * rad(H_); P += [(float(ax(z)), z, x) for x in u]; Sz += [h] * n; z -= h * ov; r += 1
     Q = np.array([v3(far * sin(x), y - far * cos(x), z) for y, z, x in P]); D = np.array([v3(-sin(x), cos(x), 0) for _, _, x in P]); Q = march(f, Q, D, 60); k = np.abs(f(Q)) < .03; return Q[k], unit(grad(f, Q[k], .02)), np.array(Sz)[k]
+def quad_field(S, trunk, neck, tailr, fu, fl, fm, hu, hl, hm, ks=(.10, .06), extra=None, foot=None, up0=(.10, .16)):
+    """whole four-legged body: rows are half widths (side, front/top, back/bottom). fu fl fm = upper arm, forearm, pastern; hu hl hm = thigh, shin, hock. returns f and the UV lines"""
+    a = lambda k: A(S[k], float); f0, f1, f2, f3, h0, h1, h2, h3 = [a(k) for k in ('f0', 'f1', 'f2', 'f3', 'h0', 'h1', 'h2', 'h3')]; F_ = (0, -1, 0); T_ = [Sweep([p for p, _ in trunk], [r for _, r in trunk]), Sweep([p for p, _ in neck], [r for _, r in neck])]; tl_ = Sweep([S['t'][0] + A([0, -.12, .0]) * np.linalg.norm(A(S['t'][1]) - S['t'][0]) * 4] + list(S['t']), [tailr[0] * 1.25] + list(tailr)) if tailr is not None else None
+    z = f0[2]; up = Sweep([f0 * v3(.72, 1, 1) + [0, -.02 * z, up0[0] * z], f0 * .5 + f1 * .5 + [.02 * z, 0, 0], f1], fu, F_); lo = Sweep([f1, f1 * .5 + f2 * .5 + [0, -.012 * z, 0], f2], fl, F_); pa = Sweep([f2, f2 * .5 + f3 * .5, f3 + [0, 0, .02 * z]], fm, F_); th = Sweep([h0 * v3(.8, 1, 1) + [0, .0, up0[1] * z * .5], h0 * .5 + h1 * .5 + [.02 * z, 0, 0], h1], hu, F_); sh_ = Sweep([h1, h1 * .55 + h2 * .45 + [0, .015 * z, 0], h2], hl, F_); ho = Sweep([h2, h2 * .5 + h3 * .5, h3 + [0, 0, .02 * z]], hm, F_)
+    def f(P):
+        s = sym(P); t = smin(T_[0](P), T_[1](P), ks[0] * z); t = smin(t, tl_(P), ks[0] * z * .7) if tl_ else t; fo = smin(up(s), smin(lo(s), pa(s), ks[1] * z * .5), ks[1] * z * .7); hi = smin(th(s), smin(sh_(s), ho(s), ks[1] * z * .5), ks[1] * z * .7)
+        if foot: a_, b_ = foot(s); fo = smin(fo, a_, ks[1] * z * .5); hi = smin(hi, b_, ks[1] * z * .5)
+        d = smin(smin(t, fo, ks[0] * z), hi, ks[0] * z); return extra(P, s, d) if extra else d
+    m = lambda p, q: A(p) * v3(q, 1, 1); ch = [([p for p, _ in neck][::-1] + [p for p, _ in trunk][::-1][1:] + (list(S['t'])[1:] if tailr is not None else []), UPZ)]
+    for q in (1, -1): ch += [([m(f0 * .3 + f1 * .7, q), m(f1, q), m(f2, q), m(f3, q)], (q, 0, .05), 1.1), ([m(h0 * .35 + h1 * .65, q), m(h1, q), m(h2, q), m(h3, q)], (q, 0, .05), 1.1)]
+    f.tail = tl_; f.trunk = T_[0]; f.neck = T_[1]; return f, ch
+QB = ['body', 'chest', 'neck_1', 'neck_2', 'head']
+def qbones(tail): return QB + [f'tail_{i + 1}' for i in range(tail)] + [a + b + c for a in ('fore', 'hind') for b in ('_up', '_lo', '_ft') for c in ('_L', '_R')] + [f'toe_{a}_{b}' for a in 'fh' for b in 'LR']
+def paw(P, c, r, L, n=4, claw=0):
+    """soft paw: pads in a row, on the ground"""
+    x = np.linspace(-1, 1, n); return sm([ell(P, (c[0], c[1] + .15 * L, r * .95), (r * 1.35, L * .55, r * .95))] + [ell(P, (c[0] + a * r * 1.15, c[1] - L * (.62 - .16 * a * a), r * .62), (r * .50, L * .42, r * .62)) for a in x], r * .22)
+def pawclaws(c, r, L, cl, n=4, mat='Claw', seg=7): return [horn([v3(c[0] + a * r * 1.18, c[1] - L * (.96 - .16 * a * a), r * .70), v3(c[0] + a * r * 1.25, c[1] - L * (.96 - .16 * a * a) - cl * .6, r * .62), v3(c[0] + a * r * 1.28, c[1] - L * (.96 - .16 * a * a) - cl, r * .10)], np.array([.26, .19, .02]) * r, mat, seg, 6, 1.2) for a in np.linspace(-1, 1, n)]
+def hoof(P, c, r, h): """cloven hoof, closed"""; return smin(cone(P, (c[0] - r * .42, c[1] - r * .25, r * .30), (c[0] - r * .32, c[1] + r * .25, h), r * .62, r * .60), cone(P, (c[0] + r * .42, c[1] - r * .25, r * .30), (c[0] + r * .32, c[1] + r * .25, h), r * .62, r * .60), .004)
+def canine(rg, o, Rm, k, bones=('head', 'jaw'), wide=1., muz=1., flews=0., skin='Coat', eye=0, er=.034, h=.021, teeth=1., brow=1., tone=1., jawopen=0., ears=None, dec=.5, nose=True, uvt=.8, eyein=0.):
+    """dog, wolf, fox or worse. o = back of the skull, Rm = axes, k = length nose to nape. returns (parts, map head space -> world)"""
+    W = wide; to = lambda p: A(p, float) @ Rm.T * k + o; fr_ = lambda P: (P - o) @ Rm / k; e0 = v3(.112 * W - eyein, -.40, .075); m = muz
+    U = Sweep([(0, -.28, .02), (0, -.45, .015), (0, -.68, -.012), (0, -.93, -.03)], [(.165 * W, .15, .12), (.128 * W * m, .118, .095), (.092 * W * m, .080, .072), (.072 * W * m, .062, .055)]); JW = Sweep([(0, -.16, -.115), (0, -.42, -.135), (0, -.70, -.130), (0, -.87, -.118)], [(.135 * W, .05, .07), (.100 * W * m, .030, .055), (.066 * W * m, .024, .040), (.045 * W * m, .022, .030)])
+    def hf(q):
+        s = sym(q); f = sm([ell(q, (0, -.17, .055), (.185 * W, .25, .175)), U(q), ell(q, (0, -.02, -.02), (.17 * W, .16, .19))], .07); f = smin(f, cone(s, (.050, -.45, .115), (.150 * W, -.33, .150), .022 * brow, .040 * brow), .035); f = smin(f, ell(s, (.150 * W, -.27, -.02), (.050, .15, .062)), .05); f = smin(f, ell(s, (.10 * W, -.14, .16), (.07, .13, .06)), .05)
+        f = ssub(f, cone(s, (0, -.52, .175), (0, -.40, .22), .028, .04), .05); f = ssub(f, sph(s, e0 + [.012, -.012, 0], er * 1.18), .012); f = smin(f, torus(s, e0 + [-.002, 0, .002], (.78, -.60, .08), er * 1.02, er * .22), .010); f = smin(f, ell(s, (.052 * W * m, -.86, -.055), (.032 * m, .085, .045)), .03)
+        if flews: f = smin(f, ell(s, (.075 * W * m, -.62, -.10), (.030, .20, .075 * flews)), .04)
+        f = smin(f, ell(q, (0, -.945, -.005), (.058 * m, .042, .046)), .02); f = ssub(f, ell(s, (.026 * m, -.985, -.006), (.013, .022, .012)), .006); f = ssub(f, cone(s, (0, -.99, -.012), (0, -.95, -.07), .004, .004), .008); return f + .0035 * fbm(q, 14, 3)
+    lo, hi = to(np.array([(x, y, z) for x in (-.36, .36) for y in (-1.06, .22) for z in (-.30, .34)])).min(0), to(np.array([(x, y, z) for x in (-.36, .36) for y in (-1.06, .22) for z in (-.30, .34)])).max(0)
+    g = sdf(lambda P: hf(fr_(P)) * k, lo, hi, h * k, dec, skin); g = uvflow(g, [([to((0, -1., -.02)), to((0, -.6, 0)), to((0, -.2, .02)), to((0, .15, 0))], Rm @ UPZ)], uvt); q = fr_(g.v); s = np.abs(q[:, :1]) * v3(1, 0, 0) + q * v3(0, 1, 1); dk = np.exp(-((s - e0) ** 2).sum(1) / (er * 1.6) ** 2); lip = np.exp(-((q[:, 2] + .075 + .05 * (q[:, 1] + .9)) / .025) ** 2) * (q[:, 1] < -.35); np_ = ssm(.055, .040, np.linalg.norm((q - v3(0, -.955, -.005)) / v3(1.3, 1, 1.05), axis=1)); g.c = g.c * (1 - .75 * dk[:, None]) * (1 - .55 * lip[:, None]) * tone; P = [g]
+    if nose: a, b = g.split(ssm(.062, .045, np.linalg.norm((fr_(g.cen()) - v3(0, -.955, -.005)) / v3(1.3, 1, 1.05), axis=1)) > .5, 'Nose'); P = [a, b]
+    j = sdf(lambda Q: (lambda q: ssub(JW(q), ell(q, (0, -.60, -.095), (.052 * W * m, .30, .020)), .008))(fr_(Q)) * k, lo, hi, h * k, dec, skin); j = uvflow(j, [([to((0, -.9, -.12)), to((0, -.5, -.13)), to((0, -.1, -.12))], Rm @ -UPZ)], uvt); j.c = j.c * tone; a, b = j.split((lambda c: (c[:, 2] > -.128 + 0 * c[:, 1]) & (np.abs(c[:, 0]) < .060 * W * m) & (c[:, 1] < -.30))(fr_(j.cen())), 'Gum')
+    tg = gm(tube([(0, -.25, -.118), (0, -.45, -.102), (0, -.65, -.098), (0, -.80, -.104)], [.05 * W * m, .055 * W * m, .048 * W * m, .02], 'x', 8, 8, flat=.30), 'Gum'); pal = gm(ball((0, -.58, -.062), (.055 * W * m, .30, .018), 'x', 6, 10), 'Gum'); tg.xf(Rm * 1., o, k); pal.xf(Rm * 1., o, k); T_ = []; Tj = []
+    if teeth:
+        up_ = [(.050, -.905, .085, .017), (.022, -.945, .035, .010), (.062, -.80, .040, .013), (.068, -.72, .046, .015), (.074, -.63, .056, .018), (.080, -.53, .046, .017), (.084, -.45, .036, .015)]; lo_ = [(.036, -.860, .080, .016), (.014, -.885, .030, .009), (.050, -.76, .034, .012), (.058, -.67, .040, .014), (.066, -.57, .048, .016), (.074, -.47, .036, .014)]
+        for q in (1, -1):
+            for x, y, l, r in up_: x = x * W * m; b0 = to((q * x, y, -.080 - .0 * y)); T_.append(horn([b0, to((q * x * 1.03, y - .004, -.080 - l * .55 * teeth)), to((q * x * .98, y + .012, -.080 - l * teeth))], np.array([1, .72, .05]) * r * k, 'Tooth', 6, 5, 1.2, tile=.1 * k))
+            for x, y, l, r in lo_: x = x * W * m; b0 = to((q * x, y, -.120)); Tj.append(horn([b0, to((q * x * 1.03, y - .002, -.120 + l * .55 * teeth)), to((q * x * .98, y + .010, -.120 + l * teeth))], np.array([1, .72, .05]) * r * k, 'Tooth', 6, 5, 1.2, tile=.1 * k))
+    for x in P + [pal] + T_: rg.w1(x, bones[0])
+    for x in [a, b, tg] + Tj: rg.w1(x, bones[1])
+    P += [pal, a, b, tg] + T_ + Tj
+    for q in (1, -1): P.append(rg.w1(eyeball(to(e0 * v3(q, 1, 1)), er * k, Rm @ v3(q * .80, -.60, .05), eye, up=Rm @ UPZ), bones[0]))
+    return P, to, fr_
+def ear(rg, base, tip, out, w, bone, mat='Coat', inner='Gum', cup=.35, k=1., notch=0., rgb=1., n=9):
+    """cupped ear: base -> tip, opening faces out"""
+    base, tip = A(base, float), A(tip, float); L = np.linalg.norm(tip - base); F_ = frame(tip - base, out); t = np.linspace(0, 1, n); x = np.linspace(-1, 1, 7); R_ = [[(w * a * (sin(pi * min(1, .18 + .82 * y) ** .85) ** .8 * (1 - .15 * y)), y * L - .10 * L * a * a * (1 - y), cup * w * (a * a) * (1 - .4 * y) + .10 * L * y * y) for a in x] for y in t]; g = gm(gridm(np.array(R_)), mat); g.uv = g.v[:, [0, 1]] * v3(1, -1, 1)[:2] / (.8 * k); g = g if (g.n[:, 2].mean() > 0) else G(g.v, g.f[:, ::-1], mat, uv=g.uv); i = G(g.v + [0, 0, .004 * k], g.f, inner, uv=g.uv); i.paint(lambda P, N: (.55 + .6 * np.abs(P[:, :1]) / w)); b = G(g.v - g.n * .10 * w * (1 - .7 * g.v[:, 1:2] / L), g.f[:, ::-1], mat, uv=g.uv); b.paint(rgb); o = [i, b]; [q.xf(F_, base) for q in o]; [rg.w1(q, bone) for q in o]; return o
+def furmats(coat='#4a4038', nk=1.1, two=True):
+    own('Coat', 'fur', coat, .95, nk=nk); own('CFur', 'furcard', '#ffffff', .85, cut=.38, two=True); own('Nose', 'skin', '#1c1918', .55); own('Gum', 'skin', '#5a2a28', .5)
+def furcoat(g, s, L, W, flow, rgb, mask=None, cols=(0, 1, 2), seed=5, raise_=.16, bend=.10, ny=3, nx=1, jit=.16, lift=0., **k): return coat(g, s, L, W, flow, 'CFur', list(cols), 4, mask, rgb, np.random.RandomState(seed), jit, lift, raise_, bend, nx=nx, ny=ny, root=.40, **k)
+def rescale3(gs, rg, acts, K_, uvk=1.):
+    """design near human size, ship big. uvk: how much finer the surface gets"""
+    for g in gs: g.v = g.v * K_; g.uv = g.uv * (K_ * uvk if g.mat not in ('Eye', 'Feather') and not g.card else 1.); g.base = None if g.base is None else g.base * K_
+    _, rg, acts = K.rescale([], rg, acts, K_); return gs, rg, acts
+# ------------------------------------------------------------------ skin wings (modelled spread, folded by the pose)
+def wing_bones(W, root='chest'):
+    """W: s e w (shoulder elbow wrist) and f = finger tips, first = leading edge"""
+    o = []
+    for s, q in (('L', 1), ('R', -1)):
+        m = lambda p: A(p, float) * v3(q, 1, 1); o += [('wing_1_' + s, root, m(W['s']), m(W['e'])), ('wing_2_' + s, 'wing_1_' + s, m(W['e']), m(W['w']))]
+        for i, t in enumerate(W['f']): o += [(f'fin_{i + 1}_{s}', 'wing_2_' + s, m(W['w']), m(A(W['w']) * .5 + A(t) * .5)), (f'fin_{i + 1}b_{s}', f'fin_{i + 1}_{s}', m(A(W['w']) * .5 + A(t) * .5), m(t))]
+    return o
+def wing_skin(rg, W, mat='Membrane', body=None, nu=10, nv=9, sag=.10, dark=1., over=1.10):
+    """membrane panels between the fingers and from the last finger to the flank (body = attachment point). left side"""
+    w, e, s = A(W['w'], float), A(W['e'], float), A(W['s'], float); T_ = [A(t, float) for t in W['f']]; up = unit(np.cross(T_[-1] - w, T_[0] - w)); up = up if up[2] > 0 else -up; out = []; q = W.get('bend', [0] * len(T_)); fin = lambda i, t: w + (T_[i] - w) * t[:, None] + up * (q[i] * 4 * t * (1 - t))[:, None]
+    def wts(P, i, a, t): W_ = np.zeros((len(P), len(rg.names))); k = ssm(.35, .65, t); return W_, k
+    for i in range(len(T_) - 1):
+        a = np.linspace(0, 1, nu + 1); t = np.linspace(0, 1, nv + 1); A_, B_ = np.meshgrid(a, t, indexing='ij'); A_, B_ = A_.ravel(), B_.ravel(); P = fin(i, B_ * over) * (1 - A_)[:, None] + fin(i + 1, B_ * over) * A_[:, None] - up[None] * (sag * 4 * A_ * (1 - A_) * B_ * np.linalg.norm(T_[i] - T_[i + 1]) * .5)[:, None]; g = gm(gridm(P.reshape(nu + 1, nv + 1, 3)), mat); g.uv = np.stack([(i % 4 + .02 + .96 * A_) / 4, .02 + .97 * B_], 1); g.w = np.zeros((len(P), len(rg.names))); k = ssm(.35, .65, B_)
+        for j, wt in ((i, 1 - A_), (i + 1, A_)): g.w[:, rg.id[f'fin_{j + 1}_L']] += wt * (1 - k); g.w[:, rg.id[f'fin_{j + 1}b_L']] += wt * k
+        out.append(g)
+    if body is not None:
+        a = np.linspace(0, 1, nu * 2 + 1); t = np.linspace(0, 1, nv + 1); A_, B_ = np.meshgrid(a, t, indexing='ij'); A_, B_ = A_.ravel(), B_.ravel(); top = np.where((A_ < .5)[:, None], w + (e - w) * (A_ * 2)[:, None], e + (s - e) * (A_ * 2 - 1)[:, None]); bot = T_[-1] * (1 - A_)[:, None] + A(body) * A_[:, None]; P = top + (bot - top) * (B_ * over)[:, None] - up[None] * (sag * 3 * B_ * sin(pi * A_))[:, None]; g = gm(gridm(P.reshape(nu * 2 + 1, nv + 1, 3)), mat); g.uv = np.stack([((A_ * 2 * .98 + 2)) / 4, .02 + .97 * B_], 1); g.w = np.zeros((len(P), len(rg.names))); n = len(T_); kf = (1 - A_) * B_; k = ssm(.35, .65, B_); g.w[:, rg.id[f'fin_{n}_L']] += kf * (1 - k); g.w[:, rg.id[f'fin_{n}b_L']] += kf * k; r = 1 - kf; at = ssm(.35, .65, A_); bodyk = ssm(.6, 1., A_) * B_; g.w[:, rg.id['chest']] += r * bodyk; g.w[:, rg.id['wing_1_L']] += r * (1 - bodyk) * at; g.w[:, rg.id['wing_2_L']] += r * (1 - bodyk) * (1 - at); out.append(g)
+    for g in out:
+        if (g.n @ up).mean() < 0: g.f = g.f[:, ::-1]; g.renorm()
+        g.card = True; g.base = g.v + g.n * .05; g.paint(dark)
+    return out
+def wing_arm(rg, W, r, mat, spur='Claw', seg=8, armour=None):
+    """bones under the membrane, leading edge thick, hooked thumb"""
+    w, e, s = [A(W[k], float) for k in 'wes']; T_ = [A(t, float) for t in W['f']]; o = []; up = unit(np.cross(T_[-1] - w, T_[0] - w)); up = up if up[2] > 0 else -up; q = W.get('bend', [0] * len(T_)); a = tubeg([s * 1.0, s * .55 + e * .45 + up * r * .4, e], np.array([1.5, 1.25, .8]) * r, mat, seg + 2, 9); b = tubeg([e, e * .6 + w * .4 + up * r * .2, w], np.array([.85, .95, .62]) * r, mat, seg + 1, 9); o += [rg.w1(a, 'wing_1_L'), rg.w1(b, 'wing_2_L')]
+    for i, t in enumerate(T_):
+        u = np.linspace(0, 1, 11); C = w + (t - w) * u[:, None] + up * (q[i] * 4 * u * (1 - u))[:, None]; rr = r * (.62 if i == 0 else .36) * (1 - .85 * u) + r * .22 * np.exp(-((u - .5) / .06) ** 2) * (1 if i else .4); g = tubeg(C, rr, mat, seg - (i > 0), up=up); k = ssm(.42, .58, ((g.v - w) @ unit(t - w)) / np.linalg.norm(t - w)); g.w = np.zeros((len(g.v), len(rg.names))); g.w[:, rg.id[f'fin_{i + 1}_L']] = 1 - k; g.w[:, rg.id[f'fin_{i + 1}b_L']] = k; o.append(g)
+    d = unit(w - e); o.append(rg.w1(horn([w, w + d * r * 1.6 + up * r * 1.0, w + d * r * 3.4 + up * r * .6, w + d * r * 4.6 - up * r * 1.0], np.array([.55, .42, .25, .02]) * r, spur, 8, 9), 'wing_2_L')); return o
+def wingpose(fold, flap=0., F=None, tw=0., curl=0.):
+    """fold 0 spread .. 1 folded along the body; flap degrees up; curl: tips bend with the air"""
+    F = F or dict(y1=58, y2=-112, fin=(128, 104, 82, 60), up=-28, p=-6, up2=0); o = {'wing_1_L': (F['p'] * fold + tw, F['y1'] * fold, -flap + F['up'] * fold), 'wing_2_L': (0, F['y2'] * fold, F['up2'] * fold - curl * .6)}
+    for i, a in enumerate(F['fin']): o[f'fin_{i + 1}_L'] = (0, a * fold, -curl); o[f'fin_{i + 1}b_L'] = (0, 0, -curl * 1.4)
+    return pose(o, {k[:-1] + 'R': (v[0], -v[1], -v[2]) for k, v in o.items()})
+# ------------------------------------------------------------------ feathered wings (modelled folded along +Y in their own frame, laid on any body)
+FW = [v3(0, 0, 0), v3(.40, 1.47, .20), v3(.44, -.20, -.20), v3(.40, 1.15, -.74)]
+class FWing:
+    """o = shoulder (left), R = axes (Y = where the folded tips point, X = outwards), k = size (1 = 3.7 m primaries)"""
+    def __init__(s, o, R, k, root='chest', np_=6, ns=4): s.o, s.R, s.k, s.root, s.np, s.ns = A(o, float), A(R, float), k, root, np_, ns; s.t = lambda p: s.o + A(p, float) @ s.R.T * k
+    def bones(s):
+        B = []; W0, W1, W2, W3 = FW
+        for sd, q in (('L', 1), ('R', -1)):
+            m = lambda p: s.t(p) * v3(q, 1, 1); B += [('wing_0_' + sd, s.root, m(W0), m(W0) + [0, .1, 0]), ('wing_1_' + sd, 'wing_0_' + sd, m(W0), m(W1)), ('wing_2_' + sd, 'wing_1_' + sd, m(W1), m(W2)), ('wing_3_' + sd, 'wing_2_' + sd, m(W2), m(W3))]
+            for i in range(s.np): p = W2 + (W3 - W2) * (.94 - .84 * i / max(1, s.np - 1)); B.append((f'pri_{i + 1}_{sd}', 'wing_3_' + sd, m(p), m(p + v3(0, 1.5, -.3))))
+            for i in range(s.ns): p = W2 + (W1 - W2) * (.12 + .75 * i / max(1, s.ns - 1)); B.append((f'sec_{i + 1}_{sd}', 'wing_2_' + sd, m(p), m(p + v3(0, 1.2, -.3))))
+        return B
+    def pose(s, t, flap=0., tw=0., lift=0.):
+        """0 folded .. 1 spread; angles are turned into the wing's frame"""
+        q = lambda a: a * t; a1, a2, a3 = q(-58), q(70), q(-80); o = {'wing_0_L': (0, 0, -88 * t - flap), 'wing_1_L': (a1, 0, 0), 'wing_2_L': (a2 - a1, 0, 0), 'wing_3_L': (a3 - a2, 0, 0)}
+        for i, a in enumerate(np.linspace(-82, -30, s.np)): o[f'pri_{i + 1}_L'] = (q(a) - a3 + tw * (i / s.np * 4 - 1), 0, 0)
+        for i, a in enumerate(np.linspace(-20, 3, s.ns)): o[f'sec_{i + 1}_L'] = (q(a) - a2, 0, 0)
+        from hum import euler
+        o = {k: euler(s.R @ E(*v) @ s.R.T) for k, v in o.items()}; return pose(o, {k[:-1] + 'R': (v[0], -v[1], -v[2]) for k, v in o.items()})
+    def build(s, rg, slate, grey, white, dens=1., arm='Skin', mat='Feather', bar=0.):
+        W0, W1, W2, W3 = FW; k = s.k; out = s.R @ unit(v3(1, .02, .25)); wl = []; d_ = lambda *v: s.R @ v3(*v)
+        for P, r, b in (((W0, W0 * .5 + W1 * .5 + [.05, 0, .05], W1), (.20, .16, .12), 'wing_1_L'), ((W1, W1 * .5 + W2 * .5, W2), (.12, .125, .10), 'wing_2_L'), ((W2, W2 * .5 + W3 * .5, W3), (.11, .085, .04), 'wing_3_L')):
+            g = tubeg([s.t(p) for p in P], A(r) * k, arm, 8, 7, tile=.8 * max(k, .4)); rg.w1(g, b); wl += [g, coat(g, .17 * k / dens ** .5, .42 * k, .20 * k, d_(.10, 1, -.55), mat, [4, 5, 6], 8, None, lambda P, N: white * .92 + 0 * P, np.random.RandomState(21), .10, .0, .22, .08, nx=1, ny=3, root=.45)]
+        def row(n, a, b, d0, d1, l0, l1, w, cols, c0, c1, bones, off, seed, bend=.05, tipc=1., raise_=.02, ny=5, jit=.02, side=0.):
+            n = max(4, int(round(n * dens))); r = np.random.RandomState(seed); u = (np.arange(n) + .5) / n; p = np.array([s.t(a + (b - a) * x) for x in u]) + out * off * k + r.randn(n, 3) * .012 * k; d = (A(d0) + (A(d1) - A(d0)) * u[:, None] + r.randn(n, 3) * jit) @ s.R.T; g = cards(p, d, out + r.randn(n, 3) * .04, (l0 + (l1 - l0) * u) * k * (1 + .05 * r.randn(n)), w * k / dens ** .6, mat, r.choice(cols, n), bend=bend, cup=.12, rgb=(c0 + (c1 - c0) * u[:, None]) * (1 + .13 * r.randn(n, 1)), tipc=tipc, raise_=raise_, rs=r, ny=ny, root=.5, side=side, nmix=.4); bi = [rg.id[bones[min(len(bones) - 1, int(x * len(bones)))]] for x in u]; w_ = np.zeros((n, len(rg.names))); w_[np.arange(n), bi] = 1; g.w = np.repeat(w_, g.per, 0); wl.append(g)
+        PR = [f'pri_{i + 1}_L' for i in range(s.np)]; SE = [f'sec_{i + 1}_L' for i in range(s.ns)]; F_, C_ = [0, 1, 2, 3], [4, 5, 6]
+        row(12, W3 + v3(0, .02, 0), W2 + v3(0, .15, -.05), (.02, 1, -.30), (.03, 1, -.52), 3.7, 2.9, .46, F_, slate * .8, slate * 1.25, PR, .0, 1, .06, v3(.75, .75, .8), ny=6, side=-.03); row(12, W2 + v3(0, .05, 0), W1 + v3(0, 0, .02), (.03, 1, -.50), (-.02, 1, -.34), 2.6, 2.2, .44, F_, slate * 1.15, slate * 1.7, SE, .07, 2, .08, v3(1.5, 1.5, 1.45)); row(15, W2 + v3(0, 0, .05), W1 + v3(0, .1, .06), (.04, 1, -.50), (0, 1, -.30), 1.65, 1.4, .40, [4, 5, 3], slate * 1.9, grey * .62, SE, .13, 3, .10, v3(1.6, 1.6, 1.5), ny=4); row(12, W3 + v3(0, -.2, .02), W2 + v3(0, 0, .02), (.03, 1, -.42), (.04, 1, -.55), 1.5, 1.35, .38, [4, 5, 3], slate * 1.2, slate * 2., PR, .08, 4, .10, v3(1.4, 1.4, 1.35), ny=4)
+        row(17, W2 + v3(0, -.06, .08), W1 + v3(0, .1, .11), (.05, 1, -.50), (0, 1, -.28), 1.05, .95, .32, C_, grey * .55, grey * .9, SE, .19, 5, .12, 1.3, .05, ny=3); row(20, W2 + v3(0, -.12, .10), W1 + v3(0, .05, .14), (.06, 1, -.42), (0, 1, -.2), .58, .60, .24, C_, grey * .9, white * .85, ['wing_2_L'], .22, 6, .14, 1., .10, ny=3, jit=.06); row(16, W2 + v3(.02, -.14, -.02), W3 + v3(0, -.3, .04), (.03, 1, -.62), (.05, 1, -.42), .62, .7, .25, C_, white * .8, grey, ['wing_3_L'], .14, 7, .14, 1., .08, ny=3, jit=.05); row(20, W0 + v3(-.05, -.25, .0), W1 + v3(-.15, .1, .06), (.13, 1, -.32), (.0, 1, -.32), .75, .95, .29, C_, white * .9, grey, ['wing_1_L'], .20, 8, .16, .85, .14, ny=3, jit=.09)
+        return wl + [g.mirror(rg) for g in wl]

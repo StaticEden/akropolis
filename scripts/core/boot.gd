@@ -38,11 +38,11 @@ func _clear_world() -> void:
 func _enter_world() -> void:
 	_clear_world()
 	var load_layer := CanvasLayer.new(); load_layer.layer = 100
-	var cr := ColorRect.new(); cr.color = Color("0d1018"); cr.set_anchors_preset(Control.PRESET_FULL_RECT)
+	var cr := ColorRect.new(); cr.color = Color("0b0c0f"); cr.set_anchors_preset(Control.PRESET_FULL_RECT)
 	var lb := Label.new(); lb.text = {"akropolis": "Akropolis", "skylands": "The Hesperid Skylands", "eclipse_palace": "The Eclipse Palace"}.get(Game.map_id, ""); lb.set_anchors_preset(Control.PRESET_FULL_RECT)
 	lb.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; lb.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	lb.add_theme_font_size_override("font_size", 40); lb.add_theme_color_override("font_color", Color("e9dfc8"))
-	if ResourceLoader.exists("res://assets/fonts/AlegreyaSans-700.ttf"): lb.add_theme_font_override("font", UIStyle.font(800, true))
+	if ResourceLoader.exists("res://assets/fonts/MarcellusSC-400.ttf"): lb.add_theme_font_override("font", load("res://assets/fonts/MarcellusSC-400.ttf"))
 	load_layer.add_child(cr); load_layer.add_child(lb); add_child(load_layer)
 	if _screen: _screen.queue_free(); _screen = null
 	await get_tree().process_frame

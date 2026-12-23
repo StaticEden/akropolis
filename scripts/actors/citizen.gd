@@ -4,7 +4,7 @@ extends CharacterBody3D
 
 const LINES := {"akropolis": ["I heard the statue up north is angry again.", "Is that a boombox? At this hour?", "My cousin is a column. Load-bearing. We are very proud.", "Three olives for a gold piece! In this economy!", "Somebody should do something about the crabs. Not me. Somebody.", "Do you smell grilling?", "The wizard owes me money. The wizard says I owe him shadows.", "Nice weather for heroism.", "I only came out for bread. That was Tuesday.", "Kassandros told me he let you win.", "They say the sky has a hole in it. Drafty, I bet.", "Love the outfit. Did it hurt?", "The intern saved us again. She looked tired.", "I am not lost. I am browsing."],
 	"skylands": ["Mind the edge. And the other edge.", "I dropped a sandwich last week. Hope someone enjoyed it.", "Hear the bells? That is the sound of not falling.", "My island drifted. The commute is terrible now.", "Aello used to sing at my birthday.", "Tourists always look down. Then they sit down.", "The clouds were very polite about my hat."]}
-const SETS := ["cafe", "yukata", "ragged", "grove", "hype", "royal", "techwear"]
+const SETS := ["cafe", "ragged", "grove", "cafe", "yukata", "royal"]
 var center := Vector3.ZERO
 var roam := 16.0
 var model: CharacterModel
@@ -17,9 +17,9 @@ var _speed := 1.5
 var _yaw := 0.0
 
 static func spawn_crowd(map_id: String, parent: Node) -> void:
-	var spots: Array = {"akropolis": [[Vector3(0, 0, 14), 17.0, 9]], "skylands": []}.get(map_id, [])
+	var spots: Array = {"akropolis": [[Vector3(0, 0, 14), 17.0, 5]], "skylands": []}.get(map_id, [])
 	if map_id == "skylands":
-		for n in parent.get_tree().get_nodes_in_group("npc"): if n.id == "elder_nimbus": spots = [[n.global_position, 11.0, 5]]
+		for n in parent.get_tree().get_nodes_in_group("npc"): if n.id == "elder_nimbus": spots = [[n.global_position, 11.0, 3]]
 	var rng := RandomNumberGenerator.new(); rng.seed = 77
 	for s in spots:
 		for i in int(s[2]):
@@ -40,19 +40,17 @@ func _build(rng: RandomNumberGenerator, i: int) -> void:
 	var cs := CollisionShape3D.new(); var cap := CapsuleShape3D.new(); cap.radius = 0.35; cap.height = 1.7; cs.shape = cap; cs.position.y = 0.85; add_child(cs)
 	model = CharacterModel.new(); add_child(model)
 	var race: String = DB.RACES.keys()[i % 4]
-	var hues := ["3a2a20", "f2c14e", "e0559a", "4a7fe0", "e8e4f0", "c8402f", "5fc7a8", "8a55d8", "ff8a4c"]
-	model.setup({"race": race, "hair": rng.randi_range(1, 12), "eye_style": rng.randi_range(0, 1), "build": rng.randf_range(0.0, 0.7), "height": rng.randf_range(0.93, 1.06), "skin": DB.RACES[race]["skin"][rng.randi() % 6], "hair_color": hues[(i * 4 + 1) % 9], "eye_color": hues[(i * 2 + 3) % 9], "accent": "e0b040"})
-	var st: String = SETS[i % SETS.size()]
-	if not ResourceLoader.exists("res://assets/models/gear/%s_body.glb" % st): st = "grove"
-	var tone := [Color("f4f1ea"), Color("2a72d4"), Color("e8743b"), Color("6d8a3a"), Color("ff8fb8"), Color("1fa79a"), Color("ffd23f")]
-	model.set_equipment(Npc.outfit({"gear": st, "no_head": true, "dye": [tone[(i * 3 + 2) % 7], tone[(i * 5) % 7]]}))
+	var f := i % 2 == 0
+	model.simple = true
+	model.setup({"race": race, "sex": "f" if f else "m", "face": rng.randi_range(1, 6), "hair": [2, 7, 11, 14, 12, 3][rng.randi() % 6] if f else [5, 13, 8, 1, 10, 6][rng.randi() % 6], "build": rng.randf_range(0.0, 0.8), "height": rng.randf_range(0.94, 1.03), "skin": DB.RACES[race]["skin"][rng.randi() % 6], "hair_color": SocialData.HAIR_COL[rng.randi() % SocialData.HAIR_COL.size()], "eye_color": SocialData.EYES[rng.randi() % SocialData.EYES.size()], "accent": "d9a640"})
+	model.set_equipment(Npc.outfit({"gear": SETS[i % SETS.size()], "no_head": true, "dye": (SocialData.DYES[(i * 3 + 1) % SocialData.DYES.size()] as Array).map(func(x): return Color(x))}))
 	_speed = rng.randf_range(1.2, 1.9)
 	_wait = rng.randf() * 6.0
 	_yaw = rng.randf() * TAU
 	_goal = global_position
-	_bubble = Label3D.new(); _bubble.billboard = BaseMaterial3D.BILLBOARD_ENABLED; _bubble.position.y = 2.25; _bubble.font_size = 44; _bubble.pixel_size = 0.0042; _bubble.outline_size = 14
-	_bubble.modulate = Color("fff8ea"); _bubble.outline_modulate = Color("241a38"); _bubble.width = 620; _bubble.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART; _bubble.visible = false
-	if ResourceLoader.exists("res://assets/fonts/AlegreyaSans-700.ttf"): _bubble.font = load("res://assets/fonts/AlegreyaSans-700.ttf")
+	_bubble = Label3D.new(); _bubble.billboard = BaseMaterial3D.BILLBOARD_ENABLED; _bubble.position.y = 2.25; _bubble.font_size = 40; _bubble.pixel_size = 0.0036; _bubble.outline_size = 10
+	_bubble.modulate = Color("f3eee0"); _bubble.outline_modulate = Color(0.05, 0.05, 0.06, 0.8); _bubble.width = 620; _bubble.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART; _bubble.visible = false
+	if ResourceLoader.exists("res://assets/fonts/Commissioner-500.ttf"): _bubble.font = load("res://assets/fonts/Commissioner-500.ttf")
 	add_child(_bubble)
 
 func _physics_process(dt: float) -> void:

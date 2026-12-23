@@ -3,7 +3,7 @@ import fnmatch, importlib, os, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
 ALL = {}
-for m in ('icons_ui', 'icons_items', 'icons_abilities', 'icons_cos'):
+for m in ('icons_ui', 'icons_items', 'icons_abilities'):
     try:
         ALL.update(importlib.import_module(m).R)
     except ImportError as e:

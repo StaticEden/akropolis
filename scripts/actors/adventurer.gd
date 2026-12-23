@@ -159,7 +159,8 @@ func _party(dt: float, p) -> void:
 		var far: float = p.global_position.distance_to(global_position)
 		if far > 38.0: _hop(); return
 		if state == "fight": state = "follow"
-		if far > 5.0 or (model.current == "run" and not _near(g, 0.9)): if not _run_to(g, 0.9, 6.6 if far > 7.0 else 5.6, dt): if _stuck > 2.0: _hop()
+		if far > 5.0 or (model.current == "run" and not _near(g, 0.9)):
+			if not _run_to(g, 0.9, 6.6 if far > 7.0 else 5.6, dt) and _stuck > 2.0: _hop()
 		elif model.current in ["run", "walk", "combat_idle"]: model.play("idle")
 		return
 	state = "fight"; target = foe; _fighting = 4.0
@@ -176,7 +177,9 @@ func _party(dt: float, p) -> void:
 	var reach: float = (13.0 if cls in RANGED else 1.7) + foe.radius
 	var ring := Vector3(foe.global_position.x + cos(_side) * reach * 0.86, 0, foe.global_position.z + sin(_side) * reach * 0.86)
 	var df := Vector2(foe.global_position.x - global_position.x, foe.global_position.z - global_position.z).length()
-	if df > reach + 1.0: _run_to(ring, 0.7, 6.0, dt); if _stuck > 2.5: _stuck = 0.0; _side += 1.3
+	if df > reach + 1.0:
+		_run_to(ring, 0.7, 6.0, dt)
+		if _stuck > 2.5: _stuck = 0.0; _side += 1.3
 	else:
 		_face(foe.global_position); _hit -= dt
 		if model.current in ["run", "walk"]: model.play("combat_idle")

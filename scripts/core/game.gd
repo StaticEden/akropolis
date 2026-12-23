@@ -349,7 +349,7 @@ func appearance(over := {}) -> Dictionary:
 			eq.erase(s)
 			var m := "%s_%s" % [set_id, s]
 			if DB.ITEMS.has(m): eq[s] = DB.ITEMS[m].duplicate()
-			elif (ResourceLoader.exists("res://assets/models/gear/%s_m.glb" % m) or ResourceLoader.exists("res://assets/models/gear/%s.glb" % m)):
+			elif (ResourceLoader.exists("res://assets/models/gear/%s_m.glb" % m) or ResourceLoader.exists("res://assets/models/gear/%s_m.glb" % m)):
 				eq[s] = _piece(m, s, COS_DYES.get(set_id, ["ffffff", "ffffff"]).map(func(x): return Color(x)))
 	var h: Dictionary = c.call("head")
 	if h.has("gear_head"): eq["head"] = DB.ITEMS[h["gear_head"]].duplicate()

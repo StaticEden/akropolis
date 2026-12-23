@@ -11,7 +11,7 @@ def vents(M, x, y, w, h, n, gap, hf, a=0.):
     return O
 @wear('grill', 'body')
 def _(c):
-    P = Piece(c); k = c.k; z = Zs(c); J = c.J; belt = z['waist'] - .02 * k; q = jacket(c, z['hip'] - .01 * k, 1.9, off=lambda o: .013 + .008 * ss(belt, z['hip'], o.z) * (1 - o.armw), belt=belt, L=.030, stiff=1.7); P.add('Secondary.quilt', rim_of(q, 1, .004)); u = Under(q); t = Under(noarm(q)); W_ = (.175 if not c.f else .150) * k
+    P = Piece(c); k = c.k; z = Zs(c); J = c.J; belt = z['waist'] - .02 * k; q = jacket(c, z['hip'] - .01 * k, 1.9, off=lambda o: .013 + .008 * ss(belt, z['hip'], o.z) * (1 - o.armw), belt=belt, L=.030, stiff=1.7); throat(P, c); P.add('Secondary.quilt', rim_of(q, 1, .004)); u = Under(q); t = Under(noarm(q)); W_ = (.175 if not c.f else .150) * k
     # breast and back plates like a furnace door
     for th, sg in ((0, 1), (180, 0)):
         M = fmap(c, t, z['chest'] + .035 * k, th, (.26 * k, .24 * k), .020, 2.6); pl = plate(M, shape((-W_ * .55, .115 * k), (0, .080 * k, 1), (W_ * .55, .115 * k), (W_ * .86, .10 * k), (W_ * .84, .045 * k, 1), (W_, .0), (W_ * .98, -.10 * k), (W_ * .55, -.155 * k), (-W_ * .55, -.155 * k), (-W_ * .98, -.10 * k), (-W_, .0), (-W_ * .84, .045 * k, 1), (-W_ * .86, .10 * k)), D, S_, .010, .0035, .008, .028, .012 if sg else .006)

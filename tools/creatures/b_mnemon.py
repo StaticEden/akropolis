@@ -4,9 +4,9 @@ from b_kolossus import *
 def mnemon():
     stonemats(); own('Molten', 'molten', '#ffffff', 1., 0., cut=.0, emi=(3., 3., 3.), emitex='molten_emi.jpg')
     H = 2.10; h = Human('m', .86, .34, H, prop=1., loc={'torso/torso-muscle-pectoral': .7, 'stomach/stomach-tone': 1., 'torso/torso-vshape': .3, 'hands/*-hand-scale': .25}); J = h.J; k = h.k; B0 = MeshSDF(h.g.v, h.g.f, .015, .09); nz = J['neck'][2] + .02; sh, el, wr = J['shoulder'], J['elbow'], J['wrist']; LFT = .22       # raise the body on the plinth
-    armg = h.part('upper_arm_L', 'lower_arm_L', 'hand_L', 'fingers_L', 'fingers2_L', 'thumb_L', 'shoulder_L', thr=.35); bs_ = MeshSDF(armg.v, armg.f, .012, .10)
+    armg = h.part('upper_arm_L', 'lower_arm_L', 'hand_L', 'fingers_L', 'fingers2_L', 'thumb_L', 'shoulder_L', thr=.35); bg_ = MeshSDF(armg.v, armg.f, .012, .10); cl_ = [sh, sh * .5 + el * .5, el, wr, J['knuckle'], J['ftip'] + (J['ftip'] - J['knuckle']) * .3]; bs_ = lambda P: np.maximum(bg_(P), chain(P, cl_, A([.105, .085, .070, .055, .075, .060]) * k * 1.15, .02))
     # two more pairs: turned about the spine and lowered
-    T2 = (E(4, 34, 14), sh + v3(-.03, .075, -.175) * k); T3 = (E(8, 62, 30), sh + v3(-.055, .125, -.33) * k); fw = lambda T, p: (A(p) - sh) @ T[0].T + T[1]; bw = lambda T, P: (P - T[1]) @ T[0] + sh
+    T2 = (E(-14, 26, -6), sh + v3(-.03, .075, -.175) * k); T3 = (E(-22, 40, 12), sh + v3(-.055, .125, -.33) * k); fw = lambda T, p: (A(p) - sh) @ T[0].T + T[1]; bw = lambda T, P: (P - T[1]) @ T[0] + sh
     ex = []; ch = {}
     for n, T in (('b', T2), ('c', T3)):
         for s_, q in (('_L', 1), ('_R', -1)):

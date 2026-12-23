@@ -39,7 +39,7 @@ func _make(i: int) -> Dictionary:
 	while roster.any(func(r): return r["name"] == nm): nm = "%s %s" % [(D.FIRST_F if f else D.FIRST_M)[_rng.randi() % 24], D.LAST[_rng.randi() % D.LAST.size()]]
 	var cs := ["samurai", "wizard", "dancer", "grill", "crackhead", "magical", "vagabond", "samurai", "wizard"]
 	var c: String = cs[_rng.randi() % cs.size()]
-	var lv := _rng.randi_range(2, 9) if c == "vagabond" else [20, 20, 20, _rng.randi_range(10, 19), _rng.randi_range(10, 19), _rng.randi_range(3, 12)][_rng.randi() % 6]
+	var lv: int = _rng.randi_range(2, 9) if c == "vagabond" else [20, 20, 20, _rng.randi_range(10, 19), _rng.randi_range(10, 19), _rng.randi_range(3, 12)][_rng.randi() % 6]
 	if c == "samurai": lv = maxi(lv, 10)
 	var g: String = ["OWL", "OWL", "SALT", "BREAD", "NOON", "VEIL", "", ""][_rng.randi() % 8]
 	var race: String = ["akropolitan", "akropolitan", "akropolitan", "fennari", "fennari", "fennari", "cindral", "marmoreal"][_rng.randi() % 8]
@@ -264,7 +264,10 @@ func _send_one() -> void:
 	var a := TAU * randf(); var q: Vector3 = s.global_position + Vector3(cos(a), 0, sin(a)) * randf_range(13.0, 19.0); q.y = Game.world.ground_height(q.x, q.z)
 	var idle := live.values().filter(func(x): return is_instance_valid(x) and x.state == "spot" and not x.in_party() and x.hunt_goal == Vector3.INF)
 	var r: Dictionary
-	if live.size() >= _cap() and not idle.is_empty(): var w: Adventurer = idle.pick_random(); r = entry(w.id); w.leave(true); await get_tree().create_timer(2.0, false).timeout; if live.has(r["id"]): return
+	if live.size() >= _cap() and not idle.is_empty():
+		var w: Adventurer = idle.pick_random(); r = entry(w.id); w.leave(true)
+		await get_tree().create_timer(2.0, false).timeout
+		if live.has(r["id"]) or hunt["state"] == "waiting": return
 	else:
 		var free := roster.filter(func(x): return not live.has(x["id"]) and x["level"] >= 8); if free.is_empty(): return
 		r = free.pick_random()

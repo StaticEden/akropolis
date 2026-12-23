@@ -59,7 +59,7 @@ func _ready() -> void:
 				else: print("ERROR no action ", w[0])
 			piv.rotation_degrees.y = float(w[2]) if w.size() > 2 else 20.0
 			var el := deg_to_rad(float(a.get("el", "8"))); var d := r / tan(deg_to_rad(13)) / z * 0.9; var tgt := Vector3(float(w[5]) if w.size() > 5 else 0.0, mid.y + (float(w[4]) if w.size() > 4 else 0.0), 0); cam.position = tgt + Vector3(0, sin(el), cos(el)) * d; cam.position.y = maxf(cam.position.y, 0.05); cam.look_at(tgt)
-			for i in 4: await get_tree().process_frame
+			for i in 2: await get_tree().process_frame
 			await RenderingServer.frame_post_draw
 			var g := vp.get_texture().get_image(); g.convert(Image.FORMAT_RGB8); im.blit_rect(g, Rect2i(0, 0, cw, ch), Vector2i((k % cols) * cw, (k / cols) * ch)); k += 1
 		piv.queue_free()

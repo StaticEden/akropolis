@@ -291,3 +291,78 @@ metadata/jump = true
 transform = Transform3D(-0.85689, 0, -0.51550, 0, 1, 0, 0.51550, 0, -0.85689, 21.000, 79.020, -192.000)
 metadata/chest_id = "sky_stage"
 metadata/tier = 2
+
+[node name="Hunt_sky" type="Marker3D" parent="Markers" groups=["hunt_spot"]]
+transform = Transform3D(-0.61887, 0, -0.78549, 0, 1, 0, 0.78549, 0, -0.61887, 158.000, 60.020, -24.000)
+metadata/hunt_id = "hunt_sky"
+metadata/radius = 25.0
+
+[node name="Social_001_bench" type="Marker3D" parent="Markers" groups=["social_spot"]]
+transform = Transform3D(0.88295, 0, 0.46947, 0, 1, 0, -0.46947, 0, 0.88295, 10.136, 46.020, 120.128)
+metadata/kind = "bench"
+metadata/seat = 0.46
+
+[node name="Social_002_bench" type="Marker3D" parent="Markers" groups=["social_spot"]]
+transform = Transform3D(0.88295, 0, 0.46947, 0, 1, 0, -0.46947, 0, 0.88295, 11.019, 46.020, 119.658)
+metadata/kind = "bench"
+metadata/seat = 0.46
+
+[node name="Social_003_bench" type="Marker3D" parent="Markers" groups=["social_spot"]]
+transform = Transform3D(-0.34202, 0, -0.93969, 0, 1, 0, 0.93969, 0, -0.34202, -21.000, 45.916, 91.824)
+metadata/kind = "bench"
+metadata/seat = 0.46
+
+[node name="Social_004_bench" type="Marker3D" parent="Markers" groups=["social_spot"]]
+transform = Transform3D(-0.34202, 0, -0.93969, 0, 1, 0, 0.93969, 0, -0.34202, -21.342, 45.931, 92.764)
+metadata/kind = "bench"
+metadata/seat = 0.46
+
+[node name="Social_005_bench" type="Marker3D" parent="Markers" groups=["social_spot"]]
+transform = Transform3D(-0.34202, 0, 0.93969, 0, 1, 0, -0.93969, 0, -0.34202, 21.342, 46.000, 92.764)
+metadata/kind = "bench"
+metadata/seat = 0.46
+
+[node name="Social_006_bench" type="Marker3D" parent="Markers" groups=["social_spot"]]
+transform = Transform3D(-0.34202, 0, 0.93969, 0, 1, 0, -0.93969, 0, -0.34202, 21.000, 45.977, 91.824)
+metadata/kind = "bench"
+metadata/seat = 0.46
+
+[node name="Social_007_circle" type="Marker3D" parent="Markers" groups=["social_spot"]]
+transform = Transform3D(-0.38942, 0, -0.92106, 0, 1, 0, 0.92106, 0, -0.38942, 4.421, 45.952, 143.889)
+metadata/kind = "circle"
+
+[node name="Social_008_circle" type="Marker3D" parent="Markers" groups=["social_spot"]]
+transform = Transform3D(-0.60295, 0, 0.79778, 0, 1, 0, -0.79778, 0, -0.60295, 2.702, 45.955, 144.103)
+metadata/kind = "circle"
+
+[node name="Social_009_circle" type="Marker3D" parent="Markers" groups=["social_spot"]]
+transform = Transform3D(0.99237, 0, 0.12328, 0, 1, 0, -0.12328, 0, 0.99237, 3.377, 46.009, 142.508)
+metadata/kind = "circle"
+
+[node name="Social_010_circle" type="Marker3D" parent="Markers" groups=["social_spot"]]
+transform = Transform3D(-0.38942, 0, -0.92106, 0, 1, 0, 0.92106, 0, -0.38942, -8.579, 45.612, 146.889)
+metadata/kind = "circle"
+
+[node name="Social_011_circle" type="Marker3D" parent="Markers" groups=["social_spot"]]
+transform = Transform3D(-0.92106, 0, 0.38942, 0, 1, 0, -0.38942, 0, -0.92106, -9.889, 45.545, 147.421)
+metadata/kind = "circle"
+
+[node name="Social_012_circle" type="Marker3D" parent="Markers" groups=["social_spot"]]
+transform = Transform3D(0.38942, 0, 0.92106, 0, 1, 0, -0.92106, 0, 0.38942, -10.421, 45.611, 146.111)
+metadata/kind = "circle"
+
+[node name="Social_013_circle" type="Marker3D" parent="Markers" groups=["social_spot"]]
+transform = Transform3D(0.92106, 0, -0.38942, 0, 1, 0, 0.38942, 0, 0.92106, -9.111, 45.695, 145.579)
+metadata/kind = "circle"
+
+[node name="Social_014_stand" type="Marker3D" parent="Markers" groups=["social_spot"]]
+transform = Transform3D(-0.35898, 0, -0.93335, 0, 1, 0, 0.93335, 0, -0.35898, -33.500, 45.703, 126.500)
+metadata/kind = "stand"
+
+[node name="Social_015_stand" type="Marker3D" parent="Markers" groups=["social_spot"]]
+transform = Transform3D(-0.99584, 0, 0.09108, 0, 1, 0, -0.09108, 0, -0.99584, -3.000, 45.692, 152.800)
+metadata/kind = "stand"
+
+[node name="Social_016_stand" type="Marker3D" parent="Markers" groups=["social_spot"]]
+transform = Transform3D(-0.99405, 0, -0.10894, 0, 1, 0, 0.10894, 0, -0.99405, 4.000, 45.994, 156.500)
+metadata/kind = "stand"

@@ -247,6 +247,7 @@ const JUNK := {"junk_tusk": ["Olive-Branch Tusk", 6], "junk_shard": ["Painted Sh
 const RARE_NAMES := ["", "Fine ", "Heroic ", "Mythic "]
 
 func _init() -> void:
+	MONSTERS.merge(SocialData.BEASTS)
 	NPCS.merge(Story.NPCS)
 	QUESTS.merge(Story.QUESTS)
 	SHOPS.merge(Story.SHOPS)

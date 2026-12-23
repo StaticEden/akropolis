@@ -4,7 +4,7 @@ extends Node
 ## Then: python3 tools/ui/frame_items.py /some/dir assets/icons
 
 const PX := 320
-const SHOTS := {"head": [1.66, 0.40, 0.55], "body": [1.18, 0.86, 0.45], "hands": [0.86, 0.36, 0.75], "legs": [0.60, 1.02, 0.40], "feet": [0.17, 0.50, 0.85]} ## middle height, frame size, yaw
+const SHOTS := {"head": 0.55, "body": 0.45, "hands": 0.75, "legs": 0.40, "feet": 0.85} ## which way each piece is turned
 var out := "/tmp/items"
 var only: PackedStringArray = []
 var match_ := ""
@@ -39,11 +39,13 @@ func _ready() -> void:
 	piv = Node3D.new()
 	vp.add_child(piv)
 	await _all()
-	print("SHOOT done ", count)
+	print("SHOT all ", count)
 	get_tree().quit()
 
 
 func _want(k: String, id: String) -> bool:
+	if FileAccess.file_exists("%s/%s.png" % [out, id]): # already taken: a stopped run goes on where it was
+		return false
 	return (only.is_empty() or only.has(k)) and (match_ == "" or match_ in id)
 
 
@@ -82,7 +84,7 @@ func _all() -> void:
 			done[m] = true
 			await _thing(m, "res://assets/models/weapons/%s.glb" % m, 0.35, -0.72)
 	for i in CharacterModel.HAIR_COUNT:
-		if _want("hair", "hair"):
+		if _want("hair", "cos_hair_%02d" % (i + 1)):
 			var l := look.duplicate()
 			l.hair = i + 1
 			await _person("cos_hair_%02d" % (i + 1), l, {}, 1.66, 0.44, 0.55)
@@ -129,19 +131,27 @@ func _gear(id: String, look: Dictionary, eq: Dictionary, slot: String) -> void:
 	m.set_equipment(eq)
 	await get_tree().process_frame
 	var keep: Array = m.gear_nodes.get(slot, [])
-	for n in m.skel.find_children("*", "MeshInstance3D", false, false):
-		n.visible = n in keep
-	var sh: Array = SHOTS[slot]
-	piv.rotation.y = sh[2]
-	_look(sh[0], sh[1])
-	if slot == "hands": # one hand fills the frame better than two
-		cam.position.x = 0.0
-		cam.h_offset = 0.0
-		var b := m.skel.find_bone("hand_L")
-		if b >= 0:
-			var p := m.skel.global_transform * m.skel.get_bone_global_pose(b).origin
-			cam.look_at_from_position(p + Vector3(0, 0.25, 4), p)
-			cam.size = 0.42
+	for n: Node in m.find_children("*", "MeshInstance3D", true, false):
+		n.visible = keep.any(func(k: Node) -> bool: return k == n or k.is_ancestor_of(n))
+	piv.rotation.y = SHOTS[slot]
+	_look(0.95, 2.2)
+	for i in 3:
+		await get_tree().process_frame
+	await RenderingServer.frame_post_draw
+	var im := vp.get_texture().get_image()
+	var r := im.get_used_rect()
+	if r.size.x < 2:
+		print("ERROR nothing to see: ", id)
+		return
+	if slot == "hands": # one glove fills the frame better than two far apart
+		var x := r.position.x
+		while x < r.end.x and im.get_region(Rect2i(x, r.position.y, 1, r.size.y)).get_used_rect().size.x > 0:
+			x += 1
+		r = Rect2i(r.position.x, r.position.y, maxi(x - r.position.x, 4), r.size.y)
+	var k := 2.2 / PX
+	var c := (Vector2(r.position) + Vector2(r.size) * 0.5 - Vector2.ONE * PX * 0.5) * k
+	cam.global_position += cam.global_basis.x * c.x - cam.global_basis.y * c.y
+	cam.size = maxf(r.size.x, r.size.y) * k * 1.1
 	await _snap(id)
 
 

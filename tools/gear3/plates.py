@@ -185,12 +185,12 @@ def loop(u, c, z, w=.045, t=.0045, lift=.002, tilt=0., centre=None, n=40, **k):
     """belt round the trunk at height z(angle) or z; tilt lifts its left side"""
     th = np.arange(n) / n * 2 * np.pi - np.pi; D = np.stack([np.sin(th), -np.cos(th), 0 * th], 1); o = A(0, c.ym, 0) if centre is None else np.asarray(centre, float); zz = z(th) if callable(z) else np.full(n, float(z)); P = np.stack([D[:, 0], D[:, 1], zz + tilt * D[:, 0]], 1) * A(1, 1, 1) + o * A(1, 1, 0); t_, k_, _ = u.t.rays(P * A(0, 0, 1) + o * A(1, 1, 0) + D * .5, -D, .5); r = np.where(k_ >= 0, .5 - t_, .15)[:, None]; P = o * A(1, 1, 0) + D * (r + .01) + A(0, 0, 1) * P[:, 2:]; return Strap(u, P, w, t, lift, True, **k)
 # ---------------------------------------------------------------- skirts and coat tails
-def hang(c, q, soft=1., side=.72, split=True):
+def hang(c, q, soft=1., side=.93, split=True):
     """weights for cloth that hangs from the hips: front and back follow their cloth bones, the sides the thighs"""
-    k = c.k; x, y, z = q.p.T; r = np.hypot(x, y - c.ym).clip(1e-6); co = -(y - c.ym) / r; hip = c.J['hip'][2]; t = ss(hip + .05 * k, hip - .20 * k, z) * soft; F = ss(.35, .92, co); B = ss(.30, .90, -co); S = 1 - np.maximum(F, B); lo = ss(.74 * k, .52 * k, z); w = np.zeros_like(q.w); w[:, ID['hips']] = 1 - t; add = lambda n, v: w.__setitem__((slice(None), ID[n]), w[:, ID[n]] + v)
+    k = c.k; x, y, z = q.p.T; r = np.hypot(x, y - c.ym).clip(1e-6); co = -(y - c.ym) / r; hip = c.J['hip'][2]; t = ss(hip + .05 * k, hip - .20 * k, z) * soft; F = ss(.74, .985, co); B = ss(.58, .97, -co); S = 1 - np.maximum(F, B); lo = ss(.74 * k, .52 * k, z); w = np.zeros_like(q.w); w[:, ID['hips']] = 1 - t; add = lambda n, v: w.__setitem__((slice(None), ID[n]), w[:, ID[n]] + v)
     for b, m in (('front', F), ('back', B)): add(f'cloth_{b}_1', t * m * (1 - lo)); add(f'cloth_{b}_2', t * m * lo)
     L = ss(-.03, .03, x); add('upper_leg_L', t * S * L * side); add('upper_leg_R', t * S * (1 - L) * side); add('hips', t * S * (1 - side)); o = q.copy(); o.w = w; return o
-def skirt(c, u, z0, z1, th=(-180, 180), flare=.10, off=.012, L=.03, ease=1.12, pleat=None, clear=.03, sim=True, steps=170, kb=.06, legs=None, side=.72, seed=.004, fold=0., g=.0006, soft=1., grow_=None, waves=None, keep=.6):
+def skirt(c, u, z0, z1, th=(-180, 180), flare=.10, off=.012, L=.03, ease=1.12, pleat=None, clear=.03, sim=True, steps=170, kb=.06, legs=None, side=.93, seed=.004, fold=0., g=.0006, soft=1., grow_=None, waves=None, keep=.6):
     """a hanging panel from height z0 to z1 (numbers or functions of the angle in degrees, 0 = front, 90 = left side) over the angle range th. flare = extra radius at the hem per metre; ease = surplus width at the hem, it turns into folds"""
     f = lambda v, a: np.broadcast_to(v(a) if callable(v) else float(v), a.shape).astype(float); cl = th[1] - th[0] >= 359.9; o = A(0, c.ym, 0); rm = .2; n = max(4, int(np.radians(th[1] - th[0]) * (rm + .06) / L * (1.0 + (ease - 1) * .5))); a = np.linspace(*th, n + 1); a = a[:-1] if cl else a; Z0, Z1 = f(z0, a), f(z1, a); m = max(3, int((Z0 - Z1).max() / L)); T = np.linspace(0, 1, m + 1)[:, None]; Z = Z0 + (Z1 - Z0) * T; R = np.radians(a); D = np.stack([np.sin(R), -np.cos(R), 0 * R], 1); 
     def cast(w, zz, dflt, far=.6): O = o + D[None] * far + zz[..., None] * A(0, 0, 1); t, k, _ = w.t.rays(O.reshape(-1, 3), np.broadcast_to(-D, O.shape).reshape(-1, 3), far); return np.where(k >= 0, far - t, dflt).reshape(zz.shape)
@@ -207,6 +207,15 @@ def skirt(c, u, z0, z1, th=(-180, 180), flare=.10, off=.012, L=.03, ease=1.12, p
     q = hang(c, q, soft, side); _, _, gg = u.near(np.c_[q.p[:, :2], np.maximum(q.p[:, 2], Z0.min() - .02)]); d = gg(u.d); _, _, g2 = (legs or c.u('legs')).near(q.p); d2 = g2((legs or c.u('legs')).d); k = ss(0, .25, Z0.max() - q.p[:, 2])[:, None]; q.m = {'build': q.p + d * (1 - k) + np.where(np.abs(d2) > np.abs(d), d2, d) * k * A(1, 1, 0)}; s = soften(q, 4); s.w = q.w; return thin(s, keep, 4e-9) if keep < 1 else s
 def _flipto(q, n): x = q.p[q.f]; f = np.cross(x[:, 1] - x[:, 0], x[:, 2] - x[:, 0]); return q if (f @ n).sum() > 0 else _flip(q)
 # ---------------------------------------------------------------- the finished piece
+class Pack(glbw.Glb):
+    """the shared writer with 8-bit weights and joints, 16-bit indices and no shape normals: a third smaller"""
+    def mesh(s, name, prims, morphs=()):
+        P = []; up = glbw.up
+        for mt, d in prims:
+            k = np.argsort(-d['w'], 1)[:, :4]; w = np.take_along_axis(d['w'], k, 1); w = np.where(w < .006, 0, w); w /= w.sum(1, keepdims=True).clip(1e-9); q = np.round(w * 255); q[:, 0] += 255 - q.sum(1); n = len(d['p']); big = n > 65000
+            a = dict(POSITION=s.acc(up(d['p']), 'VEC3', tgt=34962, mm=True), NORMAL=s.acc(up(d['n']), 'VEC3', tgt=34962), TEXCOORD_0=s.acc(np.c_[d['uv'][:, 0], 1 - d['uv'][:, 1]], 'VEC2', tgt=34962), COLOR_0=s.acc(np.clip(np.round(d['c'] * 255), 0, 255), 'VEC4', 5121, tgt=34962, norm=True), JOINTS_0=s.acc(np.where(q > 0, k, 0), 'VEC4', 5121, tgt=34962), WEIGHTS_0=s.acc(q, 'VEC4', 5121, tgt=34962, norm=True))
+            P.append(dict(attributes=a, indices=s.acc(d['f'].reshape(-1), 'SCALAR', 5125 if big else 5123, tgt=34963), material=s.mat(mt), targets=[dict(POSITION=s.acc(up(d['m'][m][0]), 'VEC3', tgt=34962, mm=True)) for m in morphs]))
+        s.j['meshes'].append(dict(name=name, primitives=P, weights=[0.] * len(morphs), extras=dict(targetNames=list(morphs)))); s.j['nodes'].append(dict(name=name, mesh=len(s.j['meshes']) - 1, skin=0)); s.j['nodes'][0]['children'].append(len(s.j['nodes']) - 1)
 SCUFF = dict(dark=.52, steel=.45, bronze=.45, brass=.40, silver=.2)
 class Piece:
     def __init__(s, c): s.c = c; s.I = []; s.T = {}
@@ -220,10 +229,10 @@ class Piece:
             n = len(q.p); g = q.copy(); g.w = b.w[i:i + n]; g.m = {'build': b.m['build'][i:i + n]}; i += n; s.add(m, g, crease, wear)
             if mir: s.add(m, mirror(g), crease, wear)
     def under(s, *extra): return Under(join([i[1] for i in s.I] + list(extra)))
-    def finish(s, name, ao=True, nd=72, budget=15000):
+    def finish(s, name, ao=True, nd=48, budget=15000):
         # faces buried under other layers go first, then the big cloth parts are thinned to the budget
         s.I = [i for i in s.I if len(i[1].f)]; allq = join([Part(i[1].p, i[1].f) for i in s.I]); x = allq.p[allq.f]; fn = np.cross(x[:, 1] - x[:, 0], x[:, 2] - x[:, 0]); T = Tree(allq.p, allq.f); op = np.zeros(len(x)); u = unit(fn)
-        for b in ((.34, .33, .33), (.7, .15, .15), (.15, .7, .15), (.15, .15, .7)): op = np.maximum(op, T.ao((x * A(b)[:, None]).sum(1) + u * .0006, u, 40, .0004, .045))
+        for b in ((.34, .33, .33), (.7, .15, .15), (.15, .7, .15), (.15, .15, .7)): op = np.maximum(op, T.ao((x * A(b)[:, None]).sum(1) + u * .0006, u, 14, .0004, .045))
         o = 0; tot = []
         for i in s.I: n = len(i[1].f); k = op[o:o + n] > .035; o += n; i[1] = i[1].faces(k) if k.any() else None
         s.I = [i for i in s.I if i[1] is not None]; tot = sum(len(i[1].f) for i in s.I); big = [i for i in s.I if len(i[1].f) > 500]; bt = sum(len(i[1].f) for i in big)
@@ -242,7 +251,7 @@ class Piece:
             if ao: a = tree.ao(q.p + n * .0008, n, nd, .0012, .13); q.c[:, 0] = np.clip(q.c[:, 0] * np.clip(a * 1.12, 0, 1) ** 1.25, 0, 1)
             q.c[:, 2] = np.clip(q.c[:, 2] + dr * ss(.55 * s.c.k, .05, q.p[:, 2]) * (.6 + .5 * noise(q.p, 14)), 0, 1); prims.append((m, dict(p=q.p, n=n, uv=q.uv[:, :2], f=q.f, w=q.w, c=q.c, m={'build': (q.m['build'] - q.p, nb - n)}))); tot += len(q.f)
         if os.environ.get('G3'): print('  '.join(f'{a}={b}' for a, b in sorted(s.T.items(), key=lambda x: -x[1])[:14]))
-        g = glbw.Glb(); g.skeleton(body.rest(s.c.sex)); g.mesh(name, prims, ['build']); os.makedirs(OUT, exist_ok=True); g.save(f'{OUT}{name}_{s.c.sex}.glb'); return tot
+        g = Pack(); g.skeleton(body.rest(s.c.sex)); g.mesh(name, prims, ['build']); os.makedirs(OUT, exist_ok=True); g.save(f'{OUT}{name}_{s.c.sex}.glb'); return tot
 def thin(q, r, maxe=1e9):
     """fewer triangles where the surface is calm; folds, hems, seams of the UVs and dark creases stay"""
     t = Topo(q); cnt = np.bincount(q.key, minlength=t.n); f = decimate(t.get(q.p), t.F, q.f, (cnt > 1) | t.border, t.get(q.c[:, 0]) + .5 * t.get(q.c[:, 1]), int(len(q.f) * r), maxe); o = q.copy(); o.f = f.astype(int); return o.compact()

@@ -20,7 +20,8 @@ void fragment() {
 	float m1 = fbm(wp.xz * 0.16 + wp.y * 0.11 + own * 9.0), m2 = vnoise(vec2(wp.x + wp.z, wp.y * 0.55) * 0.9 + own * 5.0); bool stone = k == 0 || k == 1 || k == 5 || k == 14 || k == 15 || k == 6 || k == 21;
 	vec3 c = tint * mix(vec3(1.0), f.col, DET[k]); c *= mix(0.84, 1.14, m1); if (stone) { c *= mix(vec3(0.95, 0.99, 1.05), vec3(1.05, 1.0, 0.93), m2); }
 	float rough = clamp(mix(0.75, f.rough, 0.9), 0.05, 1.0), metal = 0.0, spec = 0.5; if (k == 13) { rough = 0.62; } if (k == 11) { rough = 0.92; spec = 0.25; }
-	vec3 N = normalize(n + f.n * BUMP[k] * smoothstep(90.0, 25.0, dist));
+	float polish = k == 0 ? smoothstep(0.11, 0.05, dot(tint, vec3(0.3, 0.6, 0.1))) : 0.0; rough = mix(rough, 0.13 + 0.10 * m1, polish);   // dark stone is polished
+	vec3 N = normalize(n + f.n * BUMP[k] * (1.0 - 0.85 * polish) * smoothstep(90.0, 25.0, dist));
 	float grain = f.h - 0.5;
 	// worn edges
 	float wear = smoothstep(3.0, 16.0, curv) * smoothstep(-0.25, 0.25, grain + m2 - 0.5) * smoothstep(0.0025, 0.0004, px2);
