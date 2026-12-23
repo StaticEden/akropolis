@@ -345,9 +345,11 @@ REG3 = {}
 def model(path):
     def d(fn): REG3[path] = fn; return fn
     return d
+# telegraphed clips end so that the blow lands at 86 % of the clip (monster.gd plays them at length / (cast + 0.35)); the way back to idle is the game's blend
+CUT = dict(hunt_boreas=dict(special=2.8), hunt_keraunos=dict(special=2.6), hunt_kerberon=dict(special=3.), kolossus=dict(special=3., slam=3., sweep=2.5), mnemon=dict(slam=2.9, sweep=2.6, special=2.8, chisel=2.), aello=dict(special=2.6, slam=2.8, sweep=2.6), grove_boar=dict(special=1.9), frost_ram=dict(special=1.9), amphora_crab=dict(special=2.1), bronze_cicada=dict(special=2.3), snow_harpy=dict(special=2.3), marble_sentinel=dict(special=2.8), cloud_ray=dict(special=1.8), paper_wasp=dict(special=1.5), sakura_treant=dict(special=2.5), storm_fox=dict(special=1.7), eclipse_knight=dict(special=2.2), clock_jester=dict(special=2.3), ink_wraith=dict(special=2.2))
 def build(names):
     for p, fn in REG3.items():
         if any(n in (p, p.split('/')[-1], p.split('/')[0]) for n in names):
-            K.fresh(); MAT.clear(); basemats(); r = fn(); write(p, *r[:3], **(r[3] if len(r) > 3 else {}))
+            K.fresh(); MAT.clear(); basemats(); r = fn(); [r[2].__setitem__(a, (r[2][a][0], r[2][a][1][:int(round(T * 30)) + 1])) for a, T in CUT.get(p.split('/')[-1], {}).items()]; write(p, *r[:3], **(r[3] if len(r) > 3 else {}))
 def basemats():
     own('Eye', 'eyes', '#ffffff', .07); own('Horn', 'horn', '#b8a488'); own('Claw', 'horn', '#3a3634', .7); own('Tooth', 'horn', '#d8cdb0', .7)

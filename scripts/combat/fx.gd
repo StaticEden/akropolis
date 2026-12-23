@@ -372,7 +372,7 @@ static func aura(id: String, c: Color) -> Node3D:
 		"aura_snow": pm.gravity = Vector3(0, -0.6, 0); p.amount = 22
 		"aura_coins": mesh = coin(); p.amount = 9; pm.scale_max = 0.8
 		"aura_stars": q.material.set_shader_parameter("shape", 3); q.size = Vector2(0.3, 0.3); p.amount = 14
-		"aura_notes": mesh = _note_mesh(); mesh.surface_set_material(0, _flat_mat(c)); p.amount = 9; pm.angle_max = 25; pm.angular_velocity_max = 30; pm.angular_velocity_min = -30
+		"aura_notes": p.amount = 16; q.size = Vector2(0.10, 0.10); pm.turbulence_enabled = true; pm.turbulence_noise_strength = 0.8; p.lifetime = 3.5
 		"aura_embers": pm.gravity = Vector3(0, 1.4, 0); p.amount = 26; q.size = Vector2(0.09, 0.09)
 		"aura_lightning": p.amount = 10; p.lifetime = 0.5; q.size = Vector2(0.05, 0.6); pm.gravity = Vector3.ZERO
 		"aura_power": pm.gravity = Vector3(0, 4.5, 0); p.amount = 34; p.lifetime = 0.9; q.size = Vector2(0.2, 0.55)
@@ -381,10 +381,3 @@ static func aura(id: String, c: Color) -> Node3D:
 	r.add_child(p)
 	return r
 
-static func _note_mesh() -> Mesh:
-	var st := SurfaceTool.new(); st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	for i in 12:
-		var a := TAU * i / 12.0; var b := TAU * (i + 1) / 12.0
-		st.add_vertex(Vector3.ZERO); st.add_vertex(Vector3(cos(a) * 0.06, sin(a) * 0.045, 0)); st.add_vertex(Vector3(cos(b) * 0.06, sin(b) * 0.045, 0))
-	for v in [[0.045, 0], [0.06, 0], [0.06, 0.2], [0.045, 0], [0.06, 0.2], [0.045, 0.2], [0.06, 0.2], [0.12, 0.12], [0.06, 0.14]]: st.add_vertex(Vector3(v[0], v[1], 0))
-	return st.commit()

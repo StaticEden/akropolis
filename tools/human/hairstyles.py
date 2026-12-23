@@ -11,8 +11,8 @@ def combed(px=.018, fwd=.9, side=1., back=1.1, down=.35, top=.03):
     def f(q, t):
         x, y, z = q[:, 0] - px, q[:, 1], q[:, 2]; s = np.tanh(x / .018); fr = ss(.015, -.045, y); bk = ss(.0, .06, y); return V(s * side * (1 - .55 * bk) * (.55 + .45 * (1 - fr)), -fwd * fr + back * bk + .15 * (1 - fr) * (1 - bk), -down - .5 * ss(.07, .0, z))
     return f
-def layerset(h, n, length, flow, seed=0, width=.026, where=None, cols=(0, 1, 2, 3, 4), lift=.3, grav=1., off=(.004, .012), curl=None, layer=.6, taper=(.75, 1., .35), stiff=.72, var=.18, steps=10, bend=.35, twist=.15, target=None, cling=.30):
-    P, N = h.roots(n, where, seed); r = rs(seed + 50); q = h.loc(P); L = (length(q) if callable(length) else np.full(len(P), length)) * h.k * (1 + r.normal(size=len(P)) * var).clip(.55, 1.5); G = grow(h, P, N, L, flow, lift, grav, stiff, off, steps, curl, target, seed, cling); return cards(h, G, width * h.k * (1 + r.normal(size=len(P)) * .18).clip(.6, 1.5), r.choice(cols, len(P)), taper, bend, np.clip(layer + r.normal(size=len(P)) * .15, 0, 1), twist, 3, seed)
+def layerset(h, n, length, flow, seed=0, width=.026, where=None, cols=(0, 1, 2, 3, 4), lift=.3, grav=1., off=(.004, .012), curl=None, layer=.6, taper=(.75, 1., .35), stiff=.72, var=.18, steps=10, bend=.35, twist=.15, target=None, cling=.30, part=None):
+    P, N = h.roots(n, where, seed); r = rs(seed + 50); q = h.loc(P); L = (length(q) if callable(length) else np.full(len(P), length)) * h.k * (1 + r.normal(size=len(P)) * var).clip(.55, 1.5); G = grow(h, P, N, L, flow, lift, grav, stiff, off, steps, curl, target, seed, cling, part); return cards(h, G, width * h.k * (1 + r.normal(size=len(P)) * .18).clip(.6, 1.5), r.choice(cols, len(P)), taper, bend, np.clip(layer + r.normal(size=len(P)) * .15, 0, 1), twist, 3, seed)
 FR = lambda q: (q[:, 1] < -.030) & (q[:, 2] > .02)
 def cover(h, length, flow, seed, n=170, **k):
     """opaque under-layer, with extra short cards along the hairline and the parting so no skin shows"""
@@ -27,7 +27,7 @@ def messy(h):      # short, uneven fringe over the brow, soft nape
 def longstraight(h):
     f = combed(.0, .5, 1.1, 1.0, .5); L = lambda q: .40 + .10 * ss(-.02, .06, q[:, 1]) - .06 * ss(.0, -.06, q[:, 1])
     side = lambda q, t: f(q, t) + V(np.sign(q[:, 0]) * .5 * ss(-.0, -.05, q[:, 1]), .75 * ss(.0, -.05, q[:, 1]) * ss(.05, .5, t), 0)
-    return [cover(h, L, side, 1, 150, steps=16), layerset(h, 150, L, side, 2, .030, lift=.25, off=(.005, .012), grav=1.6, cols=(0, 1, 2, 3), steps=16, var=.08), layerset(h, 70, L, side, 3, .020, lift=.4, off=(.008, .017), grav=1.5, cols=(3, 4, 5, 6), layer=.95, steps=16, twist=.3),
+    return [cover(h, L, side, 1, 150, steps=16, part=.0), layerset(h, 150, L, side, 2, .030, lift=.25, off=(.005, .012), grav=1.6, cols=(0, 1, 2, 3), steps=16, part=.0, var=.08), layerset(h, 70, L, side, 3, .020, lift=.4, off=(.008, .017), grav=1.5, cols=(3, 4, 5, 6), layer=.95, steps=16, part=.0, twist=.3),
             layerset(h, 20, lambda q: .085, lambda q, t: V(q[:, 0] * 6, -1.1 + 1.0 * t, -.6), 4, .018, lambda q: FR(q) & (abs(q[:, 0]) < .045), (3, 4, 5), .5, 1.3, (.008, .008), layer=1.)]
 def tailset(h, at, seed, length, n=64, spread=.02, width=.028, grav=1.7, out=(0, .8, .2), curl=None, off=.012):
     """a gathered tail: guides start at the tie"""
@@ -44,7 +44,7 @@ def fringe(h, seed, n=26, px=.015, length=.09, width=.018, spread=5., curve=1.05
     return layerset(h, n, lambda q: length + .012 * np.sin(q[:, 0] * 90 + seed), lambda q, t: V((q[:, 0] - px) * spread * 3, -1.1 + curve * t, -.55), seed, width, where or FR, (3, 4, 5, 6), lift, 1.3, (.008, .009), layer=1., twist=.35)
 def locks(h, seed, length=.17, n=7, width=.018):
     """loose strands in front of the ears"""
-    return layerset(h, n * 2, length, lambda q, t: V(np.sign(q[:, 0]) * .5, -.35 + .25 * t, -1.), seed, width, lambda q: (abs(q[:, 0]) > .050) & (q[:, 1] < -.012) & (q[:, 2] > -.005) & (q[:, 2] < .05), (3, 4, 5, 6), .35, 1.5, (.006, .010), layer=1., twist=.5, steps=12)
+    return layerset(h, n * 2, length, lambda q, t: V(np.sign(q[:, 0]) * .5, -.35 + .25 * t, -1.), seed, width, lambda q: (abs(q[:, 0]) > .050) & (q[:, 1] < -.012) & (q[:, 2] > -.005) & (q[:, 2] < .05), (3, 4, 5, 6), .35, 1.5, (.006, .010), layer=1., twist=.5, steps=12, part=.0)
 @style(3)
 def ponytail(h):
     at = h.cen + np.array([0, .108, .058]) * h.k; return [cover(h, .03, lambda q, t: un(np.array([0, .1, .06]) - q), 1, 120), gather(h, at, 120, 2), gather(h, at, 60, 3, .9, .020, .009), tailset(h, at + np.array([0, .012, .004]), 4, .40, 72), fringe(h, 5, 22), locks(h, 6, .16), tie(h, at + np.array([0, .010, .003]), .019 * h.k, (0, .9, .25))]
@@ -94,7 +94,7 @@ def bun(h):
 @style(12)
 def longwavy(h):
     f = combed(.012, .4, 1.1, 1.0, .45); side = lambda q, t: f(q, t) + V(np.sign(q[:, 0]) * .45 * ss(-.0, -.05, q[:, 1]), .7 * ss(.0, -.05, q[:, 1]) * ss(.05, .5, t), 0); L = lambda q: .33 + .07 * ss(-.02, .06, q[:, 1])
-    return [cover(h, L, side, 1, 140, steps=18), layerset(h, 135, L, side, 2, .028, lift=.5, off=(.008, .020), grav=1.2, cols=(0, 1, 2, 3), steps=18, curl=(.012, 1.8), twist=.6), layerset(h, 85, L, side, 3, .019, lift=.7, off=(.012, .028), grav=1.2, cols=(3, 4, 5, 6), layer=.95, steps=18, curl=(.015, 2.), twist=.9), locks(h, 4, .22, 5)]
+    return [cover(h, L, side, 1, 140, steps=18, part=.012), layerset(h, 135, L, side, 2, .028, lift=.5, off=(.008, .020), grav=1.2, cols=(0, 1, 2, 3), steps=18, part=.012, curl=(.012, 1.8), twist=.6), layerset(h, 85, L, side, 3, .019, lift=.7, off=(.012, .028), grav=1.2, cols=(3, 4, 5, 6), layer=.95, steps=18, part=.012, curl=(.015, 2.), twist=.9), locks(h, 4, .22, 5)]
 @style(13)
 def slick(h):      # combed straight back
     f = lambda q, t: V(q[:, 0] * 5, 1., .45 - 1.3 * t - .6 * ss(.0, .08, q[:, 1])); L = lambda q: .10 - .03 * ss(.0, .07, q[:, 1])

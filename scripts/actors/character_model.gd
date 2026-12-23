@@ -6,13 +6,15 @@ extends Node3D
 
 const DIR := "res://assets/models/"
 const TEX := "res://assets/textures/"
+const COS_GLOW := {"cat_ears": Color("9fd0ff"), "headphones": Color("ffb35c"), "crown_tiny": Color("c8283a"), "horns_neon": Color("ff5a1c"), "halo_gold": Color("ffd890"), "wings_neon": Color("8a3cff"), "frog_pack": Color("ffb35c"), "wings_feather": Color("8fd0ff"), "wings_paper": Color("ffb35c"), "balloon_bunch": Color("8fd0ff")}
+const COS_TONE := {"cape_star": Color("141a2c"), "headphones": Color("2a1712"), "balloon_bunch": Color("a89878")}
 const HIDES := {"body": ["Torso", "Arms", "UnderTop"], "hands": ["Hands"], "legs": ["Legs", "Under"], "feet": ["Feet"]}
 const TUCK := []
 const LOOPS := ["idle", "idle_2", "idle_3", "think", "sit_2", "walk", "run", "combat_idle", "combat_run", "cast_loop", "fall", "sit", "sit_ground", "lean", "talk", "twitch_idle", "glide", "ride", "swim", "dance_1", "dance_2", "dance_3", "dance_4", "dance_5", "dance_6"]
 const HAIR_COUNT := 16
 const FACE_COUNT := 6
 const FACES := ["neutral", "blink", "happy", "angry", "surprised", "sad", "smug", "hurt", "dead", "focused"]
-const FACE_SHAPES := {"neutral": {}, "blink": {"blink": 1.0}, "happy": {"smile": 0.85, "squint": 0.22, "browup": 0.15}, "angry": {"browdown": 0.9, "press": 0.35, "squint": 0.25}, "surprised": {"browup": 0.8, "wide": 0.6, "open": 0.28},
+const FACE_SHAPES := {"neutral": {"smile": 0.14, "browup": 0.12}, "blink": {"blink": 1.0}, "happy": {"smile": 0.85, "squint": 0.22, "browup": 0.15}, "angry": {"browdown": 0.9, "press": 0.35, "squint": 0.25}, "surprised": {"browup": 0.8, "wide": 0.6, "open": 0.28},
 	"sad": {"browsad": 0.9, "frown": 0.5}, "smug": {"smile": 0.45, "squint": 0.35, "browup": 0.2}, "hurt": {"browdown": 0.7, "squint": 0.8, "snarl": 0.6}, "dead": {"blink": 1.0, "open": 0.12}, "focused": {"browdown": 0.45, "squint": 0.22}}
 const ANIM_FACE := {"hit": "hurt", "die": "dead", "attack_1": "angry", "attack_2": "angry", "attack_3": "angry", "iaijutsu": "focused", "combat_idle": "focused", "combat_run": "focused", "cast_loop": "focused", "cast_release": "angry", "ultimate": "focused", "shield_bash": "angry",
 	"cheer": "happy", "victory": "happy", "wave": "happy", "sparkle_cast": "focused", "transform": "focused", "dance_1": "happy", "dance_2": "smug", "dance_3": "smug", "dance_4": "happy", "dance_5": "happy", "dance_6": "smug", "air_spin": "focused", "dash": "focused"}
@@ -133,7 +135,7 @@ func _make_skin() -> void:
 	_skin_mat = ShaderMaterial.new(); _skin_mat.shader = SKIN
 	var acc := col(look.get("accent"), Color("e0a93a"))
 	for p in [["tex", _tex("skin/skin_%s.jpg" % sex)], ["nrm", _tex("skin/skin_%s_nrm.jpg" % sex)], ["pores", _tex("pbr/hide_nrm.jpg")], ["seams", _tex("skin/seams.jpg")], ["tint", col(look.get("skin"), Color("d9a583"))], ["accent", acc],
-			["hair_color", col(look.get("hair_color"), Color("2a1c14"))], ["race", RACE_ID.get(race, 0.0)], ["scalp", 0.9 if int(look.get("hair", 1)) > 0 else 0.35], ["shade", 0.75 if sex == "f" else 0.55]]: _skin_mat.set_shader_parameter(p[0], p[1])
+			["hair_color", col(look.get("hair_color"), Color("2a1c14"))], ["race", RACE_ID.get(race, 0.0)], ["scalp", 1.0 if int(look.get("hair", 1)) > 0 else 0.35], ["shade", 0.75 if sex == "f" else 0.55], ["lips", 0.62 if sex == "f" else 0.12]]: _skin_mat.set_shader_parameter(p[0], p[1])
 	var mk := int(look.get("mark", 0))
 	if mk > 0:
 		_skin_mat.set_shader_parameter("mark", 1.0); _skin_mat.set_shader_parameter("marks", _tex("skin/mark_%d.png" % mk))
@@ -224,7 +226,7 @@ func set_equipment(items: Dictionary) -> void:
 	for s in gear_nodes:
 		for n in gear_nodes[s]: n.queue_free()
 	gear_nodes.clear()
-	_hidden.clear()
+	_hidden.clear(); _hair_cap(2.0)
 	for s in items:
 		var it: Dictionary = items[s]
 		if it.is_empty(): continue
@@ -236,16 +238,19 @@ func set_equipment(items: Dictionary) -> void:
 		var dye: Array = it.get("dye", [])
 		if dye.size() > 0 and dye[0] != null: cs["Primary"] = col(dye[0])
 		if dye.size() > 1 and dye[1] != null: cs["Secondary"] = col(dye[1])
+		var gs := String(it.get("model", "")).get_slice("_", 0)
 		if it.get("glow") is Color: cs["Glow"] = it["glow"]
+		elif DB.SET_GLOW.has(gs): cs["Glow"] = DB.SET_GLOW[gs]
 		for m in got:
 			_paint(m, cs)
 			_set_build(m)
 		gear_nodes[s] = got
 		if HIDES.has(s):
 			for h in HIDES[s]: _hidden[h] = true
-		if s == "head" and not it.get("keep_hair", false): _hidden["hair"] = true
+		if s == "head": _hair_cap(0.5 if String(it.get("model", "")).begins_with("shadow") else 2.0)
+		if s == "head" and not it.get("keep_hair", false) and not String(it.get("model", "")).begins_with("shadow"): _hidden["hair"] = true
 	if not items.has("weapon"): _set_weapon({})
-	_refresh_visibility()
+	_refresh_visibility(); _lighten()
 
 ## Weapons rest on the back or at the hip and come out for fights. set drawn = true/false.
 var drawn := false:
@@ -288,6 +293,21 @@ func _hold() -> void:
 	dir = dir.normalized(); front = (front - dir * front.dot(dir)).normalized()
 	wm.transform = rest.affine_inverse() * Transform3D(Basis(dir.cross(front), dir, front), at)
 
+## hats cut the hair above their brim
+func _hair_cap(v: float) -> void:
+	for m in hair_nodes:
+		for i in m.mesh.get_surface_count():
+			var h: Material = m.get_surface_override_material(i)
+			if h is ShaderMaterial and h.shader == HAIR: h.set_shader_parameter("cap", v)
+
+## crowd members: tiny parts vanish at a distance and cast no shadow
+func _lighten() -> void:
+	if not simple or skel == null: return
+	for m: MeshInstance3D in skel.find_children("*", "MeshInstance3D", true, false):
+		var nm := String(m.name)
+		if nm in ["Eyes", "Lashes", "Brows", "Teeth", "Under", "UnderTop"]: m.visibility_range_end = 20.0
+		if nm in ["Hands", "Feet"] or nm.begins_with("Hair") and false or m in gear_nodes.get("hands", []) or m in gear_nodes.get("feet", []): m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+
 func _refresh_visibility() -> void:
 	if body == null or skel == null: return
 	var geared := []
@@ -316,7 +336,8 @@ func set_cosmetics(d: Dictionary) -> void:
 		skel.add_child(at)
 		at.bone_name = skel.get_bone_name(b)
 		var n := ps.instantiate() as Node3D
-		Mats.apply(n)
+		var g: Color = COS_GLOW.get(id, Color("8fb8ff"))
+		Mats.apply(n, {"Glow": g, "Primary": COS_TONE.get(id, Color(0.05, 0.05, 0.065)), "Secondary": Color(0.16, 0.03, 0.035)})
 		n.transform = Transform3D(skel.get_bone_global_rest(b).basis.orthonormalized().inverse(), Vector3.ZERO) * n.transform
 		at.add_child(n)
 		var ap: AnimationPlayer = find_type(n, "AnimationPlayer")

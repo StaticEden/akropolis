@@ -206,8 +206,6 @@ def frozen_wave():
         for j in range(m-1): F.append((i*m+j,(i+1)*m+j,(i+1)*m+j+1,i*m+j+1))
     F+= [tuple(range(m)),tuple(range(ns*m,(ns+1)*m))[::-1]]; b.add(V,[f[::-1] for f in F],P['ice'],ICE,42,cols=C,slot='Ice')
     for i in range(ns+1):   # frozen foam claws
-        for q in range(3):
-            p=Vector(top[i][q])+Vector((r.uniform(-.4,.4),r.uniform(-.5,.3),r.uniform(-.1,.5))); ball(b,p,r.uniform(.45,.95)*(.6+.5*ev(-1+2*i/ns)),P['snow'],SNOW,8,sq=.9)
         if i%2==0: p=Vector(top[i][2]); L=r.uniform(.8,2.4); b.lathe([(0,-L),(.10,-L*.6),(.24,-.1),(.10,.2)],6,P['ice'],ICE,c=tuple(p),slot='Ice',ang=20)
     for i in range(14): s=r.uniform(-.95,.95); a=r.uniform(0,6.3); k=r.uniform(.7,1.6); b.lathe([(k,-.3),(k*.9,k*.7),(0,k*1.7)],5,P['ice'],ICE,c=(s*17,-1.8-r.uniform(0,2.4),0),r=rot(r.uniform(-.3,.3),r.uniform(-.3,.3),a),slot='Ice',ang=10)
     b.push(T(3.5,-2.6,14.9)@rot(-.35,.25,.5)); H=[]; n=9   # the boat that nearly made it, stuck on the crest

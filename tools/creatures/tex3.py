@@ -130,6 +130,45 @@ def glasswing():
 def volt():
     """light in thin forked lines on black, for storm things"""
     N = 512; rs = np.random.RandomState(23); a, _ = vcrack(1024, 40, rs, 3.2, 1.1, 70); b, _ = vcrack(1024, 160, rs, 2.0, .6, 40); f = lambda z: cv2.resize(z, (N, N), interpolation=cv2.INTER_AREA); l = np.clip(f(a) + f(b) * .5, 0, 1); g = np.clip(gf(f(a), 7, mode='wrap') * 1.5, 0, 1); e = np.clip(l + g * .35, 0, 1); save('volt', .10 + .3 * l, None, (1 + 0 * l, .4 + 0 * l, 0 * l), emi=np.stack([e ** 1.8 * .75, e ** 1.3 * .86, e ** .9], -1))
+def bloom():
+    """twigs with small leaves and pale five-petalled blossoms, 4 sprigs, root at the top (v = 0)"""
+    W, H = 256, 512; S = 3; C, A = [], []
+    for i in range(4):
+        rs = np.random.RandomState(60 + i); c = np.zeros((H * S, W * S, 3), np.float32); a = np.zeros((H * S, W * S), np.float32); L = lambda p, q, col, t: (cv2.line(c, p, q, col, t, cv2.LINE_AA), cv2.line(a, p, q, 1., t, cv2.LINE_AA)); pt = lambda x, y: (int(x * W * S), int(y * H * S)); nd = []
+        for b in range(5):
+            x, y, an = .5, .02 + .10 * b, (rs.rand() - .5) * 1.5 * (b > 0); w = 7 - b
+            for k in range(9 - b): x2, y2 = x + .055 * np.sin(an), y + .085 * np.cos(an); L(pt(x, y), pt(x2, y2), (.10, .08, .065), max(2, int(w))); x, y = x2, y2; an += rs.randn() * .28; w *= .85; nd += [(x, y, an)] * 2
+        for x, y, an in nd:
+            if rs.rand() < .75: t = an + rs.choice([-1, 1]) * (.6 + .6 * rs.rand()); l = .075 + .04 * rs.rand(); q = np.linspace(0, 1, 9); d = np.array([np.sin(t), np.cos(t)]); n = np.array([d[1], -d[0]]); wd = .20 * np.sin(np.pi * q) ** .8 * l; P = np.r_[[(x + d[0] * l * 1.6 * k + n[0] * v * 1.6, y + d[1] * l * .8 * k + n[1] * v * .8) for k, v in zip(q, wd)], [(x + d[0] * l * 1.6 * k - n[0] * v * 1.6, y + d[1] * l * .8 * k - n[1] * v * .8) for k, v in zip(q[::-1], wd[::-1])]]; g = .6 + .5 * rs.rand(); col = (.17 * g, .20 * g, .09 * g); P = np.array([pt(*z) for z in P], np.int32); cv2.fillPoly(c, [P], col, cv2.LINE_AA); cv2.fillPoly(a, [P], 1., cv2.LINE_AA); cv2.line(c, pt(x, y), pt(x + d[0] * l * 1.5, y + d[1] * l * .75), (.26 * g, .28 * g, .15 * g), 2, cv2.LINE_AA)
+        for _ in range(17):
+            x, y, _a = nd[rs.randint(len(nd))]; x += rs.randn() * .05; y += rs.randn() * .02; r = .036 + .014 * rs.rand(); t0 = rs.rand() * 6; br = .75 + .25 * rs.rand()
+            for k in range(5): t = t0 + k * 1.2566; cx, cy = x + np.sin(t) * r * .95, y + np.cos(t) * r * .475; cv2.ellipse(c, pt(cx, cy), (int(r * .60 * W * S), int(r * .46 * W * S)), 90 - np.degrees(t), 0, 360, (.80 * br * (.9 + .1 * (k % 2)), .74 * br, .72 * br), -1, cv2.LINE_AA); cv2.ellipse(a, pt(cx, cy), (int(r * .60 * W * S), int(r * .46 * W * S)), 90 - np.degrees(t), 0, 360, 1., -1, cv2.LINE_AA)
+            cv2.circle(c, pt(x, y), int(r * .30 * W * S), (.46, .30, .20), -1, cv2.LINE_AA)
+        C.append(cv2.resize(c, (W, H), interpolation=cv2.INTER_AREA)); A.append(cv2.resize(a, (W, H), interpolation=cv2.INTER_AREA))
+    c, a = np.hstack(C), np.hstack(A); a = np.clip(a, 0, 1); f = np.stack([gf(c[..., k], 4) / np.maximum(gf(a, 4), 1e-2) for k in range(3)], -1); c = np.where(a[..., None] > .3, c / np.maximum(a, .3)[..., None], f); save('bloom', np.clip(c, 0, 1), nrm(gf(c.sum(2), 1) * 6, .8), None, a)
+def mothwing():
+    """left: fore wing, right: hind wing of a big night moth (root top left), with eye spots; emission in the spots"""
+    N = 512; O = []
+    for i in range(2):
+        rs = np.random.RandomState(80 + i); y, x = np.mgrid[0:N, 0:N] / N; r = np.hypot(x, y * 1.0); th = np.arctan2(y, x) / (np.pi / 2); R0 = (.95 - .30 * th + .06 * np.sin(th * 9)) if i == 0 else (.72 + .10 * np.sin(th * 3) + .05 * np.sin(th * 22)); a = ss(.004, -.004, r - R0) * ss(.0, .02, th + .02); u = r / R0; n = n2(N, N, 30, rs, 4); st = n1(720, 60, rs)[np.clip((th * 719), 0, 719).astype(int)]; c = np.array([.30, .24, .20]) * (.55 + .5 * n + .3 * st)[..., None]
+        for k, (p, w, col) in enumerate(((.38, .025, (.62, .54, .44)), (.62, .035, (.10, .08, .08)), (.70, .018, (.66, .56, .42)), (.93, .03, (.55, .46, .36)))): m = np.exp(-((u + .03 * np.sin(th * 26 + k) - p) / w) ** 2)[..., None]; c = c * (1 - m * .85) + np.array(col) * m * .85
+        d = np.hypot(x - (.44 if i == 0 else .34), y - (.24 if i == 0 else .30)); e = np.zeros((N, N))
+        for rr, col, em in ((.092, (.62, .52, .38), 0), (.080, (.05, .04, .05), 0), (.054, (.95, .62, .22), 1), (.026, (.04, .03, .04), -1)): m = ss(rr + .006, rr - .006, d); c = c * (1 - m[..., None]) + np.array(col) * m[..., None]; e = np.clip(e + em * m, 0, 1)
+        O.append((c, a, e, st * 2 + n * 3))
+    c, a, e, h = [np.concatenate([o[k] for o in O], 1) for k in range(4)]; a = a.copy(); a[:, N - 2:N + 1] = 0; save('mothwing', np.clip(c, 0, 1), nrm(h, .8), None, a, emi=np.stack([e, e * .55, e * .16], -1))
+def paint():
+    """painted sheet metal, light grey so it can take any colour: chips, scratches, rain streaks"""
+    N = 1024; rs = np.random.RandomState(24); big = n2(N, N, 4, rs, 5); mid = n2(N, N, 18, rs, 4); st = n2(N, N, 16, rs, 4, (7, .3)); chip = np.clip((n2(N, N, 24, rs, 5) - .68) * 14, 0, 1); sc = np.zeros((N, N), np.float32)
+    for _ in range(170): x, y = rs.rand(2) * N; a = rs.randn() * .5 + (rs.rand() < .4) * 1.5; l = 20 + 90 * rs.rand(); cv2.line(sc, (int(x), int(y)), (int(x + np.cos(a) * l), int(y + np.sin(a) * l)), float(.3 + .7 * rs.rand()), 1, cv2.LINE_AA)
+    g = .66 * (.84 + .26 * big) * (1 - .22 * np.clip((st - .5) * 2.4, 0, 1)) * (.93 + .14 * mid) * (1 + .14 * sc); c = g[..., None] * (1 - chip[..., None]) + np.array([.20, .16, .13]) * (.6 + .8 * mid)[..., None] * chip[..., None]; save('paint', np.clip(c, 0, 1), nrm(-chip * 3 - sc * .8 + mid * 5, .7), (1 - .3 * chip, np.clip(.38 + .22 * mid + .3 * chip + .12 * st, 0, 1), chip))
+def parchment():
+    """old vellum covered in a crabbed hand"""
+    N = 1024; rs = np.random.RandomState(25); f = n2(N, N, 5, rs, 5); m = n2(N, N, 40, rs, 4); ink = np.zeros((N, N), np.float32)
+    for r in range(30):
+        y = 18 + r * 34; x = 26 + rs.randint(40)
+        while x < N - 40:
+            w = rs.randint(24, 80); q = np.arange(0, w, 3); h = 7 * np.abs(np.sin(q * .55 + rs.rand() * 6)) * (rs.rand(len(q)) * .6 + .5) + 9 * (rs.rand(len(q)) < .10); pts = np.stack([x + q + rs.randn(len(q)), y - h + rs.randn(len(q)) * .6], 1); cv2.polylines(ink, [(pts * 16).astype(np.int32)], False, 1., 2, cv2.LINE_AA, 4); x += w + rs.randint(10, 22)
+    ink = ink * np.clip(1.3 - f, .35, 1); edge = np.clip((f - .62) * 4, 0, 1); c = np.array([.66, .56, .40]) * (.72 + .34 * f + .16 * m)[..., None] * (1 - .5 * edge[..., None]); c = c * (1 - .86 * ink[..., None]) + np.array([.06, .045, .04]) * .86 * ink[..., None]; save('parchment', np.clip(c, 0, 1), nrm(f * 26 + m * 5, .7), (1 + 0 * f, .72 + .15 * m, 0 * f))
 def scan(name, src, sat=.6, gain=.55, k=1., size=1024, fn=None):
     """a CC0 scan, colour evened out to a mean brightness"""
     c = cv2.resize(load(src, 'Diffuse'), (size, size), interpolation=cv2.INTER_AREA); l = c.mean(2, keepdims=True); c = l + (c - l) * sat; c = np.clip(c / c.mean() * gain, 0, 1); n = cv2.resize(load(src, 'nor_gl'), (size, size), interpolation=cv2.INTER_AREA); n = (n - .5) * [k, k, 1] + .5; r = cv2.resize(load(src, 'Rough', 0), (size, size)); ao = cv2.resize(load(src, 'AO', 0), (size, size)) if os.path.exists(PH + src + '/AO.jpg') else np.ones((size, size)); c = fn(c) if fn else c; save(name, c, n, (ao, r, 0 * r))
@@ -153,7 +192,7 @@ def imports():
     for f in glob.glob(OUT + '*.jpg') + glob.glob(OUT + '*.webp'):
         if os.path.exists(f + '.import') and 'mipmaps/generate=true' in open(f + '.import').read(): continue
         open(f + '.import', 'w').write('[remap]\n\nimporter="texture"\ntype="CompressedTexture2D"\n\n[params]\n\ncompress/mode=2\ncompress/high_quality=false\ncompress/normal_map=%d\nmipmaps/generate=true\nmipmaps/preserve_alpha_test_coverage=%s\nmipmaps/alpha_test_threshold=0.4\ndetect_3d/compress_to=0\n' % (1 if f.endswith('_nrm.jpg') else 2, 'true' if f.endswith('webp') else 'false'))
-ALL = [volt, jar, chitin, glasswing, membrane, molten, broken, patina, feather, furcard, furtile, scales, marble, bark, moss, skin, horn, eyes]
+ALL = [paint, parchment, bloom, mothwing, volt, jar, chitin, glasswing, membrane, molten, broken, patina, feather, furcard, furtile, scales, marble, bark, moss, skin, horn, eyes]
 if __name__ == '__main__':
     os.makedirs(OUT, exist_ok=True)
     for f in ALL:

@@ -45,11 +45,13 @@ class Head:
         i = ok[np.array(pick)]; return s.C[i], s.CN[i]
     def push(s, p, off, cling=0.):
         _, i = s.T.query(p, k=3); d = ((p[:, None] - s.P[i]) * s.N[i]).sum(2).mean(1); n = un(s.N[i].mean(1)); up = ss(-.10, -.02, s.loc(p)[:, 2]); return p + n * (np.clip(off - d, 0, .03) - np.clip(d - off, 0, .03) * cling * up)[:, None]
-def grow(h, root, nrm, length, flow, lift=.35, grav=1., stiff=.72, off=(.006, .016), steps=10, curl=None, target=None, seed=1, cling=.30):
+def grow(h, root, nrm, length, flow, lift=.35, grav=1., stiff=.72, off=(.006, .016), steps=10, curl=None, target=None, seed=1, cling=.30, part=None):
     """march guide curves. flow(local p, t) -> wanted direction; grav pulls down; curl=(amp m, turns); off = layer height at root and tip"""
     n = len(root); L = np.broadcast_to(length, n).astype(float); r = np.random.default_rng(seed); p = root + nrm * .001; f0 = flow(h.loc(root), np.zeros(n)); f0 = f0 - (f0 * nrm).sum(1, keepdims=True) * nrm; d = un(un(f0) + nrm * np.broadcast_to(lift, n)[:, None]); out = [p.copy()]; o0, o1 = (np.broadcast_to(o, n) for o in off)
     for i in range(steps):
         t = (i + 1) / steps; w = un(flow(h.loc(p), np.full(n, t))); gg = np.clip(np.broadcast_to(grav, n) * ss(.02, .60, t * L / .16), 0, 1)[:, None]; w = un(w * (1 - gg) + np.array([0, 0, -1.]) * (gg + .15 * t)); d = un(d * stiff + w * (1 - stiff)); p = p + d * (L / steps)[:, None]; q = h.push(p, o0 + (o1 - o0) * t, cling); d = un(d + (q - p) * 14); p = q
+        if part is not None:       # drapes to the sides of the face instead of across it
+            l = h.loc(p); sg = np.where(h.loc(root)[:, 0] >= part, 1., -1.); k = ss(.050, .015, l[:, 2]) * ss(-.030, -.060, l[:, 1]); gap = np.clip(.064 - l[:, 0] * sg, 0, .08); p = p + np.stack([sg * gap * k * .55, gap * k * .25, 0 * k], 1) * h.k
         if target is not None: k = np.broadcast_to(target[1](t), n)[:, None]; p = p * (1 - k) + target[0] * k
         out.append(p.copy())
     G = np.stack(out, 1)
@@ -62,7 +64,7 @@ def cards(h, G, width, col, taper=(.75, 1., .35), bend=.35, layer=0., twist=0., 
     T = un(np.gradient(G, axis=1)); R_ = un(G - h.cen) if face is None else np.broadcast_to(face, G.shape); below = ss(-.09, -.16, h.loc(G.reshape(-1, 3))[:, 2]).reshape(n, m, 1); flat = R_ * np.array([1, 1, 0]); R_ = un(R_ * (1 - below) + un(flat) * below); S = un(np.cross(T, R_)); U = np.cross(S, T); tw = (np.broadcast_to(twist, n) * r.choice([-1, 1], n))[:, None, None] * t[..., None]; S2 = S * np.cos(tw) + U * np.sin(tw); U2 = np.cross(S2, T)
     a = np.linspace(-1, 1, across); P = G[:, :, None] + S2[:, :, None] * (a[None, None] * wt[..., None] * .5)[..., None] - U2[:, :, None] * ((a ** 2)[None, None] * wt[..., None] * .5 * bend)[..., None]
     Nn = un(U2[:, :, None] + S2[:, :, None] * (a[None, None, :, None] * .55)); Nn = un(Nn * .55 + R_[:, :, None] * .45); c = np.broadcast_to(col, n); fl = r.choice([0, 1], n)[:, None, None]; uu = (a[None, None] * .5 + .5); uu = np.where(fl > 0, 1 - uu, uu); uv = np.stack([np.broadcast_to((c[:, None, None] + .04 + .92 * uu) / COLS, (n, m, across)), np.broadcast_to(1 - (t[..., None] * .985 + .003), (n, m, across))], -1)
-    ao = np.clip(.42 + .30 * np.broadcast_to(layer, n)[:, None] + .32 * ss(0, .4, t) - .10 * (1 - np.broadcast_to(layer, n)[:, None]) * t, .2, 1); C = np.zeros((n, m, across, 4)); C[..., 0] = ao[..., None]; C[..., 1] = t[..., None]; C[..., 3] = 1
+    ao = np.clip(.42 + .30 * np.broadcast_to(layer, n)[:, None] + .32 * ss(0, .4, t) - .10 * (1 - np.broadcast_to(layer, n)[:, None]) * t, .2, 1); C = np.zeros((n, m, across, 4)); C[..., 0] = ao[..., None]; C[..., 1] = t[..., None]; C[..., 3] = 1; C[..., 2] = ss(.000, .050, h.loc(P.reshape(-1, 3))[:, 2]).reshape(n, m, across)      # height on the skull: hats cut the hair above their brim
     i = np.arange(n * m * across).reshape(n, m, across); q = np.stack([i[:, :-1, :-1], i[:, :-1, 1:], i[:, 1:, 1:], i[:, 1:, :-1]], -1).reshape(-1, 4); F = np.concatenate([q[:, [0, 1, 2]], q[:, [0, 2, 3]]]); return dict(p=P.reshape(-1, 3), n=Nn.reshape(-1, 3), uv=uv.reshape(-1, 2), c=C.reshape(-1, 4), f=F)
 def tie(h, at, size, dirn, mat='Fixed.leather'):
     """small band around a tail"""

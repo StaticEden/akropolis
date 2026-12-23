@@ -36,6 +36,6 @@ void fragment() {
 	if (stone || k == 2 || k == 20 || k == 16) { float up = smoothstep(0.15, 0.85, n.y); float mo = smoothstep(0.60, 0.80, vnoise(wp.xz * 0.35 + wp.y * 0.2) * 0.55 + up * 0.22 + (1.0 - ao) * 0.25 + grain * 0.18 + moss_amount * 0.35); mo *= smoothstep(0.0, 0.25, moss_amount); c = mix(c, vec3(0.085, 0.105, 0.030) * (0.7 + 0.8 * f.h), mo * 0.85); rough = mix(rough, 0.95, mo); }
 	float wet = wetness * mix(0.55, 1.0, smoothstep(-0.2, 0.5, n.y)) * smoothstep(0.15, 0.6, ao); soak(c, rough, wet, PORE[k]); if (k == 4) { rough = mix(rough, 0.18, wet * 0.5); }
 	float sn = snow_zone(wp) * smoothstep(0.42, 0.66, n.y + grain * 0.35) * smoothstep(0.15, 0.55, ao); if (k == 9) { sn = 0.0; }
-	if (sn > 0.0) { c = mix(c, vec3(0.80, 0.84, 0.90), sn); rough = mix(rough, 0.72, sn); metal *= 1.0 - sn; N = normalize(mix(N, n, sn * 0.7)); }
+	if (sn > 0.0) { c = mix(c, vec3(0.64, 0.67, 0.72), sn); rough = mix(rough, 0.72, sn); metal *= 1.0 - sn; N = normalize(mix(N, n, sn * 0.7)); }
 	NORMAL = normalize((VIEW_MATRIX * vec4(N, 0.0)).xyz); ALBEDO = clamp(c, vec3(0.0), vec3(0.88)); ROUGHNESS = clamp(rough, 0.06, 1.0); METALLIC = metal; SPECULAR = spec; AO = mix(1.0, ao, 0.85) * mix(1.0, f.ao, 0.7); AO_LIGHT_AFFECT = 0.18;
 }

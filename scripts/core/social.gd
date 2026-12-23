@@ -58,7 +58,7 @@ func _make(i: int) -> Dictionary:
 		it["dye"] = dye; it["ilvl"] = maxi(1, lv); it["rarity"] = clampi(lv / 6, 0, 3)
 		eq[s] = it
 	if _rng.randf() < 0.8: eq["weapon"] = DB.ITEMS[(DB.WEAPON_TIERS[c] as Array)[clampi(lv / 4, 0, 5)]]
-	return {"id": "adv%02d" % i, "name": nm, "title": D.TITLES[_rng.randi() % D.TITLES.size()], "tag": g, "guild": (D.GUILDS[g] as Dictionary).get("name", ""), "cls": c, "level": lv, "race": race, "icon": D.ICONS[_rng.randi() % D.ICONS.size()], "look": look, "equipment": eq, "bio": D.BIO[_rng.randi() % D.BIO.size()], "online": _rng.randf() < 0.8,
+	return {"id": "adv%02d" % i, "name": nm, "title": D.TITLES[_rng.randi() % D.TITLES.size()], "tag": g, "guild": (D.GUILDS[g] as Dictionary).get("name", ""), "cls": c, "level": lv, "race": race, "icon": D.ICONS[_rng.randi() % D.ICONS.size()], "look": look, "equipment": eq, "bio": D.BIO[_rng.randi() % D.BIO.size()], "online": _rng.randf() < 0.8, "cosmetics": {"head": ["glasses_round", "shades_star", "cat_ears", "flower_crown", "crown_tiny", "horns_neon", "halo_gold", "mask_fox", "headphones"][_rng.randi() % 9] if _rng.randf() < 0.22 and not eq.has("head") else "", "back": ["cape_star", "frog_pack", "wings_paper", "wings_neon", "wings_feather", "balloon_bunch"][_rng.randi() % 6] if _rng.randf() < 0.14 and lv > 8 else "", "aura": ["aura_embers", "aura_stars", "aura_shadow", "aura_notes"][_rng.randi() % 4] if _rng.randf() < 0.07 and lv >= 18 else ""},
 		"mount": ["mount_nightwing", "mount_stag", "mount_swan", "mount_airship", "mount_cloud"][_rng.randi() % 5] if _rng.randf() < 0.16 else ""}
 
 func entry(pid) -> Dictionary:
@@ -191,10 +191,19 @@ func _put(r: Dictionary, at: Vector3, yaw: float, s: Node3D) -> Adventurer:
 func _arrive(s: Node3D, quiet := false) -> void:
 	var free := roster.filter(func(r): return not live.has(r["id"]))
 	if free.is_empty(): return
-	var r: Dictionary = free.pick_random(); var a := _put(r, s.global_position, s.global_rotation.y, s)
+	var r: Dictionary = free.pick_random()
+	if Game.world.has_method("area_at") and Game.world.area_at(s.global_position) == "Kallisto Cove": r = _beach(r)
+	var a := _put(r, s.global_position, s.global_rotation.y, s)
 	if r["mount"] != "" and s.get_meta("kind", "") == "stand": a.show_mount(r["mount"])
 	a.settle()
 	if not quiet and Game.player and a.global_position.distance_to(Game.player.global_position) < 60.0: Fx.ring(a.global_position + Vector3.UP * 0.2, Color("9fd8ff"), 1.6, 0.6)
+
+## nobody wears plate to the beach
+func _beach(r: Dictionary) -> Dictionary:
+	var b := r.duplicate(true); b["equipment"] = {}; b["cosmetics"] = {}
+	var dye: Array = [["2c4a54", "b8ac94"], ["5a1a1c", "c9c1b0"], ["1b1c22", "8a7a5e"], ["a08a4a", "2f3f4a"], ["d6d0c0", "4a3020"]][absi(hash(r["id"])) % 5]
+	for sl in ["body", "legs", "feet"]: b["equipment"][sl] = {"model": "swim_" + sl, "name": "Kallisto Cove", "slot": sl, "keep_hair": true, "ilvl": 1, "rarity": 1, "icon": "swim_" + sl, "stats": {}, "desc": "", "id": "swim_" + sl, "classes": [], "price": 0, "dye": dye}
+	return b
 
 func gone(a: Adventurer) -> void:
 	live.erase(a.id); if a.id in mates: mates.erase(a.id); party_changed.emit()

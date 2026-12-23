@@ -39,6 +39,7 @@ func _ready() -> void:
 			if a.has("tips"): look["hair_tip"] = String(a["tips"]).split(";")[i % String(a["tips"]).split(";").size()]; m.setup(look)
 			if w.size() > 3 and DB.ITEMS.has(w[3]): eq["weapon"] = DB.ITEMS[w[3]]
 			m.set_equipment(eq)
+			if a.has("cos"): var cz: String = String(a["cos"]).split(";")[i % String(a["cos"]).split(";").size()]; m.set_cosmetics({"head": cz.get_slice("+", 0), "back": cz.get_slice("+", 1) if cz.contains("+") else ""})
 			var an: PackedStringArray = String(a.get("anim", "idle")).split(";")
 			m.play(an[i % an.size()])
 			if m.player_anim: m.player_anim.seek(float(a.get("t", "0.3")), true)

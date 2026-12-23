@@ -10,9 +10,9 @@ def hx(s):
     s=s.lstrip('#'); c=[int(s[i:i+2],16)/255 for i in (0,2,4)]
     return tuple(x/12.92 if x<=.04045 else ((x+.055)/1.055)**2.4 for x in c)
 # grounded palette: the scanned layers are normalised, so these are the real colours of things
-P=dict(marble=hx('cdc4b1'),marble2=hx('bfb5a1'),marble3=hx('a59b89'),white=hx('d6cfbf'),cream=hx('d8cbb0'),ochre=hx('c6a679'),pink=hx('c2a088'),pale=hx('b5b3a8'),
+P=dict(marble=hx('cdc4b1'),marble2=hx('bfb5a1'),marble3=hx('a59b89'),white=hx('d6cfbf'),cream=hx('d8cbb0'),ochre=hx('d0bb98'),pink=hx('cdbba4'),pale=hx('b5b3a8'),
  terra=hx('a2583a'),terra2=hx('84442e'),terra3=hx('b67751'),wood=hx('6a4c35'),wood2=hx('402e21'),wood3=hx('8b6e4d'),teal=hx('3b4f56'),blue=hx('2e4056'),olive=hx('565934'),
- oxblood=hx('63211d'),bronze=hx('8a6638'),bronze2=hx('4d3a24'),gold=hx('b48a45'),red=hx('78291f'),saffron=hx('ad7a30'),linen=hx('cabd9f'),violet=hx('453748'),
+ oxblood=hx('63211d'),bronze=hx('8a6638'),bronze2=hx('4d3a24'),gold=hx('b48a45'),red=hx('78291f'),saffron=hx('ad7a30'),linen=hx('cabd9f'),violet=hx('463f42'),
  dark=hx('1b1816'),rock=hx('9b9082'),rockn=hx('74777c'),snow=hx('e8ecf1'),ice=hx('8fb4c0'),leaf=hx('5d6634'),iron=hx('2b2a2b'),water=hx('2c5a60'),rope=hx('9b845f'),glow=hx('ffb15a'),slate=hx('48525a'),blackm=hx('1a191c'),bone=hx('d9d0ba'))
 def J(c,rng,j=.06):
     k=1+rng.uniform(-j,j); return tuple(max(0,v*k*(1+rng.uniform(-j,j)*.3)) for v in c)

@@ -601,6 +601,7 @@ class WaveCount extends Control:
 		custom_minimum_size = Vector2(360, 60)
 		size = custom_minimum_size
 		mouse_filter = MOUSE_FILTER_IGNORE
+		visible = false
 
 	func _process(_dt: float) -> void:
 		if Engine.get_process_frames() % 10 != 0:

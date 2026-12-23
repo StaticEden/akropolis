@@ -23,9 +23,9 @@ const JOINED := {lamp_post = [["lamp_iron"], ["lamp_glass"]],   # kit, x, y, z, 
 	crates_b = [["barrel", 0.0, 0.0, 0.0, 0.0, 1.15], ["barrel", 0.92, 0.0, -0.1, 2.0, 1.15], ["barrel", 0.45, 1.0, 0.03, 1.0, 1.05], ["chest_wide", -0.95, 0.0, 0.0, 0.25, 1.1], ["basket", -0.95, 0.50, 0.0, 0.8, 1.2]]}
 const REDRESS := {maple_0 = ["plane_0", "Leaf_plane", "Leaf_maple"], maple_1 = ["plane_1", "Leaf_plane", "Leaf_maple"], maple_2 = ["plane_2", "Leaf_plane", "Leaf_maple"], maple_far = ["plane_far", "Leaf_plane", "Leaf_maple"], ghost_0 = ["plane_0", "Leaf_plane", "Leaf_ghost"], ghost_1 = ["plane_1", "Leaf_plane", "Leaf_ghost"], ghost_2 = ["plane_2", "Leaf_plane", "Leaf_ghost"], ghost_far = ["plane_far", "Leaf_plane", "Leaf_ghost"], bush_ghost = ["bush_autumn", "Leaf_autumn", "Leaf_ghost2"]}
 const LEAVES := {  # picture, sway, snow, two tints, gain
-	olive = ["olive", 0.045, 0.5, "e8ecd8", "c9cfa8", 1.15], plane = ["plane", 0.05, 0.4, "a8b878", "c8c070", 0.95], maple = ["plane", 0.05, 0.4, "ffb04a", "e8622a", 1.35], ash = ["broad", 0.05, 0.4, "ffffff", "d8dca8", 1.0], broad = ["broad", 0.03, 0.4, "e8f0d0", "c0c890", 0.95], ivy = ["broad", 0.02, 0.4, "b8c898", "8c9c70", 0.80],
-	bush = ["bush", 0.04, 0.5, "ffffff", "d8d0a0", 1.15], autumn = ["bush", 0.05, 0.5, "ff9a3c", "d85a20", 1.75], shrub = ["shrub", 0.03, 0.4, "e0e8d8", "b8c8a0", 0.95], pine = ["pine", 0.025, 1.0, "b8c8b0", "90a890", 0.85], cypress = ["cypress", 0.018, 0.6, "c0d0a8", "98a880", 0.95], palm = ["palm", 0.05, 0.0, "ffffff", "e8d890", 1.15], grass = ["grass", 0.10, 0.4, "d8dca8", "e8d898", 1.9], fern = ["fern", 0.06, 0.3, "ffffff", "c8b870", 1.0],
-	ghost = ["plane", 0.05, 0.0, "b0a8d8", "7868b0", 0.55], ghost2 = ["bush", 0.05, 0.0, "a898d0", "6858a0", 0.60], lavender = ["lavender", 0.13, 0.0, "ffffff", "d8d0e8", 1.0], poppy = ["poppy", 0.15, 0.0, "ffffff", "ffe0d0", 1.0], daisy = ["daisy", 0.15, 0.0, "ffffff", "f0f0e0", 1.0], heather = ["heather", 0.10, 0.2, "ffffff", "d8c0c8", 1.0], wild = ["wild", 0.15, 0.0, "ffffff", "f0e8c0", 1.0]}
+	olive = ["olive", 0.045, 0.5, "e8ecd8", "c9cfa8", 1.15], plane = ["broad", 0.05, 0.4, "d2dcae", "d8d49a", 0.80], maple = ["broad", 0.05, 0.4, "ffa040", "e0561e", 1.45], ash = ["broad", 0.05, 0.4, "ffffff", "d8dca8", 1.0], broad = ["broad", 0.03, 0.4, "e8f0d0", "c0c890", 0.95], ivy = ["broad", 0.02, 0.4, "b8c898", "8c9c70", 0.80],
+	bush = ["bush", 0.04, 0.5, "ffffff", "d8d0a0", 1.15], autumn = ["bush", 0.05, 0.5, "ff9a3c", "d85a20", 1.75], shrub = ["shrub", 0.03, 0.4, "e0e8d8", "b8c8a0", 0.95], pine = ["pine", 0.025, 0.55, "b8c8b0", "90a890", 0.85], cypress = ["cypress", 0.018, 0.35, "c0d0a8", "98a880", 0.95], palm = ["palm", 0.05, 0.0, "ffffff", "e8d890", 1.15], grass = ["grass", 0.10, 0.4, "8f9a58", "b0a060", 0.75], fern = ["fern", 0.06, 0.3, "ffffff", "c8b870", 1.0],
+	ghost = ["broad", 0.05, 0.0, "b0a8d8", "7868b0", 0.55], ghost2 = ["bush", 0.05, 0.0, "a898d0", "6858a0", 0.60], lavender = ["lavender", 0.13, 0.0, "ffffff", "d8d0e8", 1.0], poppy = ["poppy", 0.15, 0.0, "ffffff", "ffe0d0", 1.0], daisy = ["daisy", 0.15, 0.0, "ffffff", "f0f0e0", 1.0], heather = ["heather", 0.10, 0.2, "ffffff", "d8c0c8", 1.0], wild = ["wild", 0.15, 0.0, "ffffff", "f0e8c0", 1.0]}
 
 ## clear day, low sun, night
 const MOODS := {
@@ -270,7 +270,7 @@ func _process(dt: float) -> void:
 
 func _lamp_power() -> float:
 	var n := smoothstep(17.4, 18.8, time_of_day) if time_of_day > 12.0 else 1.0 - smoothstep(5.2, 6.8, time_of_day)
-	return clampf(maxf(n, _wx_now[1] * 0.75), 0.03, 1.0)
+	return clampf(maxf(n, _wx_now[1] * 0.75), 0.0, 1.0)
 
 func _turn_to(sky: String, dir: Vector3) -> float: return SKY_SUN[sky][0] - atan2(dir.x, -dir.z) / TAU
 
@@ -283,7 +283,7 @@ func _blend(k: float) -> void:
 	var up := sin(t)
 	var night := 1.0 - smoothstep(-0.20, -0.02, up); var day := smoothstep(0.20, 0.50, up); var gold := clampf(1.0 - night - day, 0.0, 1.0)
 	var over: float = _wx_now[0]; var dark: float = _wx_now[1]; var mist: float = _wx_now[2]
-	var m := {night = night, day = day, gold = gold, over = over, dark = dark, mist = mist, sun_energy = 3.0 * day + 2.5 * gold + 0.42 * night, sky_energy = 1.0, fog_begin = 40.0, fog_end = 1300.0, fog_max = 0.70, fog_curve = 1.0, vol = 0.004, aurora = 0.0, stars = night * (1.0 - over), moon = night * (1.0 - over), eclipse = 0.0, glow = 0.35, sat = 1.04, contrast = 1.06, exposure = 1.22, shafts = 0.05 * day + 0.10 * gold, tint = Vector3.ONE, haze_amount = 0.55, bounce_energy = 0.28}
+	var m := {night = night, day = day, gold = gold, over = over, dark = dark, mist = mist, sun_energy = 2.15 * day + 2.0 * gold + 0.42 * night, sky_energy = 1.0, fog_begin = 40.0, fog_end = 1300.0, fog_max = 0.70, fog_curve = 1.0, vol = 0.004, aurora = 0.0, stars = night * (1.0 - over), moon = night * (1.0 - over), eclipse = 0.0, glow = 0.35, sat = 1.04, contrast = 1.06, exposure = 0.98, shafts = 0.05 * day + 0.10 * gold, tint = Vector3.ONE, haze_amount = 0.55, bounce_energy = 0.28}
 	m.sun_dir = Vector3(cos(t) * 0.80, maxf(pow(maxf(up, 0.0), 0.8) * 0.86, 0.13), 0.62).normalized()
 	m.moon_dir = Vector3(-0.42, 0.42, -0.62).normalized()
 	m.light_dir = m.sun_dir if up > -0.06 else Vector3(-0.45, 0.80, 0.42).normalized()

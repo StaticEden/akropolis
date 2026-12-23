@@ -213,12 +213,13 @@ var QUESTS := {
 var SHOPS := {"pallas": {"id": "pallas", "name": "Pallas' Honest Goods", "items": ["potion", "tonic", "hoplite_head", "hoplite_body", "hoplite_hands", "hoplite_legs", "hoplite_feet", "grove_head", "grove_body", "staff_bronze", "pipe_bent", "mic_ribbon", "tome_shadow"]}}
 
 const SETS := {
-	"ragged": ["Roadworn", ["vagabond", "samurai"], 1, ["5a1a16", "6a5a44"]], "ronin": ["Dawnless", ["vagabond", "samurai"], 20, ["17171a", "5a1216"]],
-	"tweaker": ["Restless", ["crackhead"], 1, ["2a211b", "4a4436"]], "hype": ["Front Row", ["dancer"], 1, ["1b1a1d", "b9b2a2"]], "shadow": ["Midnight", ["wizard"], 1, ["121216", "2c1f38"]],
-	"hoplite": ["Bronze Watch", [], 6, ["5a1a18", "c4b99e"]], "grove": ["Olivewood", [], 8, ["3b4028", "4a3524"]], "frost": ["Rimefell", [], 14, ["39424c", "c9c4b8"]], "kolossus": ["Kolossal", [], 26, ["b9b3a4", "4a3a26"]],
-	"intern": ["Business Magical", ["magical"], 1, ["1c2230", "8a7a5a"]], "grill": ["Patio", ["grill"], 1, ["1e1c1c", "4a2a1c"]],
-	"skylander": ["Skyborne", [], 30, ["6c7681", "d6d2c6"]], "eclipse": ["Total Eclipse", [], 44, ["121215", "8a6a2e"]],
+	"ragged": ["Roadworn", ["vagabond", "samurai"], 1, ["3e1214", "3a2a1d"]], "ronin": ["Dawnless", ["vagabond", "samurai"], 20, ["16171c", "4a1217"]],
+	"tweaker": ["Restless", ["crackhead"], 1, ["3a3122", "2b3326"]], "hype": ["Front Row", ["dancer"], 1, ["1b1a1e", "8d8472"]], "shadow": ["Midnight", ["wizard"], 1, ["121117", "241a33"]],
+	"hoplite": ["Bronze Watch", [], 6, ["4a1614", "8a7a5c"]], "grove": ["Olivewood", [], 8, ["34391f", "35261a"]], "frost": ["Rimefell", [], 14, ["24303c", "4c453e"]], "kolossus": ["Kolossal", [], 26, ["9a948a", "2a2624"]],
+	"intern": ["Business Magical", ["magical"], 1, ["1a1e2a", "4b1528"]], "grill": ["Patio", ["grill"], 1, ["3a2418", "1b1a1b"]],
+	"skylander": ["Skyborne", [], 30, ["4b545f", "a8a294"]], "eclipse": ["Total Eclipse", [], 44, ["111014", "2a0f16"]],
 }
+const SET_GLOW := {"techwear": Color("c8502a"), "grill": Color("ff6a1c"), "hype": Color("3aa7b8"), "intern": Color("6f8fe0"), "frost": Color("7fb8d8"), "kolossus": Color("e0a840"), "skylander": Color("8fc4e8"), "eclipse": Color("ffb84a"), "tweaker": Color("8fbf3a")}
 const PIECES := {
 	"head": {"ragged": "Straw Hat", "ronin": "Kabuto", "tweaker": "Beanie", "hype": "Visor", "shadow": "Affiliate's Hat", "hoplite": "Helm", "grove": "Crown", "frost": "Hood", "kolossus": "Visage", "intern": "Ribbon Headset", "grill": "Visor", "skylander": "Plume", "eclipse": "Corona"},
 	"body": {"ragged": "Tunic", "ronin": "Do-Maru", "tweaker": "Three Jackets", "hype": "Chiton Hoodie", "shadow": "Robe and Chain", "hoplite": "Cuirass", "grove": "Jerkin", "frost": "Pelt Coat", "kolossus": "Bastion", "intern": "Coat and Tie", "grill": "Armoured Apron", "skylander": "Cloud Silk", "eclipse": "Regalia"},
@@ -274,7 +275,7 @@ func _items() -> void:
 				elif r == 2: c1 = c1.lerp(Color("1d3350"), 0.45); c2 = c2.lightened(0.08)
 				elif r == 3: c1 = c1.lerp(Color("35183f"), 0.45); c2 = c2.lerp(Color("9a7a3a"), 0.5)
 				ITEMS[id] = {"id": id, "name": "%s%s %s" % [RARE_NAMES[r], d[0], PIECES[sl][s]], "desc": "", "icon": "%s_%s" % [s, sl], "slot": sl, "set": s, "model": "%s_%s" % [s, sl],
-					"rarity": r, "ilvl": il, "classes": d[1], "stats": st, "price": roundi((10 + il * 9) * w * (1.0 + r * 0.6)), "dye": [c1, c2], "keep_hair": s in ["tweaker", "hype", "grove", "ragged", "intern", "grill", "skylander", "eclipse"] and sl == "head"}
+					"rarity": r, "ilvl": il, "classes": d[1], "stats": st, "price": roundi((10 + il * 9) * w * (1.0 + r * 0.6)), "dye": [c1, c2], "keep_hair": s in ["blackguard", "yukata", "techwear", "royal", "cafe", "swim", "hype", "intern", "longcoat", "eclipse", "ragged", "ronin", "tweaker"] and sl == "head"}
 	ITEMS["ragged_feet"]["desc"] = "The left one has seen things."
 	ITEMS["shadow_body"]["desc"] = "The chain is on loan."
 	ITEMS["tweaker_body"]["desc"] = "Each jacket believes it is the only one."

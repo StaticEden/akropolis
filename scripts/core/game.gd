@@ -324,7 +324,7 @@ func _learn_look(id: String) -> void:
 static func _piece(model: String, slot: String, dye: Array) -> Dictionary:
 	return {"id": model, "name": "", "model": model, "slot": slot, "rarity": 0, "dye": dye, "keep_hair": true, "classes": [], "stats": {}, "ilvl": 0}
 
-const COS_DYES := {"yukata": ["22303a", "8a2a24"], "techwear": ["17181b", "2a2c30"], "royal": ["1d2733", "c9b98a"], "cafe": ["2a2320", "d6cdbc"], "longcoat": ["4a1216", "17110f"], "blackguard": ["131316", "241b17"], "swim": ["2f4a52", "d9d0bc"]}
+const COS_DYES := {"yukata": ["1c2740", "6e2430"], "techwear": ["15161a", "26292e"], "royal": ["161d31", "5c1a20"], "cafe": ["2a2320", "4a1f22"], "longcoat": ["32100f", "161415"], "blackguard": ["15161a", "3b1219"], "swim": ["2c4a54", "b8ac94"]}
 
 ## What the character should look like right now. over = {kind: id} for try-on previews.
 ## Returns {look, equipment, cosmetics}: feed to CharacterModel.setup / set_equipment / set_cosmetics.
@@ -349,7 +349,7 @@ func appearance(over := {}) -> Dictionary:
 			eq.erase(s)
 			var m := "%s_%s" % [set_id, s]
 			if DB.ITEMS.has(m): eq[s] = DB.ITEMS[m].duplicate()
-			elif (ResourceLoader.exists("res://assets/models/gear/%s_m.glb" % m) or ResourceLoader.exists("res://assets/models/gear/%s_m.glb" % m)):
+			elif ResourceLoader.exists("res://assets/models/gear/%s_m.glb" % m):
 				eq[s] = _piece(m, s, COS_DYES.get(set_id, ["ffffff", "ffffff"]).map(func(x): return Color(x)))
 	var h: Dictionary = c.call("head")
 	if h.has("gear_head"): eq["head"] = DB.ITEMS[h["gear_head"]].duplicate()
@@ -374,7 +374,7 @@ const FOUNTAIN_COST := 10
 ## False while the model of a cosmetic has not been made yet, so nobody can buy an empty box.
 func cos_ready(c: Dictionary) -> bool:
 	match c["kind"]:
-		"outfit": return ResourceLoader.exists("res://assets/models/gear/%s_body.glb" % c["model"])
+		"outfit": return ResourceLoader.exists("res://assets/models/gear/%s_body_m.glb" % c["model"])
 		"head", "back": return c["model"] == "" or ResourceLoader.exists("res://assets/models/cosmetics/%s.glb" % c["model"])
 		"pet": return ResourceLoader.exists("res://assets/models/pets/%s.glb" % c["id"])
 		"mount": return ResourceLoader.exists("res://assets/models/mounts/%s.glb" % c["id"])

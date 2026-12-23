@@ -123,7 +123,10 @@ def grass_cards():
             for i in range(9): x=R.normal(0,.12); L.append(('grass_medium_02','grass_medium_02_'+B[R.integers(5)],x,R.uniform(1.0,1.7),R.uniform(0,6)))
             for i in range(8): x=R.normal(0,.16); L.append(('grass_medium_01','grass_medium_01_'+A[R.integers(6)],x,R.uniform(.8,1.4),R.uniform(0,6)))
         out.append(side(L,512,.60).done())
-    return save_leaf('grass',out)
+    even=[]
+    for c,nr in out:   # every card equally bright, the shader gives the colour
+        L_=(c[...,:3]**2.2)@np.array([.3,.6,.1]); m_=c[...,3]>.3; k_=.17/L_[m_].mean(); g_=np.clip(L_*k_,.035,.55)[...,None]; rgb=np.clip((c[...,:3]**2.2)*k_,0,1)*.6+g_*.4; c=c.copy(); c[...,:3]=np.clip(rgb,0,1)**(1/2.2); c[...,3]=np.clip(c[...,3]/1.35*1.1,0,1); even.append((c,nr))
+    return save_leaf('grass',even)
 @kit
 def grass():
     uv=grass_cards()

@@ -18,7 +18,7 @@ void vertex() {
 	vec2 wd = wind_at(w, TIME); float fl = sin(TIME * (2.7 + world_wind * 2.0) + o.x * 1.3 + o.z * 0.9) * (0.035 + 0.05 * world_wind); w.xz += (wd * 0.22 + fl) * hh * hh * s; w.y -= length(wd) * hh * hh * 0.05 * s;
 	if (s < 0.02) { w = vec3(o.x, -500.0, o.z); }
 	VERTEX = (VIEW_MATRIX * vec4(w, 1.0)).xyz; NORMAL = normalize((VIEW_MATRIX * vec4(normalize(gn * 2.2 + vec3(v.x, 0.0, v.z) * 0.8), 0.0)).xyz);
-	float macro = vnoise(o.xz * 0.035) * 0.5 + vnoise(o.xz * 0.075 + 7.1) * 0.3 + 0.1; vec3 g = mix(grass_g, grass_d * 1.12, dry) * mix(0.72, 1.20, macro); gc = g * mix(vec3(0.92, 0.95, 0.9), vec3(1.12, 1.06, 0.95), COLOR.g) * 2.0; sh = mix(0.34, 1.0, smoothstep(0.0, 0.55, hh)); UV2 = vec2(snow_zone(w), 0.0);
+	float macro = vnoise(o.xz * 0.035) * 0.5 + vnoise(o.xz * 0.075 + 7.1) * 0.3 + 0.1; vec3 g = mix(grass_g, grass_d * 1.12, dry) * mix(0.72, 1.20, macro); gc = g * mix(vec3(0.92, 0.95, 0.9), vec3(1.12, 1.06, 0.95), COLOR.g) * 2.0; sh = mix(0.50, 1.0, smoothstep(0.0, 0.45, hh)); UV2 = vec2(snow_zone(w), 0.0);
 }
 void fragment() {
 	vec4 t = texture(leaf, UV);
@@ -27,8 +27,8 @@ void fragment() {
 #else
 	float lod = textureQueryLod(leaf, UV).x;
 #endif
-	ALPHA = t.a * (1.0 + max(lod, 0.0) * 0.35); ALPHA_SCISSOR_THRESHOLD = 0.35; ALPHA_ANTIALIASING_EDGE = 0.2; ALPHA_TEXTURE_COORDINATE = UV * vec2(textureSize(leaf, 0));
-	float l = dot(t.rgb, vec3(0.3, 0.6, 0.1)); vec3 c = gc * mix(vec3(l), t.rgb, 0.55) * 2.6; c = mix(c, vec3(0.75, 0.79, 0.85), UV2.x * smoothstep(0.35, 0.9, hh) * 0.75); float r = 0.70; soak(c, r, wetness * 0.8, 0.4);
-	ALBEDO = clamp(c, vec3(0.0), vec3(0.85)); ROUGHNESS = r; SPECULAR = 0.22; AO = sh; AO_LIGHT_AFFECT = 0.55; BACKLIGHT = c * vec3(1.05, 1.1, 0.5) * 0.45 * sh;
-	if (!FRONT_FACING) { NORMAL = NORMAL; }
+	ALPHA = t.a * (1.0 + max(lod, 0.0) * 0.05); ALPHA_SCISSOR_THRESHOLD = 0.46; ALPHA_ANTIALIASING_EDGE = 0.2; ALPHA_TEXTURE_COORDINATE = UV * vec2(textureSize(leaf, 0));
+	float l = dot(t.rgb, vec3(0.3, 0.6, 0.1)); vec3 c = gc * mix(vec3(l), t.rgb, 0.35) * 3.0; c = mix(c, vec3(0.60, 0.63, 0.68), UV2.x * smoothstep(0.35, 0.9, hh) * 0.75); float r = 0.70; soak(c, r, wetness * 0.8, 0.4);
+	ALBEDO = clamp(c, vec3(0.0), vec3(0.85)); ROUGHNESS = r; SPECULAR = 0.10; AO = sh; AO_LIGHT_AFFECT = 0.30; BACKLIGHT = c * vec3(1.05, 1.1, 0.5) * 0.45 * sh;
+	if (!FRONT_FACING) { NORMAL = -NORMAL; }   // the engine turns the back side downwards, blades are lit from above on both
 }

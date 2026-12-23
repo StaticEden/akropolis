@@ -38,6 +38,7 @@ func setup(d: Dictionary) -> void:
 	var cs := CollisionShape3D.new(); var cap := CapsuleShape3D.new(); cap.radius = 0.32; cap.height = 1.7; cs.shape = cap; cs.position.y = 0.87; add_child(cs)
 	model = CharacterModel.new(); model.simple = true; add_child(model)
 	model.setup(d["look"]); model.set_equipment(d["equipment"])
+	if d.get("cosmetics", {}).values().any(func(x): return x != ""): model.set_cosmetics(d["cosmetics"])
 	height = 1.85 * model.scale.y
 	_yaw = rotation.y; rotation = Vector3.ZERO
 	_side = randf() * TAU; _t = randf_range(4.0, 40.0)

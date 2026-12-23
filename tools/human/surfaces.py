@@ -1,7 +1,7 @@
 """Tiling character surfaces from ambientCG (CC0): colour is stored relative to its mean (0.5 = the tint itself) so every surface can be dyed. -> assets/textures/pbr/<name>_{col,nrm,orm}.jpg"""
 import subprocess, os, glob, cv2, numpy as np
 SRC = '/home/claude/src/lead/acg/'; OUT = __file__.rsplit('/tools/', 1)[0] + '/assets/textures/pbr/'
-S = dict(leather='Leather033A', hide='Leather026', suede='Leather021', quilt='Leather034C', scale='Leather008', linen='Fabric045', cloth='Fabric030', wool='Fabric061', silk='Fabric019', cord='Fabric026', felt='Fabric084', steel='Metal055A', iron='Metal046B', brass='Metal042A', chain='Chainmail004', wood='Wood051')
+S = dict(leather='Leather033A', hide='Leather026', suede='Leather021', quilt='Leather034C', scale='Leather008', linen='Fabric045', cloth='Fabric030', wool='Fabric061', silk='Fabric019', cord='Fabric026', felt='Fabric084', steel='Metal055A', iron='Metal046B', brass='Metal042A', chain='Chainmail004', wood='Wood051', marble='Marble012')
 for n, i in S.items():
     d = SRC + i
     if not glob.glob(d + '/*Color*'):

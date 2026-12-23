@@ -38,7 +38,7 @@ func _ready() -> void:
 	var power: int = Game.total_stats()["power"]
 	Game.cos_remove("outfit")
 	ok(power == Game.total_stats()["power"], "cosmetics never change stats")
-	ok(Game.cos_try({"haircolor": "hc_void"})["look"]["hair_color"] == Color("17141f") and not c["cos"]["worn"].has("haircolor"), "try-on does not equip")
+	ok(Game.cos_try({"haircolor": "hc_void"})["look"]["hair_color"] == Color("0b0a0e") and not c["cos"]["worn"].has("haircolor"), "try-on does not equip")
 	var n := 0; var seen := {}
 	while n < 200:
 		var id: String = Game.fountain_draw()

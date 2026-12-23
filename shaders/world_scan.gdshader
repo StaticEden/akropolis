@@ -11,5 +11,5 @@ void fragment() {
 	if (detail > 0.0) { vec3 gx = dFdx(wp) * 0.5, gy = dFdy(wp) * 0.5; Surf d = tri(L_ROCK, wp * 0.5, n, gx, gy, vec3(1.0), 5.0, false); c *= mix(vec3(1.0), d.col, detail); h = d.h; }
 	if (moss > 0.0) { float mo = smoothstep(0.45, 0.85, n.y * 0.75 + (vnoise(wp.xz * 1.1) - 0.5) * 0.6 + (h - 0.4) * 0.5 + moss * 0.35); c = mix(c, mix(vec3(0.075, 0.095, 0.026), vec3(0.15, 0.15, 0.045), vnoise(wp.xz * 4.0)), mo * 0.9 * min(moss * 2.0, 1.0)); r = mix(r, 0.95, mo); }
 	float wet = max(wetness * mix(0.5, 1.0, smoothstep(-0.2, 0.5, n.y)), map_kind < 0.5 ? smoothstep(0.9, 0.2, wp.y) * 0.8 : 0.0); soak(c, r, wet, porous);
-	float sn = snow_zone(wp) * smoothstep(0.40, 0.68, n.y + (h - 0.4) * 0.4); c = mix(c, vec3(0.80, 0.84, 0.90), sn); r = mix(r, 0.72, sn); m *= 1.0 - sn; ALBEDO = clamp(c, vec3(0.0), vec3(0.88)); ROUGHNESS = clamp(r, 0.05, 1.0); METALLIC = m; SPECULAR = 0.5; AO = o.r; AO_LIGHT_AFFECT = 0.2;
+	float sn = snow_zone(wp) * smoothstep(0.40, 0.68, n.y + (h - 0.4) * 0.4); c = mix(c, vec3(0.64, 0.67, 0.72), sn); r = mix(r, 0.72, sn); m *= 1.0 - sn; ALBEDO = clamp(c, vec3(0.0), vec3(0.88)); ROUGHNESS = clamp(r, 0.05, 1.0); METALLIC = m; SPECULAR = 0.5; AO = o.r; AO_LIGHT_AFFECT = 0.2;
 }

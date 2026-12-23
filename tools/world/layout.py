@@ -123,8 +123,8 @@ soil*=1-sandm; grass=np.where((np.hypot(X-HUNT['north'][0],Z-HUNT['north'][1])<2
 sp=np.clip(np.dstack([pave,soil*(1-pave),snow*(1-pave*.6),grass]),0,1)
 hero=np.maximum.reduce([ss(29.4,28.4,plaza),ss(6.6,5.6,np.abs(X))*(Z>20)*(Z<100),(np.abs(X)<TX+1)*(Z>TZ0-2)*(Z<TZ1+20)*(np.abs(X)<29)*1.0,ss(9,8,np.hypot(X-MX,Z-MZ)),((X>76)&(X<108)&(np.abs(Z-6)<16))*1.0]); hero=np.where(Z<-90,0,hero); hero=np.maximum(hero,ss(33,31,arena))
 litter=np.clip(ss(.2,1.4,field(11,41)+.35*n3)*.9,0,1)*np.where(Z>95,1,.35)*(1-pave)*(1-sandm)*(Z>-95); damp=ss(.4,1.6,field(6,51)); Image.fromarray((np.clip(np.dstack([hero,sandm,litter,damp]),0,1)*255).astype(np.uint8),'RGBA').save(OUT+'/splat2.png')
-_k=ss(28,46,slope)[...,None]; _g=[np.gradient(gaussian_filter(H,q_)) for q_ in (1.0,4.0)]; _n=np.dstack([-_g[0][1],np.ones_like(gx),-_g[0][0]])*(1-_k)+np.dstack([-_g[1][1],np.ones_like(gx),-_g[1][0]])*_k;   # steep rock is lit from a smoothed shape: broad planes, no comb lines
-_n/=np.linalg.norm(_n,axis=2)[...,None]; Image.fromarray(((_n*.5+.5)*255+.5).astype(np.uint8),'RGB').save(OUT+'/tnormal.png')
+_k=ss(28,46,slope)[...,None]; _g=[np.gradient(gaussian_filter(H,q_)) for q_ in (.8,1.5)]; _n=np.dstack([-_g[0][1],np.ones_like(gx),-_g[0][0]])*(1-_k)+np.dstack([-_g[1][1],np.ones_like(gx),-_g[1][0]])*_k;   # steep rock is lit from a smoothed shape: broad planes, no comb lines
+_n/=np.linalg.norm(_n,axis=2)[...,None]; _cv=np.clip(.5+(H-gaussian_filter(H,5.0))/9+(H-gaussian_filter(H,2.0))/5,0,1); Image.fromarray((np.dstack([_n*.5+.5,_cv])*255+.5).astype(np.uint8),'RGBA').save(OUT+'/tnormal.png')
 Image.fromarray((sp*255).astype(np.uint8),'RGBA').save(OUT+'/splat.png'); H.tofile(OUT+'/height.f32')
 # ---------------- placement ----------------
 COL=json.load(open(OUT+'/colliders.json')); COL['stage']['col'][-1][1]=5.52   # ramp meets the stage without a lip
@@ -466,7 +466,7 @@ for i in range(72):   # city ring
 for zz in (6-6.1,6+6.1): walls.append([86.0,CY,zz,1.571+.0,6,5.4])
 walls+=BWALL
 # old names, new plants
-I.pop('snowman',0)
+I.pop('snowman',0); I['ice_big']=[e for e in I['ice_big'] if e[4]<2]   # no giant crystals on the summits
 def rename(a,f):
     for e in I.pop(a,[]):
         k_,sc=f(e); e[4]=round(e[4]*sc,3); I.setdefault(k_,[]).append(e)

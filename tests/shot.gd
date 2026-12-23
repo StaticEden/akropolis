@@ -24,6 +24,7 @@ func _ready() -> void:
 		get_viewport().msaa_3d = Viewport.MSAA_DISABLED; get_viewport().screen_space_aa = Viewport.SCREEN_SPACE_AA_DISABLED
 		for l in get_tree().root.find_children("*", "OmniLight3D", true, false): l.visible = args.has("lamps")
 		for l in get_tree().root.find_children("*", "GPUParticles3D", true, false): l.visible = args.has("parts")
+	if args.get("lite", "1") == "1": Game.world._env.sdfgi_enabled = false; Game.world._env.ssil_enabled = false; Game.world._env.ssr_enabled = false
 	print("T loaded ", Time.get_ticks_msec())
 	print("MEM ", OS.get_static_memory_usage() / 1048576, " VRAM ", Performance.get_monitor(Performance.RENDER_VIDEO_MEM_USED) / 1048576)
 	if args.has("hour"): Game.world.set_time_of_day(float(args["hour"]))

@@ -88,7 +88,7 @@ func _tune(m: Dictionary) -> void:   # high thin air; the weather of the stage i
 	m.sun = (m.sun as Color).lerp(Color("f0eee8"), 0.35); m.fog = (m.fog as Color).lerp(Color("aebcc8") * lerpf(1.0, 0.2, nt), 0.5); m.fog_begin = 60.0; m.fog_end = minf(m.fog_end, 900.0); m.sat = 0.95; m.aurora = 0.5 * nt * (1.0 - s)
 	if s > 0.0:
 		for k in m.skies: m.skies[k] = m.skies[k] * (1.0 - s)
-		m.skies["storm"] = m.skies.get("storm", 0.0) + s; m.sun_energy *= lerpf(1.0, 0.30, s); m.fog = (m.fog as Color).lerp(Color("4a5662") * lerpf(1.0, 0.4, nt), s); m.haze = (m.haze as Color).lerp(Color("55616e") * lerpf(1.0, 0.4, nt), s); m.fog_end = lerpf(m.fog_end, 420.0, s); m.over = maxf(m.over, s); m.shafts *= 1.0 - s; m.stars *= 1.0 - s; m.moon *= 1.0 - s
+		m.skies["storm"] = m.skies.get("storm", 0.0) + s; m.sun_energy *= lerpf(1.0, 0.30, s); m.fog = (m.fog as Color).lerp(Color("4a5662") * lerpf(1.0, 0.4, nt), s); m.haze = (m.haze as Color).lerp(Color("55616e") * lerpf(1.0, 0.4, nt), s); m.fog_end = lerpf(m.fog_end, 420.0, s); m.over = maxf(m.over, s); m.shafts *= 1.0 - s; m.sky_energy *= lerpf(1.0, 0.55, s); m.stars *= 1.0 - s; m.moon *= 1.0 - s
 	_sea_mat.set_shader_parameter("horizon", m.haze); _sea_mat.set_shader_parameter("light_dir", m.light_dir); _sea_mat.set_shader_parameter("light_col", (m.haze as Color).lerp(m.sun, 0.5)); _sea_mat.set_shader_parameter("shade_col", (m.haze as Color) * 0.55); _sea_mat.set_shader_parameter("power", lerpf(lerpf(1.0, 0.7, m.over), 0.35, nt * 0.6))
 
 func _make_particles() -> void:

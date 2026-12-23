@@ -30,7 +30,7 @@ func _ready() -> void:
 		if a.has("chars"): _stand_in(w, p, l)
 		for i in 6: await get_tree().process_frame
 		RenderingServer.render_loop_enabled = true
-		for i in int(a.get("frames", "4")): await get_tree().process_frame
+		for i in int(a.get("frames", "4")) + (8 if n == list[0] else 0): await get_tree().process_frame
 		await RenderingServer.frame_post_draw
 		var dir := "res://shots/%s/" % a.get("out", "world"); DirAccess.make_dir_recursive_absolute(dir)
 		get_viewport().get_texture().get_image().save_png(dir + (a["name"] if a.has("name") else map.left(3) + "_" + n + a.get("tag", "")) + ".png")

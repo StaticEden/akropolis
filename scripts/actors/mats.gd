@@ -28,6 +28,9 @@ const SURF := {
 	"wood": {"uv": 1.6, "bump": 1.0, "rough": 1.0, "wear": Color(0.45, 0.34, 0.24), "base": Color(0.16, 0.10, 0.065)},
 	"bone": {"uv": 2.0, "bump": 0.5, "rough": 1.0, "tex": "hide", "wear": Color(0.9, 0.85, 0.75), "base": Color(0.66, 0.60, 0.49)},
 	"stone": {"uv": 1.2, "bump": 1.4, "rough": 1.5, "tex": "suede", "wear": Color(0.75, 0.73, 0.70), "base": Color(0.42, 0.41, 0.39)},
+	"leaf": {"uv": 9.0, "bump": 0.8, "rough": 1.3, "tex": "hide", "wear": Color(0.20, 0.22, 0.10), "base": Color(0.055, 0.075, 0.035)},
+	"membrane": {"uv": 2.4, "bump": 0.8, "rough": 0.8, "tex": "scale", "wear": Color(1, 1, 1), "base": Color(0.05, 0.03, 0.08), "energy": 0.9},
+	"marble": {"uv": 0.8, "bump": 0.5, "rough": 1.0, "radd": 0.30, "wear": Color(0.92, 0.90, 0.86), "base": Color(0.70, 0.68, 0.64)},
 	"gem": {"uv": 1.0, "bump": 0.0, "rough": 0.0, "radd": 0.06, "tex": "", "wear": Color(1, 1, 1), "base": Color(0.05, 0.10, 0.30)},
 }
 const DEFAULT := {"Primary": "cloth", "Secondary": "leather", "Metal": "steel", "Trim": "brass", "Glow": "gem", "Cloth": "cloth", "Fur": "fur", "Horn": "bone", "Accent": "gem"}
@@ -59,7 +62,7 @@ static func material(src: Material, key: String, tone: Color, glow := Color.BLAC
 		if src is BaseMaterial3D and src.metallic > 0.5: surface(m, "steel")
 	var g := glow
 	if g == Color.BLACK and src is BaseMaterial3D and src.emission_enabled: g = src.emission
-	if g != Color.BLACK: m.set_shader_parameter("glow", g); m.set_shader_parameter("glow_energy", 2.2)
+	if g != Color.BLACK: m.set_shader_parameter("glow", g); m.set_shader_parameter("glow_energy", SURF.get(surf, {}).get("energy", 2.2))
 	_cache[k] = m
 	return m
 

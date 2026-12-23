@@ -13,6 +13,7 @@ uniform float mark = 0.0;
 uniform vec4 hair_color : source_color = vec4(0.1, 0.07, 0.05, 1.0);
 uniform float scalp = 0.9;
 uniform float shade = 0.0;          // eye shadow / liner
+uniform vec4 lip_color : source_color = vec4(0.55, 0.20, 0.20, 1.0); uniform float lips = 0.0;
 uniform float race = 0.0;
 uniform vec4 accent : source_color = vec4(1.0, 0.6, 0.2, 1.0);
 global uniform float wetness;
@@ -34,6 +35,7 @@ void fragment() {
 	}
 	c = mix(c, hair_color.rgb * mix(0.35, 0.9, clamp(lum, 0.0, 1.0)), COLOR.r * scalp);
 	c = mix(c, c * vec3(0.20, 0.15, 0.17), COLOR.b * shade);
+	float lp = COLOR.g * lips; c = mix(c, lip_color.rgb * mix(0.7, 1.15, clamp(lum, 0.0, 1.2)) * mix(vec3(1.0), tint.rgb * 1.3, 0.5), lp); r = mix(r, 0.30, lp);
 	if (mark > 0.5) { float a = texture(marks, UV).a; c = mix(c, mark_color.rgb, a * 0.82); }
 	c *= mix(1.0, 0.86, wetness); r = mix(r, 0.22, wetness * 0.7);
 	ALBEDO = c; ROUGHNESS = r; METALLIC = m; SPECULAR = 0.42; SSS_STRENGTH = sss; EMISSION = e;

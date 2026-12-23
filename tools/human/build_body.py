@@ -39,6 +39,10 @@ def build(sex):
     line = .275 + .10 * ss(.0, .25, x) * 0 - .42 * ss(.16, .60, y) - .10 * ss(.22, .34, x); C[:, 0] = ss(-.03, .05, z - line) * ss(.02, .16, y + .8 * np.clip(z - .28, 0, 1)) * (W[:, [ID['head'], ID['neck']]].sum(1) > .5) * ss(-.42, -.30, z + .1 * ss(.3, .7, y))
     from scipy.spatial import cKDTree
     li = np.unique([a for gr in ('helper-l-eyelashes-1', 'helper-l-eyelashes-2', 'helper-r-eyelashes-1', 'helper-r-eyelashes-2') for f in b.groups[gr] for a, _ in b.f[f]]); e = np.minimum(np.linalg.norm(P - J['eye'], axis=1), np.linalg.norm(P - J['eye'] * np.array([-1, 1, 1]), axis=1)); rim = cKDTree(P[li]).query(P)[0]; C[:, 2] = np.clip(1 - ss(.0025, .0075, rim) + .22 * (1 - ss(.014, .026, e)) * (P[:, 2] > J['eye'][2]), 0, 1)
+    # SCALP: exactly where the hair grows
+    from .hair import Head; hs = Head.__new__(Head); hs.cen = np.array([0, J['eye'][1] + .083, J['eye'][2] + .030]); hs.k = (body.H[sex] - J['jaw'][2]) / .226; C[:, 0] = ss(-.004, .008, hs.scalp(P)) * (W[:, [ID['head'], ID['neck']]].sum(1) > .5)
+    # LIPS: what the 'fuller lips' shapes move is the lips
+    import numpy as _n; V0 = _n.zeros((len(P), 3)); [mh.add(V0, 'mouth/mouth-%slip-volume-incr' % a, 1.) for a in ('upper', 'lower')]; lm = _n.linalg.norm(V0, axis=1); C[:, 1] = ss(.18, .55, lm / lm.max())
     out = {}; allm = body.MORPHS
     for n, k, mm in (('Head', head, allm), ('Torso', torso, ['build']), ('Arms', arm, ['build']), ('Hands', hand, ['build']), ('Legs', leg, ['build']), ('Feet', foot, ['build'])): out[n] = ('Skin', part(P, mo, Fp[k], Ft[k], b.t, W, mm, C, Fp), mm)
     # small clothes, cut along clean lines

@@ -53,7 +53,8 @@ def clothg(P, mat, closed=False, tile=1., thick=.0, smooth_=1, hole=None):
     """grid -> surface with UVs along the weave (metres / tile); thick > 0 gives it a back and an edge"""
     nu, nv = P.shape[:2]; Q = np.concatenate([P, P[:, :1]], 1) if closed else P; du = np.r_[0, np.cumsum(np.linalg.norm(np.diff(Q, axis=0), axis=2).mean(1))]; dv = np.r_[0, np.cumsum(np.linalg.norm(np.diff(Q, axis=1), axis=2).mean(0))]; g = gm(gridm(Q), mat); n = Q.shape[1]; g.uv = np.stack([np.tile(dv, nu), np.repeat(du, n)], 1) / tile
     if closed: k = np.arange(nu * n).reshape(nu, n).copy(); k[:, -1] = k[:, 0]; g.key = np.unique(k.ravel(), return_inverse=True)[1]
-    if hole is not None: g = g.keep(~hole(g.cen(), g.uv[g.f].mean(1)))
+    if hole is not None:
+        g = g.keep(~hole(g.cen(), g.uv[g.f].mean(1))); c = comps(np.zeros((g.key.max() + 1, 3)), g.key[g.f])[g.key[g.f[:, 0]]]; n_ = np.bincount(c); g = g.keep(n_[c] > .05 * len(g.f))      # no floating scraps
     g.renorm()
     if not thick: return g
     e = np.concatenate([g.f[:, [0, 1]], g.f[:, [1, 2]], g.f[:, [2, 0]]]); q = np.sort(g.key[e], 1); _, inv, c = np.unique(q, axis=0, return_inverse=True, return_counts=True); b = e[c[inv.ravel()] == 1]; m = len(g.v); V = np.r_[g.v, g.v - g.n * thick]; bi = np.unique(b); bm = np.full(m, -1); bm[bi] = np.arange(len(bi)); o = G(V, np.r_[g.f, g.f[:, ::-1] + m], mat, np.r_[g.n, -g.n], np.r_[g.uv, g.uv]); o.key = np.r_[g.key, g.key + g.key.max() + 1]; rim = G(np.r_[g.v[bi], g.v[bi] - g.n[bi] * thick], np.r_[np.stack([bm[b[:, 1]], bm[b[:, 0]], bm[b[:, 0]] + len(bi)], 1), np.stack([bm[b[:, 1]], bm[b[:, 0]] + len(bi), bm[b[:, 1]] + len(bi)], 1)], mat, uv=np.r_[g.uv[bi], g.uv[bi] + .01]); return cat([o, rim])

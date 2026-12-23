@@ -132,7 +132,7 @@ static func in_stock(e: Dictionary) -> bool:
 	var m := String(e.get("model", ""))
 	match String(e.get("kind", "")):
 		"outfit", "pieces":
-			return ResourceLoader.exists("res://assets/models/gear/%s.glb" % (m if e.kind == "pieces" else m + "_body"))
+			return ResourceLoader.exists("res://assets/models/gear/%s_m.glb" % (m if e.kind == "pieces" else m + "_body"))
 		"head", "back":
 			return m == "" or ResourceLoader.exists("res://assets/models/cosmetics/%s.glb" % m)
 		"weapon":
